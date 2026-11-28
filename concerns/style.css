@@ -208,8 +208,9 @@
 .report-required{color:var(--nb-danger)}
 .report-received{padding-top:4px}
 .report-received [data-done]{display:block;min-width:112px;margin:20px auto 0}
-.concern-dialog .report-photo-pending{color:var(--nb-secondary);font-size:.875rem;font-weight:700;margin:16px 0 4px}
-.report-photo-pending+.concern-photo{margin-top:4px}
+.report-pending-photo{position:relative;width:fit-content;max-width:100%;margin-inline:auto}
+.concern-dialog .report-photo-pending{display:none;position:absolute;inset-block-start:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 12px);margin:0;padding:5px 10px;border:2px solid #b42318;border-radius:8px;background:#ffdf5e;color:#301a0b;font-size:.875rem;font-weight:750;line-height:1.25;text-align:center}
+.report-pending-photo:has(img) .report-photo-pending{display:block}
 .report-form-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:16px}
 .report-form-actions [data-preview]{padding-inline:10px;font-size:.875rem}
 .report-form-actions button:disabled{background:var(--nb-soft);color:var(--nb-secondary);opacity:.65;cursor:not-allowed}

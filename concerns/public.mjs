@@ -1,8 +1,8 @@
-import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.188';
-import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.188';
-import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.188';
-import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.188';
-import {icon} from '../noticeboard/shared.mjs?v=1.1.188';
+import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.189';
+import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.189';
+import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.189';
+import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.189';
+import {icon} from '../noticeboard/shared.mjs?v=1.1.189';
 
 const $=selector=>document.querySelector(selector);
 const main=$('#concernMain'),compose=$('#concernCompose'),preview=$('#concernPreview'),signin=$('#concernSignIn');
@@ -212,7 +212,7 @@ function bind(items=[],scope=main){
  }));
  scope.querySelectorAll('[data-photo]').forEach(button=>button.onclick=()=>act(button,async()=>{
   const box=button.closest('article').querySelector('.concern-photo');box.hidden=false;button.hidden=true;
-  const loaded=await revealPhoto(box,'/concerns/items/'+button.dataset.photo+'/photo');
+  const loaded=await revealPhoto(box.querySelector('[data-photo-content]')||box,'/concerns/items/'+button.dataset.photo+'/photo');
   if(!loaded){button.hidden=false;button.textContent='Retry photo'}
  }));
 }
@@ -310,8 +310,7 @@ async function openDetail(id,provided){
  <article>${reportContent(item)}${detailFacts(item)}
  ${!item.closed_at&&!item.archived_at&&daysLeft(item)<=3?`<p class="detail-warning">Share this report with people in ${esc(concernLocality(item))} who have it selected as their home locality so they can vote. Each new vote resets the countdown to 30 days.</p>`:''}
  ${controls(item)}
- ${pendingPhoto?'<p class="report-photo-pending">Waiting for council approval</p>':''}
- <div class="concern-photo" hidden></div></article>${updates(item.updates||[])}`;
+ <div class="concern-photo" hidden>${pendingPhoto?'<div class="report-pending-photo"><div data-photo-content></div><p class="report-photo-pending">Waiting for council approval</p></div>':''}</div></article>${updates(item.updates||[])}`;
  const mapLink=dialog.querySelector('.detail-pin');
  if(mapLink)mapLink.onclick=event=>{
   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;

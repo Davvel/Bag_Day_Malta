@@ -290,15 +290,17 @@ html,body{height:var(--game-height,100dvh)}
 .share-record-actions button:disabled{opacity:.45;cursor:default}
 
 
-/* Stacked game title: make the one-minute promise easy to remember. */
-#gameMenu>.bagday-section-header{grid-template-columns:50px minmax(0,1fr) 50px!important;min-height:132px!important;padding:12px 16px!important}
-#gameMenu .bagday-header-copy{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0}
-#gameMenu .bagday-header-copy h1{display:flex!important;flex-direction:column;align-items:center;gap:4px;font-size:clamp(22px,5vw,29px)!important;line-height:1.05!important;margin:0!important}
-#gameMenu .game-minute-badge{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:4px 11px;border-radius:999px;background:#ffd43b;color:#103353;font:800 14px/1.1 system-ui,-apple-system,Segoe UI,sans-serif;letter-spacing:-.01em;white-space:nowrap}
+/* Give the edge badge room within the shared header height. */
+#gameMenu>.bagday-section-header{--minute-badge-half:13px;position:relative;min-height:calc(var(--section-header-height) - var(--minute-badge-half))!important;padding-block:10px!important;margin-block-start:var(--minute-badge-half)!important}
+#gameMenu .game-minute-badge{position:absolute;z-index:1;top:0;left:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;justify-content:center;gap:6px;height:calc(2 * var(--minute-badge-half));padding-inline:11px;border-radius:999px;background:#ffd43b;color:#103353;font:800 14px/1.1 system-ui,-apple-system,Segoe UI,sans-serif;letter-spacing:-.01em;white-space:nowrap}
 #gameMenu .game-minute-badge svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #gameMenu .game-main-title{display:block;color:#fff}
-#gameMenu .bagday-section-header .bagday-header-subtitle{font-size:12px!important;line-height:1.3!important;margin:1px 0 0!important;color:#bfdbdc!important}
-@media(max-width:520px){#gameMenu>.bagday-section-header{grid-template-columns:44px minmax(0,1fr) 44px!important;min-height:124px!important;padding:10px!important}#gameMenu .bagday-header-copy h1{font-size:clamp(20px,6vw,26px)!important}#gameMenu .game-minute-badge{font-size:13px;padding:4px 10px}#gameMenu .game-minute-badge svg{width:16px;height:16px}#gameMenu .bagday-section-header .bagday-header-subtitle{font-size:11px!important}}
+@media(max-width:520px){
+ #gameMenu>.bagday-section-header{--minute-badge-half:12px}
+ #gameMenu .bagday-header-copy h1{font-size:clamp(17px,5.25vw,24px)!important}
+ #gameMenu .game-minute-badge{font-size:13px;padding-inline:10px}
+ #gameMenu .game-minute-badge svg{width:16px;height:16px}
+}
 
 /* Brief feedback stays beside the player's existing level choice. */
 #roundEndPanel{margin:auto;width:min(390px,calc(100% - 32px));max-height:calc(100dvh - 32px);padding:22px;border:4px solid white;border-radius:22px;background:#163650;color:#fff;text-align:center;box-shadow:0 10px 26px #0006;cursor:pointer}
