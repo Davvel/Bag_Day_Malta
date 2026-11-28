@@ -1,5 +1,5 @@
-import {channelCopy,date,daysSinceLastUpvote,esc,labels,previewText,request,revealPhoto,shareConcern,support} from './shared.mjs?v=1.1.189';
-import {mapURL} from '../noticeboard/locations.mjs?v=1.1.189';
+import {channelCopy,channelLabels,date,daysSinceLastUpvote,esc,labels,previewText,request,revealPhoto,shareConcern,support} from './shared.mjs?v=1.1.190';
+import {mapURL} from '../noticeboard/locations.mjs?v=1.1.190';
 
 export function mountCouncilConcerns(container,{page,token,onSignIn}){
  const endpoint='/concerns/council/'+page.page_id;
@@ -26,8 +26,8 @@ export function mountCouncilConcerns(container,{page,token,onSignIn}){
   try{
    const data=await get('?'+new URLSearchParams({filter,offset}));
    if(disposed||current!==seq||!container.isConnected)return;
-   queue.innerHTML=`<details class="concern-settings" open><summary>Report settings · ${esc(data.state)}</summary><form><div class="concern-actions"><label>Channel status
-    <select name="state">${Object.keys(channelCopy).map(state=>`<option value="${state}" ${state===data.state?'selected':''}>${state[0].toUpperCase()+state.slice(1)}</option>`).join('')}</select></label>
+   queue.innerHTML=`<details class="concern-settings" open><summary>Report settings · ${esc(channelLabels[data.state])}</summary><form><div class="concern-actions"><label>Channel status
+    <select name="state">${Object.keys(channelCopy).map(state=>`<option value="${state}" ${state===data.state?'selected':''}>${channelLabels[state]}</option>`).join('')}</select></label>
     <label class="concern-photo-switch"><input type="checkbox" name="photos_enabled" ${data.photos_enabled?'checked':''} ${data.photos_available||data.photos_enabled?'':'disabled'}> Allow photo attachments</label>
     <button class="primary" type="submit" disabled>Save settings</button></div><p data-state-copy>${channelCopy[data.state]}</p><p class="hint">Only enable photos if your council can review each photo. Residents can see their own photo while it awaits approval; everyone else sees only the report text.</p>${data.photos_available?'':'<p class="hint">Photo storage is unavailable, so photo attachments cannot be enabled.</p>'}</form></details>
     <details class="concern-settings" data-completed-report><summary>Completed report summary</summary><form class="concern-actions" data-report-form>

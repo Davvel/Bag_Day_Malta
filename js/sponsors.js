@@ -119,7 +119,7 @@
     const councilParams=placement?{placement_locality:placement}:{};
     const notices=document.createElement('a');notices.className='council-link council-notice-link';const noticeURL=new URL('noticeboard/',siteRoot);noticeURL.searchParams.set('locality',locality);notices.href=noticeURL.href;notices.setAttribute('aria-label','Community Notices for '+locality);notices.title='Community Notices for '+locality;
     const noticeIcon=document.createElement('span');noticeIcon.className='council-notice-icon';noticeIcon.setAttribute('aria-hidden','true');noticeIcon.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/><path d="M12 2v1"/></svg>';
-    const noticeCaption=document.createElement('span');noticeCaption.textContent='Community Notices';notices.append(noticeIcon,noticeCaption);notices.addEventListener('click',()=>window.BAG_DAY_ANALYTICS?.event('noticeboard_entry_click',{...councilParams,entry_point:'council_panel'}));actions.append(notices);
+    const noticeCaption=document.createElement('span');noticeCaption.textContent='Community Notices';notices.append(noticeIcon,noticeCaption);notices.addEventListener('click',()=>{if(notices.hasAttribute('href'))window.BAG_DAY_ANALYTICS?.event('noticeboard_entry_click',{...councilParams,entry_point:'council_panel'})});actions.append(notices);
     const phone=(details?.bulkytelephone||details?.phone||'').replace(/[^+0-9]/g,'');
     if(phone.length>=8){const a=document.createElement('button');a.type='button';a.className='council-link council-bulky';actionContent(a,'bulky','Bulky Refuse');a.setAttribute('aria-label','Bulky refuse collection information for '+locality);a.setAttribute('aria-haspopup','dialog');a.setAttribute('aria-controls','bulkyOverlay');a.onclick=()=>window.BAG_DAY_BULKY.open({locality,council:name.textContent,phone,website:safeURL(details?.website||details?.websiteurl),dedicated:!!details?.bulkytelephone,analyticsPlacement:placement});actions.append(a);}
     const whatsapp=(details?.whatsapp||details?.whatsappnumber||'').replace(/\D/g,'');
@@ -129,7 +129,7 @@
       const button=document.createElement('button');button.type='button';button.className='council-link council-whatsapp-disabled';button.textContent='WhatsApp';button.disabled=true;button.title='Council WhatsApp is not available yet';actions.append(button);
     }
     if(actions.childElementCount){actions.style.setProperty('--council-action-count',String(actions.childElementCount));council.append(actions)}
-    window.BAG_DAY_CONCERNS?.append(locality,actions);
+    window.BAG_DAY_CONCERNS?.append(locality,actions,notices);
     window.BAG_DAY_ANALYTICS?.observe(council,'council_impression',councilParams,'council:'+(placement||'generic'));
     }
     const today=sponsorDate(),paid=bookings(slotRows,locality,today,sponsorRows).map(r=>({id:String(r.sponsorid).trim().toUpperCase(),kind:'paid',sponsorName:r.advert.sponsorname,displayText:r.advert.displaytext,imageURL:safeURL(r.advert.imageurl),url:safeURL(r.advert.url),month:Number(r.month),year:Number(r.year),position:Number(r.slot)}));

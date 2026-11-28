@@ -1,15 +1,15 @@
-import {noticeBadge,detailHTML} from './presentation.mjs?v=1.1.189';
-import {mapURL} from './locations.mjs?v=1.1.189';
-import {animateCalendarGrid,slideCalendarPages,pageTurnTransform,settleCalendarDrag} from './calendar-motion.mjs?v=1.1.189';
-import {calendarDays,calendarMonthCells,calendarBounds,boundedCalendarMonth,calendarSectors,cappedNoticeCount} from './calendar-model.mjs?v=1.1.189';
-import {loadOptions,optionSelect,noticeTags,optionsWarning} from './options.mjs?v=1.1.189';
-import {noticeLink} from './links.mjs?v=1.1.189';
-import {syncNoticeboardSponsors} from './sponsors.mjs?v=1.1.189';
-import {localityNames,localityKey} from './routes.mjs?v=1.1.189';
-import {sections,esc,icon,today,visibleItems,calendarURL,readPublishedCSV} from './shared.mjs?v=1.1.189';
-import {eventSymbol,longDate,filterNoticeBoards,highlightNotice,pageNoticeResults,NOTICE_SEARCH_PAGE_SIZE,moveMonth,noticeboardTab} from './discovery.mjs?v=1.1.189';
+import {noticeBadge,detailHTML} from './presentation.mjs?v=1.1.190';
+import {mapURL} from './locations.mjs?v=1.1.190';
+import {animateCalendarGrid,slideCalendarPages,pageTurnTransform,settleCalendarDrag} from './calendar-motion.mjs?v=1.1.190';
+import {calendarDays,calendarMonthCells,calendarBounds,boundedCalendarMonth,calendarSectors,cappedNoticeCount} from './calendar-model.mjs?v=1.1.190';
+import {loadOptions,optionSelect,noticeTags,optionsWarning} from './options.mjs?v=1.1.190';
+import {noticeLink} from './links.mjs?v=1.1.190';
+import {syncNoticeboardSponsors} from './sponsors.mjs?v=1.1.190';
+import {localityNames,localityKey} from './routes.mjs?v=1.1.190';
+import {sections,esc,icon,today,visibleItems,calendarURL,readPublishedCSV} from './shared.mjs?v=1.1.190';
+import {eventSymbol,longDate,filterNoticeBoards,highlightNotice,pageNoticeResults,NOTICE_SEARCH_PAGE_SIZE,moveMonth,noticeboardTab} from './discovery.mjs?v=1.1.190';
 const root=document.querySelector('#root'),dialog=document.querySelector('#noticeDialog');
-let pages=[],loaded=false,error='',filterWarning='',generation=0,renderedDate='',lookup=new Map(),swipe=null,suppressUntil=0,searchLimit=NOTICE_SEARCH_PAGE_SIZE,dayLimit=NOTICE_SEARCH_PAGE_SIZE,searchIdentity='',dayIdentity='',renderedURL=location.href,monthBusy=false,renderEpoch=0,searchTimer=null;
+let pages=[],loaded=false,error='',filterWarning='',generation=0,renderedDate='',lookup=new Map(),swipe=null,suppressUntil=0,searchLimit=NOTICE_SEARCH_PAGE_SIZE,dayLimit=NOTICE_SEARCH_PAGE_SIZE,searchIdentity='',dayIdentity='',renderedURL=location.href,monthBusy=false,renderEpoch=0,searchTimer=null,renderedOptions;
 const params=()=>new URLSearchParams(location.search);
 const savedLocality=()=>{try{return localStorage.getItem('bag-day-locality-v1')}catch{return null}};
 const homeLocality=savedLocality()||'Żejtun';
@@ -203,7 +203,7 @@ function render(){
  root.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>switchNoticeView(b.dataset.view));
  if(editing){const field=root.querySelector('#noticeQuery');field.value=draft;field.focus({preventScroll:true});try{field.setSelectionRange(caret,caret)}catch{}queueTextSearch(draft)}
  root.querySelector('#retry')?.addEventListener('click',load);root.querySelector('#retryFilters')?.addEventListener('click',load);
- const entry=p.get('entry');if(entry){const page=pages.find(r=>p.get('page')?r.page_id===p.get('page'):r.section===section()&&localityKey(r.locality_name)===localityKey(locality)),item=visibleItems(page?.csv,today()).find(i=>i.entry_id===entry);if(item){if(dialog.open)dialog.close();showDetails({...item,locality:page.locality_name,section:page.section,page_id:page.page_id})}else if(loaded){if(dialog.open)dialog.close();const el=document.createElement('p');el.className='status';el.textContent='This notice has expired or is no longer published.';root.prepend(el)}}else if(dialog.open)dialog.close();
+ const entry=p.get('entry');if(entry){const page=pages.find(r=>p.get('page')?r.page_id===p.get('page'):r.section===section()&&localityKey(r.locality_name)===localityKey(locality)),item=visibleItems(page?.csv,today()).find(i=>i.entry_id===entry);if(item){if(dialog.open)dialog.close();showDetails({...item,locality:page.locality_name,section:page.section,page_id:page.page_id})}else if(loaded){if(dialog.open)dialog.close();const el=document.createElement('p');el.className='status';el.textContent='This notice has expired or is no longer published.';if(!error)root.prepend(el)}}else if(dialog.open)dialog.close();
 }
 async function selectCalendarMonth(target){
  if(view()!=='calendar'||monthBusy||blocked())return;
@@ -253,10 +253,42 @@ root.addEventListener('click',e=>{if(e.detail&&performance.now()<suppressUntil){
 for(const name of ['touchcancel','bag-day-gesture-cancel','blur','pagehide','pageshow'])window.addEventListener(name,clearListDrag);
 async function load(){
  const seq=++generation;
- // Each completion updates independently; a slow filter request cannot delay notices.
- const filterTask=loadOptions().then(()=>{if(seq!==generation)return;filterWarning=optionsWarning;render()},()=>{if(seq!==generation)return;filterWarning=optionsWarning||'Categories and audiences are temporarily unavailable. Try again to load them.';render()});
- const noticeTask=readPublishedCSV().then(data=>{if(seq!==generation)return;pages=data.pages;loaded=true;error='';try{localStorage.setItem('bagday-noticeboard-public-v1',JSON.stringify({saved_at:Date.now(),pages}))}catch{}render()},()=>{if(seq!==generation)return;error=loaded?'Showing saved notices. Connect to refresh.':'Notices could not load. Please try again.';render()});
+ // A slow filter request cannot delay the current notice feed.
+ const filterTask=loadOptions().then(options=>{
+  const serialized=JSON.stringify(options);
+  if(seq!==generation||(filterWarning===optionsWarning&&renderedOptions===serialized))return;
+  renderedOptions=serialized;filterWarning=optionsWarning;render();
+ },()=>{
+  if(seq!==generation)return;
+  const warning=optionsWarning||'Categories and audiences are temporarily unavailable. Try again to load them.';
+  if(filterWarning===warning)return;
+  filterWarning=warning;render();
+ });
+ const noticeTask=readPublishedCSV().then(data=>{
+  if(seq!==generation)return;
+  const changed=!loaded||error||JSON.stringify(data.pages)!==JSON.stringify(pages);
+  pages=data.pages;loaded=true;error='';
+  if(changed)render();
+ },()=>{
+  if(seq!==generation)return;
+  const changed=!loaded||!error;
+  pages=[];loaded=true;error='Notices could not load. Please try again.';
+  if(changed)render();
+ });
  await Promise.allSettled([filterTask,noticeTask]);
 }
-try{const saved=JSON.parse(localStorage.getItem('bagday-noticeboard-public-v1')||'null');if(Array.isArray(saved?.pages)){pages=saved.pages;loaded=true}}catch{}
-window.addEventListener('popstate',handlePopState);window.addEventListener('pageshow',()=>{render();restorePosition()});document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();load()}});setInterval(()=>{if(!document.hidden){if(renderedDate!==today())render();if(filterWarning)load()}},60000);window.addEventListener('online',load);render();load().then(()=>{if(!params().has('entry'))restorePosition()});
+try{localStorage.removeItem('bagday-noticeboard-public-v1')}catch{}
+function refreshVisible(){
+ if(document.hidden)return;
+ if(renderedDate!==today())render();
+ load();
+}
+window.addEventListener('popstate',handlePopState);
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshVisible()});
+document.addEventListener('visibilitychange',refreshVisible);
+setInterval(refreshVisible,30000);
+window.addEventListener('online',load);
+window.addEventListener('offline',()=>{
+ generation++;pages=[];loaded=true;error='Connect to load current notices.';render();
+});
+render();load().then(()=>{if(!params().has('entry'))restorePosition()});

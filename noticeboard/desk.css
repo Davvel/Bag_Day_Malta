@@ -47,3 +47,9 @@ dialog.desk-wizard.desk-review{height:calc(100dvh - 24px);max-height:calc(100dvh
 @media(max-height:500px){.desk-review .desk-wizard-head{display:none}.desk-review .progress-dots{margin-top:0}.desk-review #wizardTitle{font-size:20px;margin:6px 0}.desk-review .review-caption{display:none}.desk-review .desk-controls{margin-top:4px;padding-top:4px}}
 
 .simple-symbol-picker .symbol-choices.no-symbol-results{display:block;height:auto;min-height:0;max-height:none;overflow:visible}.simple-symbol-picker .symbol-empty{width:100%;margin:8px 0 14px;font-size:16px;line-height:1.5;white-space:normal}
+
+.notice-availability{margin-block:12px}
+.notice-availability summary{cursor:pointer;font-weight:700}
+.notice-availability-controls{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem;margin-top:.75rem}
+.notice-availability-controls label{display:grid;gap:.35rem;flex:1 1 8rem}
+.notice-availability-controls select{width:100%}

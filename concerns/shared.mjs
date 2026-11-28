@@ -1,10 +1,11 @@
-import {API,esc} from '../noticeboard/shared.mjs?v=1.1.189';
+import {API,esc} from '../noticeboard/shared.mjs?v=1.1.190';
 export {esc};
 export const labels={pending:'Open',collecting:'Open',ready:'Open',in_progress:'Under review by council',completed:'Closed — Completed',cannot_complete:'Closed — Cannot complete',declined:'Blocked'};
+export const channelLabels={active:'Open',paused:'Temporarily closed',inactive:'Closed'};
 export const channelCopy={
- inactive:'The home button and all reports are hidden. Re-enable this channel to restore retained reports.',
- active:'The homepage button is visible. Residents can submit new reports.',
- paused:'New submissions are temporarily paused. Residents can still vote and follow updates.'
+ active:'Residents can submit, vote on and follow reports.',
+ paused:'Residents see a temporary closure message. Existing reports stay in the council desk.',
+ inactive:'Residents see that reporting is unavailable. Existing reports stay in the council desk.'
 };
 const day=86400000;
 export const inactivityDays=30;

@@ -1,10 +1,11 @@
-import {mountCouncilConcerns} from '../concerns/council.mjs?v=1.1.189';
-import {openNoticeWizard} from './wizard.mjs?v=1.1.189';
-import {loadOptions} from './options.mjs?v=1.1.189';
-import {openSlotHelp} from './editor-help.mjs?v=1.1.189';
-import {noticeStatus,publishedPages} from './publication.mjs?v=1.1.189';
-import {EDITOR_ROUTES,sectionFromPath,editorURL,authorisedPages,selectEditorPage} from './routes.mjs?v=1.1.189';
-import {sections,esc,icon,request,addDays,today} from './shared.mjs?v=1.1.189';
+import {mountCouncilConcerns} from '../concerns/council.mjs?v=1.1.190';
+import {openNoticeWizard} from './wizard.mjs?v=1.1.190';
+import {loadOptions} from './options.mjs?v=1.1.190';
+import {openSlotHelp} from './editor-help.mjs?v=1.1.190';
+import {channelLabels} from '../concerns/shared.mjs?v=1.1.190';
+import {noticeStatus,publishedPages} from './publication.mjs?v=1.1.190';
+import {EDITOR_ROUTES,sectionFromPath,editorURL,authorisedPages,selectEditorPage} from './routes.mjs?v=1.1.190';
+import {sections,esc,icon,request,addDays,today} from './shared.mjs?v=1.1.190';
 const root=document.querySelector('#root'),dialog=document.querySelector('#noticeDialog');let token='',profile=null,state=null,busy=false,pageId='',activeSection=sectionFromPath(location.pathname),loadSeq=0,deskArea='notices',disposeConcerns=null;
 function updateEditorTitle(){const brand=document.querySelector('.editor-desk .brand');if(brand&&activeSection){brand.dataset.section=activeSection;brand.innerHTML=icon(sections[activeSection].icon)+'<span>Bag Day Malta</span>'}const title=(activeSection?sections[activeSection].name:'Community')+' Noticeboard Editor';const header=document.querySelector('#noticeboardTitle');if(header)header.textContent=title;document.title=title+' · Bag Day Malta'}
 updateEditorTitle();
@@ -36,7 +37,18 @@ async function enter(){
  if(!pageId){root.innerHTML=`<p class="hint">${esc(profile.name)}</p><h1>${sections[activeSection].name} noticeboard</h1>${pickerHTML()}<p class="muted">${wanted?'Choose a locality assigned to your Google account.':'Choose the locality you want to edit.'}</p>${signoutButton()}`;bindPicker();bindSignout();return}
  history.replaceState(history.state,'',editorURL(chosen));await refresh();
 }
-async function refresh(){updateEditorTitle();const seq=++loadSeq,id=pageId;if(!profile.pages.some(p=>p.page_id===id&&p.section===activeSection))throw Error('This locality is not assigned to your account');const data=await request('/noticeboard/'+id+'/entries',{token});if(seq!==loadSeq||id!==pageId)return;try{data.published=(await publishedPages()).find(p=>p.page_id===id)||{csv:'',published_at:null}}catch{data.published=null}if(seq!==loadSeq||id!==pageId)return;state=data;render()}
+async function refresh(){
+ updateEditorTitle();
+ const seq=++loadSeq,id=pageId,path='/noticeboard/'+id;
+ if(!profile.pages.some(p=>p.page_id===id&&p.section===activeSection))throw Error('This locality is not assigned to your account');
+ const [data,availability]=await Promise.all([request(path+'/entries',{token}),request(path+'/availability',{token})]);
+ if(seq!==loadSeq||id!==pageId)return;
+ data.availability=availability.states;
+ if(data.public_state!=='active')data.published=data.publication||{csv:'',published_at:null};
+ else try{data.published=(await publishedPages()).find(p=>p.page_id===id)||{csv:'',published_at:null}}catch{data.published=null}
+ if(seq!==loadSeq||id!==pageId)return;
+ state=data;render();
+}
 function render(){
  disposeConcerns?.();disposeConcerns=null;
  const p=state.page,status=noticeStatus(state.items,state.published),drafts=state.drafts||[];
@@ -52,12 +64,35 @@ function render(){
  <section id="councilNotices" aria-label="Notices">
  <div class="desk-toolbar"><strong>All notices (${rows.length+draftRows.length})</strong>${p.section!=="council"?(allowed.length>1?pickerHTML():`<span>${esc(p.locality_name)}</span>`):""}<button id="add" class="primary">+ New notice</button></div>
  <div id="message" role="status"></div>
+ <details class="notice-availability concern-settings"><summary>Notice availability</summary>
+  <form id="noticeAvailability">
+   <div class="notice-availability-controls">${Object.entries(state.availability).map(([key,selected])=>`<label>${sections[key].name}<select name="${key}">${Object.entries(channelLabels).map(([value,label])=>`<option value="${value}" ${value===selected?'selected':''}>${label}</option>`).join('')}</select></label>`).join('')}
+   <button type="submit" class="primary" disabled>Save availability</button></div>
+   <p class="hint">Closing a section hides its published notices. Reopening restores notices that are still current.</p>
+  </form>
+ </details>
+ ${state.public_state==='active'?'':'<p class="hint">These notices are hidden from the public while this section is closed.</p>'}
+
  <table class="desk-list"><thead><tr><th>Title</th><th>Date</th><th>Status</th><th>Action</th></tr></thead><tbody>${[...draftRows,...rows].join('')}</tbody></table>
  ${!rows.length&&!draftRows.length?'<p class="empty">Add your first notice.</p>':''}
  <div class="desk-publication" ${ready?'':'hidden'}><span>${ready} change${ready===1?'':'s'} ready for ${esc(p.locality_name)}${status.removed?' · '+status.removed+' removal(s)':''}</span><button id="publish" class="primary ${ready?'publish-attention':''}" ${ready?'':'disabled'}>Publish all (${ready})</button></div>
  <footer class="desk-foot"><span>${occupied}/20 notice slots used <button id="slotHelp" class="row-remove" aria-label="About notice slots">${icon('info')}</button></span><span>${status.state==='unknown'?'Publication status unavailable':status.state==='published'?'All current notices published':''} ${state.publication?.published_at?' · Last published '+esc(publishedTime(state.publication.published_at)):''}</span><button id="checkPublication" class="secondary">Refresh status</button></footer></section>
  ${p.section==='council'?'<section class="concern-admin" data-concern-panel hidden aria-label="Report a Problem"></section>':''}`;
  bindPicker();bindSignout();
+ const availabilityForm=root.querySelector('#noticeAvailability');
+ const selectedChanges=()=>Object.fromEntries([...new FormData(availabilityForm)].filter(([key,value])=>value!==state.availability[key]));
+ availabilityForm.onchange=()=>{availabilityForm.querySelector('button').disabled=!Object.keys(selectedChanges()).length};
+ availabilityForm.onsubmit=event=>{
+  event.preventDefault();
+  const changes=selectedChanges();
+  if(!Object.keys(changes).length)return;
+  run(async()=>{
+   await request('/noticeboard/'+pageId+'/availability',{method:'PATCH',token,body:changes});
+   await refresh();
+   root.querySelector('.notice-availability').open=true;
+   message('Notice availability updated.','success');
+  });
+ };
  if(p.section==='council'){
   const areas=[...root.querySelectorAll('[data-desk-area]')],notices=root.querySelector('#councilNotices'),concerns=root.querySelector('[data-concern-panel]');
   function showArea(area){
@@ -73,7 +108,7 @@ function render(){
  root.querySelectorAll('[data-draft]').forEach(b=>b.onclick=()=>edit(null,drafts.find(d=>d.entry_id===b.dataset.draft)));
  root.querySelectorAll('[data-discard]').forEach(b=>b.onclick=()=>{const record=drafts.find(d=>d.entry_id===b.dataset.discard);if(confirm('Discard this unfinished draft?'))run(async()=>{await request('/noticeboard/'+pageId+'/drafts/'+encodeURIComponent(record.entry_id),{method:'DELETE',token,body:{draft_revision:record.revision}});await refresh()})});
  root.querySelector('#checkPublication').onclick=()=>run(async()=>{await refresh();if(noticeStatus(state.items,state.published).state==='published')message('All current notices are published and verified.','success')});
- root.querySelector('#add').onclick=()=>edit();root.querySelector('#publish').onclick=()=>{if(noticeStatus(state.items,state.published).state!=='unpublished')return;return run(async()=>{const button=root.querySelector('#publish');button.textContent='Publishing…';message('Publishing and checking the public copy…','pending');try{await request('/noticeboard/'+pageId+'/publish',{method:'POST',token,body:{revision:state.page.revision}});await refresh();if(noticeStatus(state.items,state.published).state!=='published')throw Error('Publish completed, but the latest public copy could not be confirmed. Your saved changes are retained. Use Refresh status to check again.');message('Published and verified successfully, including links. Public visitors may see the previous copy for up to one minute.','success')}finally{if(button.isConnected)button.textContent='Publish all ('+ready+')'}})};
+ root.querySelector('#add').onclick=()=>edit();root.querySelector('#publish').onclick=()=>{if(noticeStatus(state.items,state.published).state!=='unpublished')return;return run(async()=>{const button=root.querySelector('#publish');button.textContent='Publishing…';message('Publishing and checking the public copy…','pending');try{await request('/noticeboard/'+pageId+'/publish',{method:'POST',token,body:{revision:state.page.revision}});await refresh();if(noticeStatus(state.items,state.published).state!=='published')throw Error('Publish completed, but the latest public copy could not be confirmed. Your saved changes are retained. Use Refresh status to check again.');message(state.public_state==='active'?'Published and verified successfully, including links.':'Publication saved. These notices will be visible when this section reopens.','success')}finally{if(button.isConnected)button.textContent='Publish all ('+ready+')'}})};
 
  root.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(state.items.find(i=>i.entry_id===b.dataset.edit),null,status.changed.has(b.dataset.edit)));
  root.querySelectorAll('[data-delete]').forEach(b=>b.onclick=()=>{const item=state.items.find(i=>i.entry_id===b.dataset.delete);if(confirm('Delete “'+item.title+'”? Publish afterwards to remove it from the public board.'))run(async()=>{await request('/noticeboard/'+pageId+'/entries/'+encodeURIComponent(item.entry_id),{method:'DELETE',token,body:{revision:item.revision}});await refresh()})});

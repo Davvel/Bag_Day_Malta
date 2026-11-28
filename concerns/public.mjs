@@ -1,8 +1,8 @@
-import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.189';
-import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.189';
-import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.189';
-import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.189';
-import {icon} from '../noticeboard/shared.mjs?v=1.1.189';
+import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.190';
+import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.190';
+import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.190';
+import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.190';
+import {icon} from '../noticeboard/shared.mjs?v=1.1.190';
 
 const $=selector=>document.querySelector(selector);
 const main=$('#concernMain'),compose=$('#concernCompose'),preview=$('#concernPreview'),signin=$('#concernSignIn');
@@ -338,6 +338,11 @@ async function load(){
  $('#concernLocality').textContent=data.locality.locality_name+' · Your community, your voice';
  showConcernSponsors(data.locality.locality_name);
  const state=data.locality.state;
+ if(state!=='active'){
+  for(const dialog of [$('#concernDetail'),compose,preview])if(dialog?.open)dialog.close();
+  main.textContent='Report a Problem'+(state==='paused'?' is temporarily closed in ':' is not enabled in ')+data.locality.locality_name+'.';
+  return;
+ }
  const publicList=data.items.map(item=>card(item,Boolean(data.archive))).join('');
  const hasItems=data.items.length>0;
  const showFilter=!data.archive||hasItems||justMyConcern||offset>0;
@@ -346,7 +351,6 @@ async function load(){
  main.innerHTML=`<div class="concern-toolbar concern-list-heading"><h2>Problems in ${esc(data.locality.locality_name)}</h2>
   ${showAction?`<button type="button" class="primary" id="newConcern">${ownerId?'View my report':'Report a Problem'}</button>`:''}</div>
   ${showFilter?`<label class="concern-mine-filter"><input type="checkbox" id="concernMineFilter" ${justMyConcern?'checked':''}> <span>Show just my reported problem</span></label>`:''}
-  ${state==='paused'&&!data.archive?'<p class="concern-caption">New submissions are temporarily paused. You can still vote and follow updates.</p>':''}
   ${publicList||`<p>${justMyConcern?'You have no reports in this list.':data.archive?'No reports closed in the last 30 days.':'No reports in progress yet.'}</p>`}
   <div class="concern-actions">${offset?'<button type="button" id="concernPrevious">Previous</button>':''}${data.more?'<button type="button" id="concernNext">More reports</button>':''}</div>
   ${data.archive&&hasItems?'<p class="concern-past-note">Only successfully closed reports show here.</p>':''}`;
