@@ -12,18 +12,34 @@
  let adviceAt=readAdviceNumber(adviceKey),nextAdviceLevel=readAdviceNumber(nextAdviceKey);
  function readAdviceNumber(key){try{return Math.max(0,Number(localStorage.getItem(key))||0);}catch(_){return 0;}}
  function writeAdviceNumber(key,value){try{localStorage.setItem(key,String(value));}catch(_){}}
- function roundEndMessage(){
+ const roundEndPanel=byId('roundEndPanel');
+ function showRoundEnd(){
   const now=Date.now();
   // Read again so another game tab's advice also starts this browser's cooldown.
   adviceAt=Math.max(adviceAt,readAdviceNumber(adviceKey));
   const advise=!adviceAt||now-adviceAt>=adviceCooldown||now<adviceAt||nextAdviceLevel===level;
   if(advise){adviceAt=now;writeAdviceNumber(adviceKey,now);if(nextAdviceLevel===level){nextAdviceLevel=0;writeAdviceNumber(nextAdviceKey,0);}}
-  renderMenu();
-  byId('roundEndTitle').textContent='Round ended · 5 mistakes in a row';
   byId('roundEndMessage').textContent=advise?'Try choosing a slower, easier level from the level list.':'Keep going—you can do this! Choose a level when you are ready to try again.';
-  byId('roundEndNotice').hidden=false;
+  mode='mistakes';
+  byId('gamePlay').inert=true;
+  roundEndPanel.showModal();
+ }
+ async function dismissRoundEnd(){
+  if(mode!=='mistakes')return;
+  mode='returning';
+  roundEndPanel.close();
+  if(!reduced.matches){
+   const fade=byId('gamePlay').animate([{opacity:1},{opacity:0}],{duration:450,easing:'ease-in-out',fill:'forwards'});
+   await fade.finished.catch(()=>{});
+   fade.cancel();
+  }
+  if(mode!=='returning')return;
+  renderMenu();
+  if(!reduced.matches)byId('gameMenu').animate([{opacity:0},{opacity:1}],{duration:450,easing:'ease-in-out'});
   byId('levelChoice').focus({preventScroll:true});
  }
+ roundEndPanel.addEventListener('click',dismissRoundEnd);
+ roundEndPanel.addEventListener('cancel',event=>{event.preventDefault();dismissRoundEnd();});
  let hintItem=null,helpEnabled=true;
  const readHelp=()=>{try{helpEnabled=localStorage.getItem('bag-day-help-animations-v1')!=='false'}catch{}};readHelp();
  window.addEventListener('storage',e=>{if(e.key==='bag-day-help-animations-v1'||e.key===null){readHelp();if(!helpEnabled)hideHint()}});
@@ -37,7 +53,7 @@
  function abandon(){if(['running','paused','info'].includes(mode))measure('game_round_abandon',{level,mode:practice?'practice':'timed'})}
  function showOnly(id){for(const name of ['gameMenu','gamePlay','gameResults'])byId(name).hidden=name!==id;}
  function renderMenu(){
-  byId('roundEndNotice').hidden=true;
+  if(roundEndPanel.open)roundEndPanel.close();
   orientationIntent=null;closeOrientation();
   prepareSerial++;preparing=false;pendingRound=null;
   if(byId('lessonPanel').open)byId('lessonPanel').close();
@@ -287,7 +303,7 @@
   mode='results';drag=null;hideHint();const total=hits+misses,accuracy=total?Math.round(hits/total*100):0,passed=reason==='time'&&!practice&&elapsed>=60&&total>0&&hits*5>=total*4;
   measure('game_round_complete',{level,mode:practice?'practice':'timed',score:hits,mistakes:misses,accuracy,duration_seconds:Math.round(elapsed),outcome:passed?'passed':'retry',end_reason:reason});
   if(!practice && elapsed>=60)window.SORTING_STATS.complete({level,hits,passed,misses});
-  if(reason==='mistakes'){roundEndMessage();return;}
+  if(reason==='mistakes'){updateClock();showRoundEnd();return;}
   if(passed){nextAdviceLevel=level<100?level+1:0;writeAdviceNumber(nextAdviceKey,nextAdviceLevel);unlocked=Math.max(unlocked,Math.min(100,level+1));storage.write(unlocked);rememberLevel(unlocked);}
   if(passed){celebrate(accuracy);return;}
   const result=content.outcome(hits,misses);
@@ -348,7 +364,7 @@
  document.addEventListener('pointermove',event=>{if(activePointers.has(event.pointerId))recordObjectInteraction();},true);
  document.addEventListener('keydown',event=>{if(mode==='running' && event.target.closest('.falling-item'))recordObjectInteraction();},true);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){activePointers.clear();if(mode==='info'){window.BAG_INFO.close();}pause();}});
- document.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();if(mode==='running')pause();else if(mode==='paused')resume();else if(mode==='won')renderMenu();}if(mode==='won'&&event.key==='Tab'){const controls=[byId('playNextLevel'),byId('exitWin')].filter(n=>!n.hidden);if(event.shiftKey&&document.activeElement===controls[0]){event.preventDefault();controls.at(-1).focus();}else if(!event.shiftKey&&document.activeElement===controls.at(-1)){event.preventDefault();controls[0].focus();}}if(mode==='paused'&&event.key==='Tab'){const nodes=[byId('closePause'),byId('resumeGame')];if(event.shiftKey&&document.activeElement===nodes[0]){event.preventDefault();nodes.at(-1).focus();}else if(!event.shiftKey&&document.activeElement===nodes.at(-1)){event.preventDefault();nodes[0].focus();}}});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&mode!=='mistakes'){event.preventDefault();if(mode==='running')pause();else if(mode==='paused')resume();else if(mode==='won')renderMenu();}if(mode==='won'&&event.key==='Tab'){const controls=[byId('playNextLevel'),byId('exitWin')].filter(n=>!n.hidden);if(event.shiftKey&&document.activeElement===controls[0]){event.preventDefault();controls.at(-1).focus();}else if(!event.shiftKey&&document.activeElement===controls.at(-1)){event.preventDefault();controls[0].focus();}}if(mode==='paused'&&event.key==='Tab'){const nodes=[byId('closePause'),byId('resumeGame')];if(event.shiftKey&&document.activeElement===nodes[0]){event.preventDefault();nodes.at(-1).focus();}else if(!event.shiftKey&&document.activeElement===nodes.at(-1)){event.preventDefault();nodes[0].focus();}}});
  window.addEventListener('resize',()=>{if(mode==='running')pause();checkOrientation();for(const item of items)position(item);});
  window.addEventListener('bag-day-game-layout',()=>{for(const item of items)position(item);});
  if('ResizeObserver' in window){
@@ -359,7 +375,7 @@
  setInterval(()=>{if(mode==='menu')renderRecords();},60000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='menu')renderRecords();});
  if(window.parent!==window)window.parent.postMessage({type:'bag-day-game-ready'},location.protocol==='file:'?'*':location.origin);else {window.BAG_DAY_ANALYTICS?.start();window.BAG_DAY_ANALYTICS?.event('game_ready');}
- window.BAG_DAY_BACK?.register('round',{isOpen:()=>!['menu','closed'].includes(mode),close:renderMenu});
+ window.BAG_DAY_BACK?.register('round',{isOpen:()=>!['menu','closed'].includes(mode),close:()=>mode==='mistakes'?dismissRoundEnd():renderMenu()});
  window.BAG_DAY_BACK?.register('pause',{isOpen:()=>mode==='paused',close:resume});
  window.BAG_DAY_BACK?.register('lesson',{isOpen:()=>lessonPanel.open,close:()=>lessonPanel.close()});
  // Register information last, so Back closes it before its underlying round.

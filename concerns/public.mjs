@@ -1,8 +1,8 @@
-import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.187';
-import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.187';
-import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.187';
-import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.187';
-import {icon} from '../noticeboard/shared.mjs?v=1.1.187';
+import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.188';
+import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.188';
+import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.188';
+import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.188';
+import {icon} from '../noticeboard/shared.mjs?v=1.1.188';
 
 const $=selector=>document.querySelector(selector);
 const main=$('#concernMain'),compose=$('#concernCompose'),preview=$('#concernPreview'),signin=$('#concernSignIn');
@@ -84,7 +84,7 @@ document.addEventListener('click',event=>{
  const dialog=$('#concernHelp'),key=trigger.dataset.concernHelp;
  if(!helpCopy[key]||!dialog)return;
  const paragraphs=helpParagraphs(key,{own:trigger.dataset.helpOwn==='1',locality_name:trigger.dataset.helpLocality});
- dialog.innerHTML=`<div class="concern-toolbar"><h2 id="concernHelpTitle">Expiry countdown</h2><button type="button" class="detail-x" data-close-help aria-label="Close">×</button></div>${paragraphs.map(copy=>`<p>${esc(copy)}</p>`).join('')}`;
+ dialog.innerHTML=`<div class="concern-toolbar"><h2 id="concernHelpTitle">Expiry countdown</h2><button type="button" class="detail-x" data-close-help aria-label="Close"></button></div>${paragraphs.map(copy=>`<p>${esc(copy)}</p>`).join('')}`;
  dialog.querySelector('[data-close-help]').onclick=()=>dialog.close();dialog.showModal();
 });
 function formatDay(value){
@@ -108,12 +108,20 @@ function voteControls(item,readOnly,context='card'){
  ${icon('clock')}<span aria-hidden="true">24h</span></button>`:''}
  ${item.own||selected?`<p class="concern-card-vote-help" id="${helpId}" hidden></p>`:''}`;
 }
-function card(item,past=false){
+function card(item,past=false,{preview=false}={}){
  const remaining=daysLeft(item);
- const photo=item.photo_url?`<a class="concern-thumb-link" href="/concerns/?concern=${esc(item.concern_id)}" aria-label="Open report details"><img src="${esc(item.photo_url)}" alt="" loading="lazy" decoding="async"></a>`:'';
+ const href=`/concerns/?concern=${esc(item.concern_id)}`;
+ const image=item.photo_url?`<img src="${esc(item.photo_url)}" alt="${preview?'Photo attached to the report':''}" loading="lazy" decoding="async">`:'';
+ const photo=!image?'':preview?`<span class="concern-thumb-link">${image}</span>`:
+  `<a class="concern-thumb-link" href="${href}" aria-label="Open report details">${image}</a>`;
+ const text=esc(item.description);
+ const title=preview?`<span class="concern-card-text">${text}</span>`:`<a class="concern-card-text" href="${href}">${text}</a>`;
+ const expiryInfo=preview?'<span class="concern-info-button" aria-hidden="true">i</span>':
+  `<button type="button" class="concern-info-button" data-concern-help="expiry" ${helpContext(item)} aria-label="About the expiry countdown">i</button>`;
  const expiryText=remaining<=0?'Expires today':`Expires in ${remaining} day${remaining===1?'':'s'}`;
- const expiry=past?`<p class="concern-closed-date">${"Closed on "+esc(formatDay(item.closed_at))}</p>`:`<p class="concern-expiry${remaining<=3?' concern-expiry-urgent':''}"><span>${esc(expiryText)}</span><button type="button" class="concern-info-button" data-concern-help="expiry" ${helpContext(item)} aria-label="About the expiry countdown">i</button></p>`;
- return `<article class="concern-card concern-list-card"><div class="concern-list-copy"><h3><a href="/concerns/?concern=${esc(item.concern_id)}">${esc(item.description)}</a></h3>${expiry}</div><div class="concern-support">${photo}${voteControls(item,past)}</div></article>`;
+ const expiry=past?`<p class="concern-closed-date">Closed on ${esc(formatDay(item.closed_at))}</p>`:
+  `<p class="concern-expiry${remaining<=3?' concern-expiry-urgent':''}"><span>${esc(expiryText)}</span>${expiryInfo}</p>`;
+ return `<article class="concern-card concern-list-card"${preview?' tabindex="-1" autofocus':''}><div class="concern-list-copy"><h3>${title}</h3>${expiry}</div><div class="concern-support">${photo}${voteControls(item,past||preview)}</div></article>`;
 }
 let expandedVoteHelp=null;
 function closeVoteHelp(){
@@ -283,12 +291,10 @@ concernParent?.addEventListener('touchend',async event=>{
 concernParent?.addEventListener('touchcancel',clearConcernDrag,{passive:true});
 window.addEventListener('bag-day-gesture-cancel',clearConcernDrag);
 concernParent?.addEventListener('click',event=>{if(suppressConcernClickTarget&&(event.target===suppressConcernClickTarget||suppressConcernClickTarget.contains?.(event.target))){suppressConcernClickTarget=null;event.preventDefault();event.stopPropagation()}},true);
-function reportContent(item,{preview=false}={}){
+function reportContent(item){
  const pin=mapURL(item);
  const marker='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 10c0 4-6 10-6 10s-6-6-6-10a6 6 0 1 1 12 0Z"/><circle cx="12" cy="10" r="2"/></svg>';
- const location=pin&&(preview
-  ?`<span class="detail-pin" role="img" aria-label="Map pin included">${marker}</span>`
-  :`<a class="detail-pin" href="${esc(pin)}" target="_blank" rel="noopener noreferrer" title="View in Google Maps (new tab)" aria-label="View location in Google Maps (new tab)">${marker}</a>`);
+ const location=pin&&`<a class="detail-pin" href="${esc(pin)}" target="_blank" rel="noopener noreferrer" title="View in Google Maps (new tab)" aria-label="View location in Google Maps (new tab)">${marker}</a>`;
  return `<div class="detail-place"><strong>${esc(item.locality_name)}</strong>${location||''}</div>
  <p class="detail-description">${esc(item.description)}</p>`;
 }
@@ -299,11 +305,13 @@ async function openDetail(id,provided){
  if(current!==detailSequence)return;
  closeVoteHelp();
  detailId=id;
- dialog.innerHTML=`<div class="concern-toolbar"><h2>Report details</h2><button type="button" class="detail-x" data-close-detail aria-label="Close">×</button></div>
+ const pendingPhoto=item.own&&item.own_photo&&item.photo_pending;
+ dialog.innerHTML=`<div class="concern-toolbar"><h2>Report details</h2><button type="button" class="detail-x" data-close-detail aria-label="Close"></button></div>
  <article>${reportContent(item)}${detailFacts(item)}
  ${!item.closed_at&&!item.archived_at&&daysLeft(item)<=3?`<p class="detail-warning">Share this report with people in ${esc(concernLocality(item))} who have it selected as their home locality so they can vote. Each new vote resets the countdown to 30 days.</p>`:''}
- ${item.own_photo&&item.photo_pending?'<small>Photo awaiting council approval.</small>':''}
- ${controls(item)}<div class="concern-photo" hidden></div></article>${updates(item.updates||[])}`;
+ ${controls(item)}
+ ${pendingPhoto?'<p class="report-photo-pending">Waiting for council approval</p>':''}
+ <div class="concern-photo" hidden></div></article>${updates(item.updates||[])}`;
  const mapLink=dialog.querySelector('.detail-pin');
  if(mapLink)mapLink.onclick=event=>{
   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
@@ -312,6 +320,7 @@ async function openDetail(id,provided){
  };
  dialog.querySelector('[data-close-detail]').onclick=()=>dialog.close();dialog.onclose=()=>{closeVoteHelp();detailSequence++;detailId=null};bind([item],dialog);
  if(!dialog.open)dialog.showModal();
+ if(pendingPhoto)dialog.querySelector('[data-photo]').click();
 }
 async function load(){
  const version=++sequence;
@@ -412,9 +421,9 @@ async function startConcern(){
  const locality=board.locality;
  let photo=null,photoPreview='',preparingPhoto=false,submitting=false,confirmed=false;
  const concernId=crypto.randomUUID();
- compose.innerHTML=`<div class="concern-toolbar"><h2 id="concernComposeTitle">Report a Problem</h2><button type="button" class="detail-x" data-close aria-label="Close">×</button></div>
+ compose.innerHTML=`<div class="concern-toolbar"><h2 id="concernComposeTitle">Report a Problem</h2><button type="button" class="detail-x" data-close aria-label="Close"></button></div>
   <p class="concern-locality">${esc(locality.locality_name)}</p>
-  <form class="concern-form"><label><span>What happened, and where? <strong class="report-required">Required</strong></span><textarea name="description" required maxlength="500" rows="4" placeholder="For example, broken streetlight outside number 14"></textarea><span class="concern-counter" data-counter>0 / 500</span></label>
+  <form class="concern-form"><label><span>What happened, and where? <strong class="report-required" aria-hidden="true">*</strong></span><textarea name="description" required maxlength="500" rows="4" placeholder="For example, broken streetlight outside number 14"></textarea><span class="concern-counter" data-counter>0 / 500</span></label>
   <p class="concern-caption">Map pin · Optional</p>
   ${locationFields({},true)}
   ${board.photos_available?`<fieldset><legend>Photo · Optional · one photo</legend><div class="concern-actions">
@@ -424,7 +433,7 @@ async function startConcern(){
     <p data-photo-status aria-live="polite"></p><img class="concern-draft-photo" alt="Compressed photo preview" hidden></fieldset>`:''}
   <p class="concern-notice concern-error" data-form-message role="alert" tabindex="-1" hidden></p>
   <div class="report-form-actions"><button type="button" class="secondary" data-preview aria-haspopup="dialog" disabled>Preview problem report</button><button type="submit" class="primary" data-submit disabled>Submit report</button></div></form>
-  <section data-received hidden><h3>Report submitted</h3><p>Your report is now visible to the community. Share it with other people in ${esc(locality.locality_name)} so they can upvote it. They must have ${esc(locality.locality_name)} selected as their home locality to vote.</p><p data-photo-pending hidden>Your photo is visible only to you until the council approves it.</p><p data-photo-failed hidden>Your report was submitted, but the photo could not be uploaded.</p>
+  <section class="report-received" data-received hidden><p>Your report is live. Share it with people who have ${esc(locality.locality_name)} set as their home locality so they can vote.</p><p data-photo-pending hidden>Your photo is waiting for council approval.</p><p data-photo-failed hidden>The photo could not be uploaded.</p>
   <button class="primary" type="button" data-done>Done</button></section>`;
  const form=compose.querySelector('form'),select=s=>form.querySelector(s);
  const description=form.elements.description,previewButton=select('[data-preview]'),submitButton=select('[data-submit]');
@@ -438,13 +447,23 @@ async function startConcern(){
  const close=()=>{if(compose.bagDayCanClose())compose.close()};
  closeButton.onclick=close;
  const received=compose.querySelector('[data-received]'),done=received.querySelector('[data-done]');
- done.onclick=()=>{close();load().catch(e=>message(e.message))};
+ done.onclick=close;
  const cancel=event=>{event.preventDefault();close()};
  compose.addEventListener('cancel',cancel);
  compose.addEventListener('close',()=>{
   compose.removeEventListener('cancel',cancel);
   if(preview.open)preview.close();
   if(photoPreview)URL.revokeObjectURL(photoPreview);
+  if(confirmed&&me){
+   offset=0;
+   load().then(()=>{
+    if(activeView==='open'&&offset===0&&!justMyConcern&&board?.locality.locality_id===locality.locality_id&&
+      board.open_concern?.concern_id===concernId&&!board.items.some(item=>item.concern_id===concernId)){
+     justMyConcern=true;
+     return load();
+    }
+   }).catch(e=>message(e.message));
+  }
  },{once:true});
  bindLocationFields(form,locality,{report:true});
  description.addEventListener('input',()=>{
@@ -479,9 +498,8 @@ async function startConcern(){
  select('[data-remove]')?.addEventListener('click',()=>{changePhoto(null);select('[data-photo-status]').textContent=''});
  previewButton.onclick=()=>{
   if(previewButton.disabled||preview.open)return;
-  const draft={...readLocationFields(form),locality_name:locality.locality_name,description:description.value.trim()};
-  preview.innerHTML=`<article tabindex="-1" autofocus>${reportContent(draft,{preview:true})}
-   ${photoPreview?`<div class="concern-photo"><img src="${esc(photoPreview)}" alt="Photo attached to the report"></div>`:''}</article>
+  const draft={concern_id:concernId,description:description.value.trim(),submitted_at:new Date().toISOString(),upvotes:0,photo_url:photoPreview};
+  preview.innerHTML=`${card(draft,false,{preview:true})}
    <button type="button" class="report-preview-dismiss">Back to editing</button>`;
   preview.onclick=()=>preview.close();
   preview.showModal();
@@ -507,6 +525,7 @@ async function startConcern(){
      accepted=verified.photo_received;
     }catch{}
    }
+   compose.querySelector('#concernComposeTitle').textContent='Report submitted';
    form.hidden=true;received.hidden=false;
    received.querySelector('[data-photo-failed]').hidden=!photo||accepted;
    received.querySelector('[data-photo-pending]').hidden=!photo||!accepted;
