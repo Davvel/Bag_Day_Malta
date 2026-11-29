@@ -207,7 +207,9 @@
 .report-location-actions #pinStatus{grid-column:1/-1}
 .report-required{color:var(--nb-danger)}
 .report-received{padding-top:4px}
-.report-received [data-done]{display:block;min-width:112px;margin:20px auto 0}
+.report-received-actions{justify-content:center;margin-top:20px}
+.report-received-actions button{min-height:44px}
+.report-received [data-share-feedback]{overflow-wrap:anywhere;user-select:text}
 .report-pending-photo{position:relative;width:fit-content;max-width:100%;margin-inline:auto}
 .concern-dialog .report-photo-pending{display:none;position:absolute;inset-block-start:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 12px);margin:0;padding:5px 10px;border:2px solid #b42318;border-radius:8px;background:#ffdf5e;color:#301a0b;font-size:.875rem;font-weight:750;line-height:1.25;text-align:center}
 .report-pending-photo:has(img) .report-photo-pending{display:block}

@@ -1,8 +1,8 @@
-import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.191';
-import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.191';
-import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.191';
-import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.191';
-import {icon} from '../noticeboard/shared.mjs?v=1.1.191';
+import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.192';
+import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.192';
+import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.192';
+import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.192';
+import {icon} from '../noticeboard/shared.mjs?v=1.1.192';
 
 const $=selector=>document.querySelector(selector);
 const main=$('#concernMain'),compose=$('#concernCompose'),preview=$('#concernPreview'),signin=$('#concernSignIn');
@@ -437,7 +437,8 @@ async function startConcern(){
   <p class="concern-notice concern-error" data-form-message role="alert" tabindex="-1" hidden></p>
   <div class="report-form-actions"><button type="button" class="secondary" data-preview aria-haspopup="dialog" disabled>Preview problem report</button><button type="submit" class="primary" data-submit disabled>Submit report</button></div></form>
   <section class="report-received" data-received hidden><p>Your report is live. Share it with people who have ${esc(locality.locality_name)} set as their home locality so they can vote.</p><p data-photo-pending hidden>Your photo is waiting for council approval.</p><p data-photo-failed hidden>The photo could not be uploaded.</p>
-  <button class="primary" type="button" data-done>Done</button></section>`;
+  <div class="concern-actions report-received-actions"><button class="primary" type="button" data-share-report>Share this problem</button><button class="secondary" type="button" data-done>Done</button></div>
+  <p class="concern-notice" data-share-feedback role="status" aria-live="polite" hidden></p></section>`;
  const form=compose.querySelector('form'),select=s=>form.querySelector(s);
  const description=form.elements.description,previewButton=select('[data-preview]'),submitButton=select('[data-submit]');
  const closeButton=compose.querySelector('[data-close]');
@@ -450,6 +451,17 @@ async function startConcern(){
  const close=()=>{if(compose.bagDayCanClose())compose.close()};
  closeButton.onclick=close;
  const received=compose.querySelector('[data-received]'),done=received.querySelector('[data-done]');
+ const shareButton=received.querySelector('[data-share-report]'),shareFeedback=received.querySelector('[data-share-feedback]');
+ if(!navigator.share)shareButton.textContent='Copy link';
+ shareButton.onclick=async()=>{
+  if(!confirmed||shareButton.disabled)return;
+  shareButton.disabled=true;shareFeedback.hidden=true;
+  try{
+   const result=await shareConcern(concernId);
+   shareFeedback.textContent=result;shareFeedback.hidden=!result;
+  }catch(e){shareFeedback.textContent=e.message;shareFeedback.hidden=false}
+  finally{shareButton.disabled=false}
+ };
  done.onclick=close;
  const cancel=event=>{event.preventDefault();close()};
  compose.addEventListener('cancel',cancel);
@@ -532,7 +544,7 @@ async function startConcern(){
    form.hidden=true;received.hidden=false;
    received.querySelector('[data-photo-failed]').hidden=!photo||accepted;
    received.querySelector('[data-photo-pending]').hidden=!photo||!accepted;
-   done.focus();
+   shareButton.focus();
   }catch(e){
    if(e.code==='OPEN_CONCERN_EXISTS'){
     compose.close();await load();
