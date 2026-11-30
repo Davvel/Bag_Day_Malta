@@ -15,14 +15,13 @@
     const media = matchMedia('(prefers-reduced-motion: reduce)');
     const count = links.length;
     let index = 0, remaining = INTERVAL_MS, deadline = 0, timer = 0;
-    let paused = media.matches, hovered = false, gesture = null, transition = 0;
+    let hovered = false, gesture = null, transition = 0;
     let animations = [], destroyed = false, suppressClickUntil = 0;
     function storedState(){const value=read(session,stateKey);return value?.states?.[key]||value?.latest||value}
     const saved = storedState();
     if (saved && Date.now() - saved.at < 30 * 60 * 1000 && links.some(a => a.dataset.sponsorId === saved.sponsorId)) {
       index = links.findIndex(a => a.dataset.sponsorId === saved.sponsorId);
       remaining = Math.max(0, Math.min(INTERVAL_MS, Number(saved.remaining) || INTERVAL_MS));
-      paused = media.matches || saved.paused === true;
     } else {
       const starts = read(local, START_KEY) || {};
       const startsCount = config.startCount || count;
@@ -32,11 +31,7 @@
 
     const header = document.createElement('div'); header.className = 'sponsor-carousel-header';
     const heading = document.createElement('div'); heading.className = 'sponsor-heading'; heading.textContent = headingText;
-    const controls = document.createElement('div'); controls.className = 'sponsor-controls'; controls.hidden = count < 2;
-    const dots = [];
-    const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'sponsor-rotation-toggle';
-    toggle.addEventListener('click', () => { freeze(); paused = !paused; remaining = INTERVAL_MS; updateControls(); save(); sync(); });
-    controls.append(toggle); header.append(heading, controls);
+    header.append(heading);
     const viewport = document.createElement('div'); viewport.className = 'sponsor-viewport';
     if(count>1){viewport.setAttribute('role','group');viewport.tabIndex=0;viewport.setAttribute('aria-label','Advert carousel. Swipe or use Left and Right arrow keys.');}
     const keyboard=event=>{if(count<2||!['ArrowLeft','ArrowRight'].includes(event.key))return;event.preventDefault();event.stopPropagation();go(choice(event.key==='ArrowLeft'?-1:1),true,event.key==='ArrowLeft'?-1:1)};
@@ -52,7 +47,7 @@
     panel.dataset.carouselCount = String(count); panel.replaceChildren(header, viewport, status);
 
     function save() {
-      const state = { key, sponsorId: links[index].dataset.sponsorId, remaining: timer ? Math.max(0, deadline - Date.now()) : remaining, paused, at: Date.now() };
+      const state = { key, sponsorId: links[index].dataset.sponsorId, remaining: timer ? Math.max(0, deadline - Date.now()) : remaining, at: Date.now() };
       const previous=read(session,stateKey),states={...(previous?.states||{}),[key]:state};
       write(session,stateKey,{latest:state,states:Object.fromEntries(Object.entries(states).slice(-12))});
     }
@@ -60,7 +55,7 @@
       if (timer) { remaining = Math.max(0, deadline - Date.now()); clearTimeout(timer); timer = 0; }
     }
     function canRun() {
-      if (window.BAG_DAY_VIEWPORT?.gesturesBlocked() || destroyed || count < 2 || paused || hovered || gesture || document.hidden || panel.closest('[hidden],[inert]') || document.querySelector('dialog[open]')) return false;
+      if (window.BAG_DAY_VIEWPORT?.gesturesBlocked() || destroyed || count < 2 || media.matches || panel.matches(':focus-within') || hovered || gesture || document.hidden || panel.closest('[hidden],[inert]') || document.querySelector('dialog[open]')) return false;
       const r = viewport.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && Math.max(0, Math.min(innerWidth, r.right) - Math.max(0, r.left)) * Math.max(0, Math.min(innerHeight, r.bottom) - Math.max(0, r.top)) >= r.width * r.height * .5;
     }
@@ -72,13 +67,9 @@
       }
     }
     function choice(direction) { return config.nextIndex ? config.nextIndex(index, direction) : index + direction; }
-    function updateControls() {
+    function updateSlideLabel() {
       viewport.dataset.activeIndex=String(index);
       heading.textContent = config.heading ? config.heading(links[index]) : headingText;
-      dots.forEach((dot, i) => dot.setAttribute('aria-pressed', String(i === index)));
-      toggle.textContent = paused ? '▶' : 'Ⅱ';
-      toggle.setAttribute('aria-label', paused ? 'Start sponsor rotation' : 'Pause sponsor rotation');
-      toggle.title = toggle.getAttribute('aria-label');
     }
     function settle() {
       clearTimeout(transition); transition = 0;
@@ -91,7 +82,7 @@
       if (next === index) { remaining = INTERVAL_MS; save(); sync(); return; }
       const previous = slides[index]; index = next; remaining = INTERVAL_MS; config.onSelect?.(index);
       const current = slides[index], started = Date.now();
-      updateControls(); save();
+      updateSlideLabel(); save();
       if (manual) status.textContent = (word === 'sponsor' ? 'Sponsor ' : 'Advert ') + (index + 1) + ' of ' + count;
       if (media.matches || document.hidden) { settle(); sync(); return; }
       previous.hidden = false; previous.inert = true; previous.setAttribute('aria-hidden', 'true');
@@ -100,10 +91,7 @@
       animations = [previous.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-direction * 100}%)` }], animationOptions), current.animate([{ transform: `translateX(${direction * 100}%)` }, { transform: 'translateX(0)' }], animationOptions)];
       transition = setTimeout(() => { settle(); if (canRun()) remaining = Math.max(0, INTERVAL_MS - (Date.now() - started)); save(); sync(); }, SLIDE_MS);
     }
-    function focus(event) {
-      if (count < 2 || event.target === toggle) return;
-      freeze(); paused = true; updateControls(); save();
-    }
+    function focusChanged() { queueMicrotask(sync); }
     function enter(event) { if (event.pointerType === 'mouse') { hovered = true; sync(); } }
     function leave(event) { if (event.pointerType === 'mouse') { hovered = false; sync(); } }
     function down(event) {
@@ -138,12 +126,13 @@
     function pageshow(event) {
       if (event.persisted) {
         const current = storedState(), i = current ? links.findIndex(a => a.dataset.sponsorId === current.sponsorId) : -1;
-        if (i >= 0) { freeze(); index = i; remaining = Math.max(0, Math.min(INTERVAL_MS, Number(current.remaining) || INTERVAL_MS)); paused = media.matches || current.paused === true; settle(); updateControls(); }
+        if (i >= 0) { freeze(); index = i; remaining = Math.max(0, Math.min(INTERVAL_MS, Number(current.remaining) || INTERVAL_MS)); settle(); updateSlideLabel(); }
       }
       hovered = false; sync();
     }
-    function motion() { if (media.matches) { freeze(); settle(); paused = true; updateControls(); save(); } sync(); }
-    panel.addEventListener('focusin', focus);
+    function motion() { if (media.matches) { freeze(); settle(); save(); } sync(); }
+    panel.addEventListener('focusin', focusChanged);
+    panel.addEventListener('focusout', focusChanged);
     panel.addEventListener('pointerenter', enter); panel.addEventListener('pointerleave', leave);
     viewport.addEventListener('pointerdown', down); viewport.addEventListener('pointermove', move);
     viewport.addEventListener('pointerup', up); viewport.addEventListener('pointercancel', cancel);
@@ -153,7 +142,7 @@
     window.addEventListener('resize', sync); window.addEventListener('scroll', sync, true); media.addEventListener('change', motion);
     const observer = new MutationObserver(sync); observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['hidden', 'inert', 'open'] });
     const intersection = new IntersectionObserver(sync, { threshold: [0, .5, 1] }); intersection.observe(viewport);
-    config.onSelect?.(index); settle(); updateControls(); save(); sync();
+    config.onSelect?.(index); settle(); updateSlideLabel(); save(); sync();
     return { destroy() {
       freeze(); save(); destroyed = true; settle(); observer.disconnect(); intersection.disconnect();
       viewport.removeEventListener('keydown', keyboard);
@@ -161,7 +150,7 @@
       viewport.removeEventListener('pointerup',up);viewport.removeEventListener('pointercancel',cancel);
       viewport.removeEventListener('lostpointercapture',lostCapture);viewport.removeEventListener('click',click,true);
       window.removeEventListener('bag-day-gesture-cancel',cancel);window.removeEventListener('bag-day-gestures-ready',sync);
-      panel.removeEventListener('focusin', focus); panel.removeEventListener('pointerenter', enter); panel.removeEventListener('pointerleave', leave);
+      panel.removeEventListener('focusin', focusChanged); panel.removeEventListener('focusout', focusChanged); panel.removeEventListener('pointerenter', enter); panel.removeEventListener('pointerleave', leave);
       document.removeEventListener('visibilitychange', visibility); window.removeEventListener('pagehide', pagehide); window.removeEventListener('pageshow', pageshow);
       window.removeEventListener('resize', sync); window.removeEventListener('scroll', sync, true); media.removeEventListener('change', motion);
     } };

@@ -133,7 +133,9 @@
     window.BAG_DAY_ANALYTICS?.observe(council,'council_impression',councilParams,'council:'+(placement||'generic'));
     }
     const today=sponsorDate(),paid=bookings(slotRows,locality,today,sponsorRows).map(r=>({id:String(r.sponsorid).trim().toUpperCase(),kind:'paid',sponsorName:r.advert.sponsorname,displayText:r.advert.displaytext,imageURL:safeURL(r.advert.imageurl),url:safeURL(r.advert.url),month:Number(r.month),year:Number(r.year),position:Number(r.slot)}));
-    const snapshot=window.BAG_DAY_COMMUNITY.snapshot(),community=snapshot.adverts.map(a=>({...a,id:'COMMUNITY_'+a.advert_id,kind:'community',displayText:a.display_text,imageURL:safeURL(a.banner_url),url:safeURL(a.destination_url)}));
+    const snapshot=window.BAG_DAY_COMMUNITY.snapshot();
+    const placementKey=canonical(locality);
+    const community=snapshot.adverts.filter(a=>!a.locality_ids.length||a.locality_names.some(name=>canonical(name)===placementKey)).map(a=>({...a,id:'COMMUNITY_'+a.advert_id,kind:'community',displayText:a.display_text,imageURL:safeURL(a.banner_url),url:safeURL(a.destination_url)}));
     const dashboard=document.getElementById('dashboard'),plan=window.BAG_DAY_ADVERT_POLICY.plan(paid,community,snapshot.capacity,!!dashboard,new Date(),dashboard?date:null);
     renderPlacement(panel,plan.primary.entries,plan.primary.mode,locality,today,'primary');
     if(dashboard){
