@@ -1,8 +1,8 @@
-import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.192';
-import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.192';
-import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.192';
-import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.192';
-import {icon} from '../noticeboard/shared.mjs?v=1.1.192';
+import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.193';
+import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.193';
+import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.193';
+import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.193';
+import {icon} from '../noticeboard/shared.mjs?v=1.1.193';
 
 const $=selector=>document.querySelector(selector);
 const main=$('#concernMain'),compose=$('#concernCompose'),preview=$('#concernPreview'),signin=$('#concernSignIn');
@@ -181,11 +181,14 @@ function bind(items=[],scope=main){
   const id=button.dataset.upvote;
   const previous=button.dataset.voteTime;
   const vote=async()=>{
+   const currentView=[loc,activeView,offset,justMyConcern].join("|");
    const result=await request('/concerns/items/'+encodeURIComponent(id)+'/vote',previous?
     {method:'DELETE',body:{voted_at:previous}}:{method:'POST',body:{}});
-   await load();if(detailId&&$('#concernDetail')?.open)await openDetail(detailId);
    const feedback=previous?(result.removed?'Vote removed.':'Vote status refreshed.'):'Vote added.';
-   document.querySelector('#voteFeedback').textContent=feedback;
+   if(currentView!==[loc,activeView,offset,justMyConcern].join("|"))return;
+   await load(scope===main&&!previous?id:null);
+   if(detailId&&$('#concernDetail')?.open)await openDetail(detailId);
+   if($('#voteMove').hidden)$('#voteFeedback').textContent=feedback;
 
   };
   if(scope!==main){
@@ -321,8 +324,41 @@ async function openDetail(id,provided){
  if(!dialog.open)dialog.showModal();
  if(pendingPhoto)dialog.querySelector('[data-photo]').click();
 }
-async function load(){
+function reportCards(){
+ return [...main.querySelectorAll('.concern-list-card')];
+}
+function highlightMovedReport(card){
+ card.classList.add('concern-vote-highlight');
+ setTimeout(()=>card.classList.remove('concern-vote-highlight'),1500);
+}
+let moveNoticeTimer;
+function hideVoteMove(){
+ clearTimeout(moveNoticeTimer);
+ $('#voteMove').hidden=true;
+}
+function showVoteMove(id,index,page){
+ const notice=$('#voteMove'),show=$('#showMovedReport');
+ notice.hidden=false;
+ $('#voteMoveText').textContent=index===0&&page===0?
+  'Vote added. This problem moved to the top.':'Vote added. This problem moved up the list.';
+ show.onclick=()=>act(show,async()=>{
+  if(page!==offset){offset=page;await load()}
+  const index=board.items.findIndex(item=>item.concern_id===id);
+  const card=reportCards()[index];
+  if(!card)return;
+  card.querySelector('.concern-card-text').focus({preventScroll:true});
+  card.scrollIntoView({block:'center',behavior:concernMotionReduced()?'instant':'smooth'});
+  highlightMovedReport(card);
+  hideVoteMove();
+ });
+ moveNoticeTimer=setTimeout(()=>{
+  if(!notice.contains(document.activeElement))hideVoteMove();
+ },10000);
+}
+async function load(votedId=null){
  const version=++sequence;
+ hideVoteMove();
+ $('#voteFeedback').textContent='';
  if(itemId){
   const id=itemId;itemId=null;
   const item=await request('/concerns/items/'+encodeURIComponent(id));
@@ -334,6 +370,37 @@ async function load(){
  const query=new URLSearchParams({locality:loc,offset,...(archived?{archive:'1'}:{}),...(justMyConcern?{mine:'1'}:{})});
  const data=await request('/concerns/board?'+query);
  if(version!==sequence)return;
+ let positions,scrollBefore,newIndex=-1,movedPage=offset;
+ const oldIndex=votedId&&board&&!archived&&data.locality.state==='active'?
+  board.items.findIndex(item=>item.concern_id===votedId):-1;
+ if(oldIndex>=0){
+  const cards=reportCards();
+  newIndex=data.items.findIndex(item=>item.concern_id===votedId);
+  let updated=data.items[newIndex];
+  // A vote can move the report to an earlier page.
+  for(let page=offset-30;!updated&&page>=0;page-=30){
+   const earlierQuery=new URLSearchParams(query);
+   earlierQuery.set('offset',page);
+   const earlier=await request('/concerns/board?'+earlierQuery).catch(()=>null);
+   if(version!==sequence)return;
+   const index=earlier?.items.findIndex(item=>item.concern_id===votedId)??-1;
+   if(index>=0){updated=earlier.items[index];newIndex=index;movedPage=page}
+  }
+  if(updated&&(movedPage!==offset||newIndex!==oldIndex)){
+   const button=cards[oldIndex]?.querySelector('[data-upvote]');
+   if(button){
+    const count=Math.max(0,Number(updated.upvotes)||0);
+    button.querySelector('strong').textContent=count;
+    button.setAttribute('aria-pressed',String(Boolean(updated.voted)));
+    button.setAttribute('aria-label','Vote, '+count+(count===1?' upvote':' upvotes'));
+   }
+   if(!concernMotionReduced())await new Promise(resolve=>setTimeout(resolve,240));
+   if(version!==sequence)return;
+   scrollBefore=window.scrollY;
+   positions=new Map(cards.map((card,index)=>[board.items[index].concern_id,card.getBoundingClientRect().top+scrollBefore]));
+  }
+ }
+ const focusedVote=votedId&&document.activeElement?.dataset.upvote===votedId;
  board=data;loc=data.locality.locality_id;me=data.signed_in;
  $('#concernLocality').textContent=data.locality.locality_name+' · Your community, your voice';
  showConcernSponsors(data.locality.locality_name);
@@ -364,6 +431,24 @@ async function load(){
  $('#concernPrevious')?.addEventListener('click',event=>act(event.currentTarget,async()=>{offset=Math.max(0,offset-30);await load();window.scrollTo(0,0)}));
  $('#concernNext')?.addEventListener('click',event=>act(event.currentTarget,async()=>{offset+=30;await load();window.scrollTo(0,0)}));
  bind(data.items);
+ if(positions){
+  window.scrollTo({top:scrollBefore,behavior:'instant'});
+  const cards=reportCards();
+  const moved=movedPage===offset?cards[newIndex]:null;
+  const rect=moved?.getBoundingClientRect();
+  if(rect&&rect.bottom>0&&rect.top<window.innerHeight)highlightMovedReport(moved);
+  else if(movedPage!==offset||newIndex<oldIndex)showVoteMove(votedId,newIndex,movedPage);
+  if(!concernMotionReduced()){
+   cards.forEach((card,index)=>{
+    const delta=positions.get(data.items[index].concern_id)-(card.getBoundingClientRect().top+window.scrollY);
+    if(delta)card.animate([{transform:'translateY('+delta+'px)'},{transform:'translateY(0)'}],{duration:280,easing:'ease-out'});
+   });
+  }
+ }
+ if(focusedVote){
+  const nextFocus=$('#voteMove').hidden?reportCards()[newIndex]?.querySelector('[data-upvote]'):$('#showMovedReport');
+  nextFocus?.focus({preventScroll:true});
+ }
  if(restoreScroll!==null){const top=restoreScroll;restoreScroll=null;requestAnimationFrame(()=>window.scrollTo(0,top))}
 }
 function bindDeletes(items,scope=main){

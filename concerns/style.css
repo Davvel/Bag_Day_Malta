@@ -222,3 +222,33 @@
 .report-preview .concern-info-button{cursor:inherit}
 .report-preview article:focus{outline:none}
 .report-preview-dismiss:not(:focus){position:absolute;width:1px;height:1px;min-height:0;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.concern-vote-move {
+ position:fixed;
+ inset-inline:12px;
+ bottom:calc(var(--noticeboard-dock-height, 0px) + 12px + env(safe-area-inset-bottom, 0px));
+ z-index:20;
+ width:max-content;
+ max-width:calc(100% - 24px);
+ box-sizing:border-box;
+ margin-inline:auto;
+ padding:8px 12px;
+ border:1px solid var(--nb-line);
+ border-radius:12px;
+ background:var(--nb-soft);
+ color:var(--nb-ink);
+ box-shadow:0 4px 18px #0005;
+ display:flex;
+ align-items:center;
+ gap:12px;
+}
+.concern-vote-move[hidden]{display:none}
+.concern-vote-move button{flex-shrink:0}
+.concern-vote-highlight{animation:concern-vote-highlight 1.5s ease-out}
+@keyframes concern-vote-highlight {
+ from{outline:2px solid #65c7a6;outline-offset:1px}
+ to{outline:2px solid transparent;outline-offset:1px}
+}
+@media (prefers-reduced-motion:reduce){
+ .concern-vote-highlight{animation:none;outline:2px solid #65c7a6;outline-offset:1px}
+}

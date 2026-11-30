@@ -1,7 +1,7 @@
-import {esc,icon,calendarURL} from './shared.mjs?v=1.1.192';
-import {longDate,eventSymbol} from './discovery.mjs?v=1.1.192';
-import {noticeLink} from './links.mjs?v=1.1.192';
-import {mapURL} from './locations.mjs?v=1.1.192';
+import {esc,icon,calendarURL} from './shared.mjs?v=1.1.193';
+import {longDate,eventSymbol} from './discovery.mjs?v=1.1.193';
+import {noticeLink} from './links.mjs?v=1.1.193';
+import {mapURL} from './locations.mjs?v=1.1.193';
 export const noticeType=i=>i.notice_type||i.kind;
 export function noticeBadge(item){
  if(item.kind!=='event')return `<span class="info-square">${icon('info')}<span class="sr-only">${noticeType(item)==='disruption'?'Temporary change':'Information'}</span></span>`;
