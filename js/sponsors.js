@@ -60,7 +60,10 @@
       const image=document.createElement('img');image.alt=entry.displayText;image.className='sponsor-banner';
       const candidates=bannerURLs(entry.imageURL);let candidate=0;
       image.onerror=()=>{candidate++;if(candidate<candidates.length){image.src=candidates[candidate];return}a.classList.remove('sponsor-link-image');a.replaceChildren(label)};
-      a.classList.add('sponsor-link-image');a.replaceChildren(image);image.src=candidates[0];
+      a.classList.add('sponsor-link-image');a.replaceChildren(image);
+      const hostedGIF=entry.kind==='community'&&new URL(candidates[0]).pathname.match(/^\/api\/v1\/public\/community-banners\/[a-f0-9]{64}\.gif$/);
+      if(hostedGIF)image.dataset.communityGif=candidates[0];
+      else image.src=candidates[0];
     }
     const placement=window.WASTE_DATA.localities.find(row=>canonical(row[0])===canonical(locality))?.[0];
     const params=entry.kind==='paid'?{sponsor_id:entry.id,sponsor_name:entry.sponsorName,placement_locality:placement,booking_month:entry.month,booking_year:entry.year,sponsor_slot:entry.position,data_source:sponsorStale?'saved':'live'}:{community_advert_id:entry.advert_id,placement_locality:placement};
@@ -81,7 +84,8 @@
     const links=entries.map((entry,i)=>advertLink(entry,i,locality,today));
     const paidCount=entries.filter(e=>e.kind==='paid').length,freeIds=entries.filter(e=>e.kind==='community').map(e=>e.id);
     const freeIndex=()=>{const id=freePicker.next(freeIds);return entries.findIndex(e=>e.id===id)};
-    const nextIndex=(index,direction)=>{
+    const nextIndex=(index,direction,manual)=>{
+      if(mode==='community'&&manual)return index+direction;
       if(direction<0)return(index-1+entries.length)%entries.length;
       if(mode==='community')return freeIndex();
       if(mode==='mixed')return index<paidCount-1?index+1:index===paidCount-1?freeIndex():0;

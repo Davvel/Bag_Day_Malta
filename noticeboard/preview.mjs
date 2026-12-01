@@ -1,5 +1,5 @@
-import {detailHTML} from './presentation.mjs?v=1.1.194';
-import {esc} from './shared.mjs?v=1.1.194';
+import {detailHTML} from './presentation.mjs?v=1.1.195';
+import {esc} from './shared.mjs?v=1.1.195';
 
 // Isolate the public notice from all editor and wizard styles.
 export function mountNoticePreview(frame,item,source,locality){
