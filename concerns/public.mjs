@@ -1,8 +1,8 @@
-import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.196';
-import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.196';
-import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.196';
-import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.196';
-import {icon} from '../noticeboard/shared.mjs?v=1.1.196';
+import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.197';
+import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.197';
+import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.197';
+import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.197';
+import {icon} from '../noticeboard/shared.mjs?v=1.1.197';
 
 const $=selector=>document.querySelector(selector);
 const main=$('#concernMain'),compose=$('#concernCompose'),preview=$('#concernPreview'),signin=$('#concernSignIn');
@@ -157,15 +157,13 @@ document.addEventListener('keydown',event=>{
 });
 function controls(item){
  const open=standing(item)&&!item.archived_at&&!item.closed_at;
- const photo=item.has_photo||item.own_photo?
-  `<button type="button" class="secondary" data-photo="${esc(item.concern_id)}">Photo</button>`:'';
  const remove=item.own&&item.status!=='completed'?
   `<button type="button" class="concern-delete" data-delete-concern="${esc(item.concern_id)}" aria-label="Delete my report">Delete</button>`:'';
  return `<div class="concern-support report-detail-votes">${voteControls(item,!open,'detail')}</div>
  <p class="concern-caption report-detail-vote-feedback" data-detail-vote-feedback role="status" hidden></p>
  <div class="report-detail-actions">
  <button type="button" class="secondary" data-share="${esc(item.concern_id)}">${item.own?'Share report':'Share'}</button>
- ${photo||remove?`<div class="report-detail-secondary-actions">${photo}${remove}</div>`:''}</div>`;
+ ${remove?`<div class="report-detail-secondary-actions">${remove}</div>`:''}</div>`;
 }
 function hasHomeLocality(item){
  try{
@@ -213,11 +211,7 @@ function bind(items=[],scope=main){
  scope.querySelectorAll('[data-share]').forEach(button=>button.onclick=()=>act(button,async()=>{
   const result=await shareConcern(button.dataset.share);if(result)message(result);
  }));
- scope.querySelectorAll('[data-photo]').forEach(button=>button.onclick=()=>act(button,async()=>{
-  const box=button.closest('article').querySelector('.concern-photo');box.hidden=false;button.hidden=true;
-  const loaded=await revealPhoto(box.querySelector('[data-photo-content]')||box,'/concerns/items/'+button.dataset.photo+'/photo');
-  if(!loaded){button.hidden=false;button.textContent='Retry photo'}
- }));
+
 }
 async function act(button,action){
  button.disabled=true;
@@ -301,6 +295,36 @@ function reportContent(item){
  return `<div class="detail-place"><strong>${esc(item.locality_name)}</strong>${location||''}</div>
  <p class="detail-description">${esc(item.description)}</p>`;
 }
+function enlargeReportPhoto(image){
+ const viewer=document.createElement('dialog');
+ viewer.className='report-photo-viewer';
+ viewer.setAttribute('aria-label','Enlarged report photo');
+ const close=document.createElement('button');
+ close.type='button';close.textContent='Close';
+ close.onclick=()=>viewer.close();
+ viewer.append(close,image.cloneNode());
+ document.body.append(viewer);
+ viewer.onclose=()=>viewer.remove();
+ viewer.showModal();
+}
+async function loadReportPhoto(box,id){
+ if(!box)return;
+ const loaded=await revealPhoto(box,'/concerns/items/'+encodeURIComponent(id)+'/photo');
+ if(!box.isConnected)return;
+ const button=document.createElement('button');
+ button.type='button';
+ if(loaded){
+  const image=box.querySelector('img');
+  button.className='report-photo-trigger';
+  button.setAttribute('aria-label','Enlarge report photo');
+  button.append(image);
+  button.onclick=()=>enlargeReportPhoto(image);
+ }else{
+  button.textContent='Retry photo';
+  button.onclick=()=>loadReportPhoto(box,id);
+ }
+ box.append(button);
+}
 async function openDetail(id,provided){
  const dialog=$('#concernDetail');if(!dialog)return;
  const current=++detailSequence;
@@ -313,7 +337,7 @@ async function openDetail(id,provided){
  <article>${reportContent(item)}${detailFacts(item)}
  ${!item.closed_at&&!item.archived_at&&daysLeft(item)<=3?`<p class="detail-warning">Share this report with people in ${esc(concernLocality(item))} who have it selected as their home locality so they can vote. Each new vote resets the countdown to 30 days.</p>`:''}
  ${controls(item)}
- <div class="concern-photo" hidden>${pendingPhoto?'<div class="report-pending-photo"><div data-photo-content></div><p class="report-photo-pending">Waiting for council approval</p></div>':''}</div></article>${updates(item.updates||[])}`;
+ ${item.has_photo||item.own_photo?`<div class="concern-photo">${pendingPhoto?'<div class="report-pending-photo"><div data-photo-content></div><p class="report-photo-pending">Waiting for council approval</p></div>':'<div data-photo-content></div>'}</div>`:''}</article>${updates(item.updates||[])}`;
  const mapLink=dialog.querySelector('.detail-pin');
  if(mapLink)mapLink.onclick=event=>{
   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
@@ -322,7 +346,7 @@ async function openDetail(id,provided){
  };
  dialog.querySelector('[data-close-detail]').onclick=()=>dialog.close();dialog.onclose=()=>{closeVoteHelp();detailSequence++;detailId=null};bind([item],dialog);
  if(!dialog.open)dialog.showModal();
- if(pendingPhoto)dialog.querySelector('[data-photo]').click();
+ void loadReportPhoto(dialog.querySelector('[data-photo-content]'),id);
 }
 function reportCards(){
  return [...main.querySelectorAll('.concern-list-card')];

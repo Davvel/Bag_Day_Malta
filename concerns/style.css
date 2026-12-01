@@ -252,3 +252,9 @@
 @media (prefers-reduced-motion:reduce){
  .concern-vote-highlight{animation:none;outline:2px solid #65c7a6;outline-offset:1px}
 }
+
+button.report-photo-trigger{display:block;width:100%;padding:0;border:0;background:transparent;cursor:zoom-in}
+dialog.report-photo-viewer[open]{display:grid;gap:.5rem;width:fit-content;max-width:96vw;max-height:96dvh;padding:.65rem;box-sizing:border-box}
+.report-photo-viewer button{justify-self:end}
+.report-photo-viewer img{display:block;width:auto;height:auto;max-width:90vw;max-height:78dvh;object-fit:contain}
+.report-photo-viewer::backdrop{background:rgba(0,0,0,.8)}
