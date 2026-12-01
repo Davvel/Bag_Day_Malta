@@ -1,5 +1,5 @@
-import {channelCopy,channelLabels,date,daysSinceLastUpvote,esc,labels,previewText,request,revealPhoto,shareConcern,support} from './shared.mjs?v=1.1.195';
-import {mapURL} from '../noticeboard/locations.mjs?v=1.1.195';
+import {channelCopy,channelLabels,date,daysSinceLastUpvote,esc,labels,previewText,request,revealPhoto,shareConcern,support} from './shared.mjs?v=1.1.196';
+import {mapURL} from '../noticeboard/locations.mjs?v=1.1.196';
 
 export function mountCouncilConcerns(container,{page,token,onSignIn}){
  const endpoint='/concerns/council/'+page.page_id;
@@ -39,8 +39,11 @@ export function mountCouncilConcerns(container,{page,token,onSignIn}){
     <details class="concern-help"><summary>How this board works</summary><p>The report is public as soon as it is submitted. A person can upvote once every 24 hours; each upvote renews the 30-day timer and moves the report higher in the council’s support order. After 30 days without an upvote, only the council can revive it for 10 days. Unresolved reports are deleted after day 40. Photos stay private until approved; you can later hide an approved photo again.</p></details>
     ${data.items.length?`<table class="desk-list concern-queue"><thead><tr><th>Report</th><th>Date submitted</th><th>Since last upvote</th><th>Upvotes</th><th>Photo</th><th>Status</th><th>Action</th></tr></thead>
     <tbody>${data.items.map(item=>`<tr><td><strong>${esc(previewText(item.description))}</strong></td><td>${esc(date(item.submitted_at))}</td><td>${esc(daysSinceLastUpvote(item))}</td>
-    <td>${support(item)}</td><td>${item.photo_url?`<button class="concern-thumb-button" type="button" data-open-concern="${esc(item.concern_id)}" aria-label="Review attached photo"><img class="concern-queue-thumb" src="${esc(item.photo_url)}" alt="Photo attached to the report"></button><span>${esc(item.photo_state==='pending'?'Awaiting approval':item.photo_state==='approved'?'Public':'Hidden')}</span>`:'—'}</td><td>${esc(item.archived_at?'Archived':labels[item.status])}</td><td><button class="secondary" type="button" data-open-concern="${esc(item.concern_id)}">${item.photo_url?'Review':'Open'}</button></td></tr>`).join('')}</tbody></table>`:'<p>No reports in this view.</p>'}
+    <td>${support(item)}</td><td>${item.photo_url?`<button class="concern-thumb-button" type="button" data-open-concern="${esc(item.concern_id)}" aria-label="Review attached photo"><img class="concern-queue-thumb" data-review-photo="${esc(item.concern_id)}" alt="Photo attached to the report"></button><span>${esc(item.photo_state==='pending'?'Awaiting approval':item.photo_state==='approved'?'Public':'Hidden')}</span>`:'—'}</td><td>${esc(item.archived_at?'Archived':labels[item.status])}</td><td><button class="secondary" type="button" data-open-concern="${esc(item.concern_id)}">${item.photo_url?'Review':'Open'}</button></td></tr>`).join('')}</tbody></table>`:'<p>No reports in this view.</p>'}
     <div class="concern-actions">${offset?'<button type="button" data-page="previous">Previous</button>':''}${data.more?'<button type="button" data-page="next">More reports</button>':''}</div>`;
+   for(const img of queue.querySelectorAll('[data-review-photo]')){
+    get('/'+img.dataset.reviewPhoto+'/photo').then(({url})=>{if(img.isConnected)img.src=url}).catch(()=>{img.alt='Photo temporarily unavailable'})
+   }
    queue.querySelectorAll('tbody tr').forEach(row=>[...row.cells].forEach((cell,i)=>cell.dataset.label=['Report','Date submitted','Since last upvote','Upvotes','Photo','Status','Action'][i]));
    const reportForm=queue.querySelector('[data-report-form]'),reportResult=queue.querySelector('[data-report-result]');
    const maltaParts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Malta',year:'numeric',month:'2-digit'}).formatToParts(new Date());

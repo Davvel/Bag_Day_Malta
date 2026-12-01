@@ -1,8 +1,8 @@
-import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.195';
-import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.195';
-import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.195';
-import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.195';
-import {icon} from '../noticeboard/shared.mjs?v=1.1.195';
+import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.196';
+import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.196';
+import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.196';
+import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.196';
+import {icon} from '../noticeboard/shared.mjs?v=1.1.196';
 
 const $=selector=>document.querySelector(selector);
 const main=$('#concernMain'),compose=$('#concernCompose'),preview=$('#concernPreview'),signin=$('#concernSignIn');
@@ -618,10 +618,11 @@ async function startConcern(){
    confirmed=true;
    let accepted=result.photo_received;
    if(photo&&result.upload&&!accepted){
-    let uploaded=false;
+    let uploaded=null;
     try{uploaded=await sendPhoto(photo,result.upload)}catch{}
-    try{
-     const verified=await request('/concerns/items/'+concernId+'/photo',{method:'POST',body:{uploaded}});
+    if(uploaded)accepted=true;
+    else try{
+     const verified=await request('/concerns/items/'+concernId+'/photo',{method:'POST',body:{uploaded:uploaded!==false}});
      accepted=verified.photo_received;
     }catch{}
    }

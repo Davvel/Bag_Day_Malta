@@ -25,9 +25,7 @@ export async function compressPhoto(file){
 }
 
 export async function sendPhoto(blob,upload){
- const form=new FormData();
- for(const [key,value] of Object.entries(upload.fields))form.append(key,String(value));
- form.append('file',blob,blob.type==='image/webp'?'concern.webp':'concern.jpg');
- const response=await fetch(upload.url,{method:'POST',body:form,signal:AbortSignal.timeout(20000)});
- return response.ok;
+ if(upload.storage!=='r2')throw Error('Refresh Bag Day before uploading a photo.');
+ const response=await fetch(upload.url,{method:'POST',credentials:'include',body:blob,signal:AbortSignal.timeout(20000)});
+ return response.ok&&(await response.json()).photo_received===true;
 }
