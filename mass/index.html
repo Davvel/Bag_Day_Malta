@@ -35,16 +35,21 @@
     label{display:grid;align-content:start;gap:5px;color:var(--muted);font-size:14px;font-weight:600}
     input,select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--edge);border-radius:9px;background:var(--page);color:var(--ink);font:inherit}
     .field-help{margin:0;color:var(--muted);font-size:12px;font-weight:400}
-    .time-picker-trigger{width:100%;min-height:44px;padding:8px 11px;border:1px solid var(--edge);border-radius:9px;background:var(--page);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-    .selected-time{margin:1px 0 0;color:var(--ink);font-size:13px;font-weight:650}
+    .date-time-control{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:5px 6px 5px 12px;border:1px solid var(--edge);border-radius:11px;background:var(--page)}
+    .selected-time{min-width:0;color:var(--ink);font-size:14px;font-weight:700;line-height:1.3}
+    .time-picker-trigger{flex:0 0 42px;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--accent);border-radius:10px;background:#123d5b;color:var(--mint);cursor:pointer}
+    .time-picker-trigger svg{width:21px;height:21px}
     .current-time-button{justify-self:start;min-height:unset;padding:1px 0;border:0;background:transparent;color:var(--mint);font:650 13px system-ui;text-align:left;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-    .pending-note{grid-column:1/-1;margin:0;padding:9px 11px;border-left:3px solid #e6bd64;border-radius:4px 8px 8px 4px;background:#302b20;color:var(--ink);font-size:13px}
+    .radius-stepper{display:flex;align-items:center;gap:9px;min-height:48px}
+    .radius-stepper button{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--edge);border-radius:11px;background:var(--page);color:var(--ink);font:700 23px/1 system-ui;cursor:pointer}
+    .radius-stepper input{width:68px;min-height:42px;padding:6px;text-align:center;font-weight:750}
+    .radius-unit{color:var(--muted);font-weight:650}
+    .pending-note{grid-column:1/-1;margin:0;padding:3px 0;color:var(--muted);font-size:13px}
     .pending-note[hidden]{display:none}
-    :root[data-theme=light] .pending-note{background:#fff5d9;color:#493b18}
     .modal-actions{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:3px}
     .modal-action-group{display:flex;align-items:center;gap:9px}
     .modal-actions button{min-height:44px;padding:8px 14px;border:1px solid var(--edge);border-radius:10px;background:var(--page);color:var(--ink);font:650 14px system-ui;cursor:pointer}
-    .modal-actions .reset-action{border-color:#9c735c;color:#ffd2b6}
+    .modal-actions .reset-action{min-height:38px;padding:5px 0;border-color:transparent;background:transparent;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
     .modal-actions .apply-action{min-width:132px;border-color:#76cdb8;background:var(--mint);color:#102c32;font-weight:750}
     .results-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 8px}
     .section-title{margin:0;font-size:20px}
@@ -83,7 +88,7 @@
     :root[data-theme=light] .picker-preview{background:#edf3f9}
     .picker-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
     .picker-actions .ok-button{min-width:96px;border-color:#76cdb8;background:var(--mint);color:#102c32}
-    @media(max-width:430px){.recommendation,.church-row{grid-template-columns:minmax(0,1fr) 96px;gap:4px 9px;padding:14px}.church-actions{gap:6px}.icon-link{width:42px;height:42px}.church-name{font-size:18px}.results-toolbar{align-items:flex-start}.sort-control{gap:5px}.sort-control select{min-width:105px}.filter-panel{padding:16px;border-radius:17px}.modal-actions{align-items:stretch;flex-direction:column}.modal-action-group{display:grid;grid-template-columns:1fr 1fr}.modal-actions .apply-action{min-width:0}.modal-actions .reset-action{width:100%}}
+    @media(max-width:430px){.recommendation,.church-row{grid-template-columns:minmax(0,1fr) 96px;gap:4px 9px;padding:14px}.church-actions{gap:6px}.icon-link{width:42px;height:42px}.church-name{font-size:18px}.results-toolbar{align-items:flex-start}.sort-control{gap:5px}.sort-control select{min-width:105px}.filter-panel{padding:16px;border-radius:17px}.modal-actions{align-items:stretch;flex-direction:column}.modal-action-group{display:grid;grid-template-columns:1fr 1fr}.modal-actions .apply-action{min-width:0}.modal-actions .reset-action{width:auto;align-self:flex-start}}
   </style>
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
@@ -111,20 +116,27 @@
         <select id="place"><option value="">Use my GPS location</option></select>
       </label>
       <label>Date and time in Malta
-        <button id="openDateTimePicker" class="time-picker-trigger" type="button">Choose date and time</button>
-        <span id="selectedTimeSummary" class="selected-time" aria-live="polite"></span>
+        <span class="date-time-control">
+          <span id="selectedTimeSummary" class="selected-time" aria-live="polite"></span>
+          <button id="openDateTimePicker" class="time-picker-trigger" type="button" aria-label="Change date and time" title="Change date and time"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></button>
+        </span>
         <button id="useCurrentTime" class="current-time-button" type="button">Use current time</button>
         <input id="when" type="hidden">
       </label>
-      <label>Search radius in kilometres
-        <input id="radius" type="number" min="0.1" step="0.1" value="1" required>
+      <label>Search radius
+        <span class="radius-stepper">
+          <button id="radiusDecrease" type="button" aria-label="Decrease search radius">−</button>
+          <input id="radius" type="number" min="0.1" step="0.1" value="1" inputmode="decimal" aria-label="Search radius in kilometres" required>
+          <span class="radius-unit">km</span>
+          <button id="radiusIncrease" type="button" aria-label="Increase search radius">+</button>
+        </span>
       </label>
       <p id="pendingNote" class="pending-note" role="status" aria-live="polite" hidden></p>
       <div class="modal-actions">
         <button id="resetSearch" class="reset-action" type="button">Reset to defaults</button>
         <div class="modal-action-group">
           <button id="cancelSettings" type="button">Cancel</button>
-          <button class="apply-action" type="submit">Update search</button>
+          <button class="apply-action" type="submit">Update results</button>
         </div>
       </div>
     </form>
@@ -165,6 +177,6 @@
     </div>
     <div id="results"></div>
   </section>
-  <script type="module" src="finder.mjs?v=1.1.205"></script>
+  <script type="module" src="finder.mjs?v=1.1.206"></script>
 </body>
 </html>

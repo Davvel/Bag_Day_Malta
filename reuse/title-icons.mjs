@@ -1,4 +1,4 @@
-import {itemSymbols} from './item-symbols.mjs?v=1.1.205';
+import {itemSymbols} from './item-symbols.mjs?v=1.1.206';
 
 // The first saved icon is shown. Other saved icons stay in storage.
 export function titleIcons(item){return {main:itemSymbols(item)[0],extra:[]}}

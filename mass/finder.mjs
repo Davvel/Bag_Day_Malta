@@ -1,4 +1,4 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.205';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.206';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -137,11 +137,7 @@ function updatePendingNote(){
  const changed=Object.keys(current).some(key=>current[key]!==lastAppliedFilters[key]);
  note.hidden=!changed;
  if(!changed)return;
- const onlyTimeChanged=current.place===lastAppliedFilters.place&&current.radius===lastAppliedFilters.radius;
- if(onlyTimeChanged){
-  const pendingTime=current.when||maltaNow();
-  note.textContent='Results still use '+compactSearchTime(lastSearchStart)+'. Tap Update search to apply '+compactSearchTime(pendingTime)+'.';
- }else note.textContent='Filters changed. Tap Update search to refresh the results.';
+ note.textContent='Changes not applied yet · Update results to apply.';
 }
 let settingsSnapshot=null;
 let settingsReturnFocus=null;
@@ -190,8 +186,8 @@ function updatePickerPreview(){
 function updateSelectedTimeSummary(){
  const chosen=$('when').value;
  const value=chosen||maltaNow();
- $('selectedTimeSummary').textContent=(chosen?'Selected':'Current')+' · '+compactSearchTime(value);
- $('openDateTimePicker').textContent=chosen?'Change date and time':'Choose date and time';
+ $('selectedTimeSummary').textContent=(chosen?'Selected · ':'Now · ')+compactSearchTime(value);
+ $('useCurrentTime').hidden=!chosen;
  updatePendingNote();
 }
 function renderCalendar(){
@@ -259,6 +255,12 @@ $('confirmDateTime').addEventListener('click',()=>{
  $('when').value=pickerValue();updateSelectedTimeSummary();closeDateTimePicker();
 });
 $('useCurrentTime').addEventListener('click',()=>{$('when').value='';updateSelectedTimeSummary()});
+function adjustRadius(amount){
+ const next=Math.max(.1,Math.round((Number($('radius').value||1)+amount)*10)/10);
+ $('radius').value=String(next);$('radius').dispatchEvent(new Event('input',{bubbles:true}));
+}
+$('radiusDecrease').addEventListener('click',()=>adjustRadius(-.5));
+$('radiusIncrease').addEventListener('click',()=>adjustRadius(.5));
 for(const id of ['place','radius'])$(id).addEventListener('input',updatePendingNote);
 for(const id of ['place','radius'])$(id).addEventListener('change',updatePendingNote);
 $('toggleSettings').addEventListener('click',()=>showSettings());
