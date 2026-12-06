@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.216"></script>
+<head><script src="../app-config.js?v=1.1.218"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -147,11 +147,21 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .blue-mass-header h2{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:clamp(13px,4vw,16px)}
     .blue-mass-header span{font-size:clamp(12px,3.8vw,15px);font-weight:650}
     @media(max-width:430px){.blue-mass-header{margin:-14px -14px 8px;padding-inline:14px}}
+      .gps-switch{display:flex;align-items:center;gap:8px}.gps-switch input{width:24px;min-height:24px;accent-color:var(--mint)}
+    .modal-actions .reset-action{background:var(--rec);border-color:var(--mint);color:var(--ink)}
+    .reset-action.changed{animation:reset-glow 5s infinite}
+    @keyframes reset-glow{0%,18%,100%{box-shadow:0 0 0 transparent}8%{box-shadow:0 0 10px var(--mint)}}
+    @media(prefers-reduced-motion:reduce){.reset-action.changed{animation:none}}
+    #pageRadius{margin:8px 0 12px}#radiusExplanation:not([hidden]){margin:8px 0 12px}
+      .radius-stepper[hidden]{display:none}
+      .church-row,#recommendation .recommendation{row-gap:8px}
+    .mass-header-details{display:flex;flex-direction:column;align-items:flex-end;gap:2px;white-space:nowrap;line-height:1.2}
+    .mass-header-details .mass-header-distance{color:var(--muted);font-size:12px;font-weight:500}
   </style>
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
   </script>
-<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.216"></head>
+<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.218"></head>
 <body>
   <header class="page-header">
     <a class="home-icon" href="../" aria-label="Bag Day Home" title="Bag Day Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a>
@@ -170,15 +180,15 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <button id="closeSettings" class="modal-close" type="button" aria-label="Close search settings"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button>
     </div>
     <form id="filters">
-      <div class="field"><label for="place">Locality</label><select id="place"><option value="">Use my GPS location</option></select>
-        <button id="useGps" type="button" class="current-time-button" hidden>Use my location</button></div>
+      <label class="gps-switch"><input id="gpsEnabled" type="checkbox" role="switch" checked> Use my GPS location</label>
+      <div class="field"><label for="place">Locality</label><select id="place"><option value="">Nearest locality</option><option value="*">All localities</option></select><small id="localityHint"></small></div>
       <div class="field"><label for="openDateTimePicker">Date and time in Malta</label>
         <button id="openDateTimePicker" type="button" class="date-time-control" aria-haspopup="dialog" aria-describedby="selectedTimeSummary"><span id="selectedTimeSummary" class="selected-time"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></button>
         <button id="useCurrentTime" type="button" class="current-time-button">Use current time</button><input id="when" type="hidden"></div>
       <div class="field"><label for="radius">Search radius</label>
         <div class="radius-stepper"><button data-radius-step="-1" type="button" aria-label="Decrease radius">−</button><output aria-live="polite">1 km</output><input id="radius" type="hidden" value="1"><button data-radius-step="1" type="button" aria-label="Increase radius">+</button></div></div>
       <div class="modal-actions">
-        <button id="resetSearch" class="reset-action" type="button"><span class="gps-icon" aria-hidden="true">⌖</span>Reset to GPS, now &amp; 1 km</button>
+        <button id="resetSearch" class="reset-action" type="button"><span aria-hidden="true">↻</span> Reset defaults</button>
         <div class="modal-action-group">
           <button id="cancelSettings" type="button">Cancel</button>
           <button class="apply-action" type="submit">Show Masses</button>
@@ -205,7 +215,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
           <label><input type="radio" name="timePreset" value="evening" ><span>Evening</span></label>
           <label><input type="radio" name="timePreset" value="night" ><span>Night</span></label>
           <label><input type="radio" name="timePreset" value="anytime" ><span>Anytime</span></label>
-          <label><input type="radio" name="timePreset" value="exact" checked><span>Exact time</span></label>
+          <label><input type="radio" name="timePreset" value="exact" checked><span>Exact time</span></label><label><input type="radio" name="timePreset" value="range"><span>From–To</span></label>
         </div>
       </fieldset>
       <div id="exactTimeFields" class="time-choice-row">
@@ -216,6 +226,10 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
           <select id="pickerMinute" aria-label="Minute"></select>
         </label>
       </div>
+      <div id="rangeFields" class="time-choice-row" hidden>
+        <label>From <input id="rangeFrom" type="time" value="09:00"></label>
+        <label>To <input id="rangeTo" type="time" value="11:30"></label>
+      </div>
       <p id="pickerPreview" class="picker-preview" aria-live="polite"></p>
       <div class="picker-actions">
         <button id="cancelDateTime" type="button">Cancel</button>
@@ -224,6 +238,11 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     </section>
   </div>
   <section id="recommendation" hidden aria-labelledby="startingSoonTitle"></section>
+    <form id="pageRadius" class="inline-radius" aria-label="Search radius">
+      <div class="radius-stepper"><button data-radius-step="-1" type="button" aria-label="Decrease radius">−</button><output aria-live="polite">1 km</output><input type="hidden" value="1"><button data-radius-step="1" type="button" aria-label="Increase radius">+</button></div>
+      <button class="widen-radius" type="submit">Save</button>
+    </form>
+  <button id="radiusExplanation" type="button" class="widen-radius" hidden>Radius unavailable</button>
   <section id="upcoming" hidden aria-label="Upcoming Masses">
     <div class="results-toolbar">
       <h2 id="upcomingTitle" class="section-title">Other upcoming Masses</h2>
@@ -233,12 +252,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     </div>
     <div id="results"></div>
   </section>
-  <template id="inlineRadiusTemplate">
-    <form class="inline-radius" hidden>
-      <div class="radius-stepper"><button data-radius-step="-1" type="button" aria-label="Decrease radius">−</button><output aria-live="polite">1 km</output><input type="hidden" value="1"><button data-radius-step="1" type="button" aria-label="Increase radius">+</button></div>
-      <button class="widen-radius" type="submit">Save</button>
-    </form>
-  </template>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.216"></script><script src="../js/analytics.js?v=1.1.216"></script><script src="../js/advert-policy.js?v=1.1.216"></script><script src="../js/community-adverts.js?v=1.1.216"></script><script src="../js/sponsor-carousel.js?v=1.1.216"></script><script src="../js/sponsors.js?v=1.1.216"></script><script type="module" src="finder.mjs?v=1.1.216"></script>
+  
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.218"></script><script src="../js/analytics.js?v=1.1.218"></script><script src="../js/advert-policy.js?v=1.1.218"></script><script src="../js/community-adverts.js?v=1.1.218"></script><script src="../js/sponsor-carousel.js?v=1.1.218"></script><script src="../js/sponsors.js?v=1.1.218"></script><script type="module" src="finder.mjs?v=1.1.218"></script>
 </body>
 </html>
