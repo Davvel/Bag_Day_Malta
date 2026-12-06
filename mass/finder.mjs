@@ -1,4 +1,4 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.222';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.223';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -276,7 +276,7 @@ function updatePickerPreview(){
  $('rangeFields').hidden=!range;
  $('exactTimeFields').hidden=mode!=='exact';
  $('rangeTo').setAttribute('aria-invalid',String(!valid));
- const preset=valid?(mode==='auto'?currentTimePreset(maltaNow()):searchPreset(mode,from,to)):null;
+ const preset=valid?searchPreset(mode,from,to):null;
 
  $('pickerPreview').textContent=!valid?'Choose an end time after the start time.':preset?presetSummary(value,preset):compactSearchTime(value,true).replace(/ Malta time$/,'');
 }
@@ -313,11 +313,16 @@ function renderCalendar(){
   grid.append(button);
  }
 }
+function currentPresetKey(now){
+ return Object.keys(timePresets).find(key=>timePresets[key].label===currentTimePreset(now).label);
+}
+let automaticPickerMode=null;
 function openDateTimePicker(){
  returnFocus=document.activeElement;
  const [value,mode,from,to]=($('when').value||maltaNow()).split('|');
  $('rangeFrom').value=from||'09:00';$('rangeTo').value=to||'11:30';
- document.querySelectorAll('input[name=timePreset]').forEach(input=>{input.checked=input.value===(mode||(!$('when').value?'auto':'exact'))});
+ automaticPickerMode=$('when').value?null:currentPresetKey(value);
+ document.querySelectorAll('input[name=timePreset]').forEach(input=>{input.checked=input.value===(mode||automaticPickerMode||'exact')});
  const [date,clock]=value.split('T');
  const [year,month]=date.split('-').map(Number);
  const [hour,minute]=clock.slice(0,5).split(':').map(Number);
@@ -347,7 +352,7 @@ for(let minute=0;minute<60;minute+=10)$('pickerMinute').add(new Option(pad2(minu
 $('openDateTimePicker').addEventListener('click',openDateTimePicker);
 $('previousMonth').addEventListener('click',()=>movePickerMonth(-1));
 $('nextMonth').addEventListener('click',()=>movePickerMonth(1));
-document.querySelectorAll('input[name=timePreset]').forEach(input=>input.addEventListener('change',updatePickerPreview));
+document.querySelectorAll('input[name=timePreset]').forEach(input=>input.addEventListener('change',()=>{automaticPickerMode=null;updatePickerPreview()}));
 for(const id of ['rangeFrom','rangeTo'])$(id).addEventListener('input',updatePickerPreview);
 $('pickerHour').addEventListener('change',event=>{pickerDraft.hour=Number(event.target.value);updatePickerPreview()});
 $('pickerMinute').addEventListener('change',event=>{pickerDraft.minute=Number(event.target.value);updatePickerPreview()});
@@ -356,13 +361,13 @@ $('pickerBackdrop').addEventListener('click',event=>{if(event.target===$('picker
 $('confirmDateTime').addEventListener('click',()=>{
  const mode=document.querySelector('input[name=timePreset]:checked').value;
  const now=maltaNow();
- if(mode==='auto'){
-  $('when').value=pickerDraft.date===now.slice(0,10)?'':pickerValue()+'|'+Object.keys(timePresets).find(key=>timePresets[key].label===currentTimePreset(now).label);
-  updateSelectedTimeSummary();closeDateTimePicker();return;
- }
  const from=$('rangeFrom').value,to=$('rangeTo').value;
  if(mode==='range'&&(!from||!to||from>=to)){$('rangeTo').focus();return}
- $('when').value=pickerValue()+(mode==='exact'?'':'|'+mode)+(mode==='range'?'|'+from+'|'+to:'');updateSelectedTimeSummary();closeDateTimePicker();
+ const keepAutomatic=mode===automaticPickerMode&&pickerDraft.date===now.slice(0,10);
+ $('when').value=keepAutomatic?'':pickerValue()+(mode==='exact'?'':'|'+mode)+(mode==='range'?'|'+from+'|'+to:'');
+ updateSelectedTimeSummary();
+ closeDateTimePicker();
+ $('filters').requestSubmit();
 });
 $('useCurrentTime').addEventListener('click',()=>{$('when').value='';updateSelectedTimeSummary()});
 const minimumRadius=1;
@@ -463,25 +468,37 @@ document.addEventListener('keydown',event=>{
  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
 });
 updateSelectedTimeSummary();
-async function search(coordinates){
- if(!schedulesLoaded)return;
+const idleRefreshMs=30000;
+let lastActivity=Date.now();
+let searchInProgress=false;
+function showLoading(message){
+ $('massLoadingMessage').textContent=message;
+ $('massLoading').hidden=false;
+ $('toggleSettings').disabled=true;
+ for(const button of $('pageRadius').querySelectorAll('button'))button.disabled=true;
+}
+function stopLoading(){
+ $('massLoading').hidden=true;
+ $('toggleSettings').disabled=false;
+ $('pageRadius').querySelector('[type=submit]').disabled=false;
+ syncRadiusStepper(pageRadius);
+}
+async function search(){
+ if(!schedulesLoaded||searchInProgress)return;
  searchInProgress=true;
- if(!coordinates)nextRefresh=Date.now()+30000;
- try{await runSearch(coordinates)}catch(error){
+ showLoading('Finding Masses…');
+ try{await runSearch()}catch(error){
   console.error('Mass finder search failed',error);
   clearResults();
   $('status').textContent='Mass results could not be displayed. Try running the search again.';
- }finally{searchInProgress=false}
+ }finally{
+  searchInProgress=false;
+  lastActivity=Date.now();
+  stopLoading();
+ }
 }
-let liveCoordinates=null;
-let renderedMinute=null;
-let nextRefresh=0;
-let searchInProgress=false;
-async function runSearch(cachedCoordinates){
- liveCoordinates=null;
- renderedMinute=null;
+async function runSearch(){
  const sequence=++searchId;
- clearResults();
 
  const now=maltaNow();
  const [selectedStart,mode,from,to]=($('when').value||now).split('|');
@@ -496,7 +513,7 @@ async function runSearch(cachedCoordinates){
  const radius=Number($('radius').value);
 
  pageRadius.value=String(radius);
- syncRadiusStepper(pageRadius);
+ showLoading('Finding Masses…');
 
 
 
@@ -505,6 +522,7 @@ async function runSearch(cachedCoordinates){
  let latitude,longitude;
  if(!usingGps){
   if(!locality){
+   clearResults();
    $('status').textContent='Turn on GPS or choose a locality to set the centre of your search.';
    return;
   }
@@ -512,22 +530,22 @@ async function runSearch(cachedCoordinates){
   longitude=locality.longitude;
  }
  else{
-  $('status').textContent='Finding your location…';
+  showLoading('Finding your location…');
   try{
-   const coordinates=cachedCoordinates??await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(result=>resolve(result.coords),reject,{timeout:10000,maximumAge:0}));
+   const coordinates=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(result=>resolve(result.coords),reject,{timeout:10000,maximumAge:0}));
    if(sequence!==searchId)return;
-   liveCoordinates=coordinates;
+
    latitude=coordinates.latitude;longitude=coordinates.longitude;
    updateContext(start,all?'All localities (GPS)':'GPS location · nearest locality '+nearestLocality(latitude,longitude),radius,preset);
   }catch{
-   if(sequence===searchId){updateContext(start,'Location unavailable',radius,preset);$('status').textContent='Turn off GPS and choose a locality.';showSettings()}
+   if(sequence===searchId){clearResults();updateContext(start,'Location unavailable',radius,preset);$('status').textContent='Turn off GPS and choose a locality.';showSettings()}
    return;
   }
  }
  if(sequence!==searchId)return;
- renderedMinute=now;
+ showLoading('Finding Masses…');
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.222')
+ void import('../noticeboard/sponsors.mjs?v=1.1.223')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
@@ -567,6 +585,7 @@ async function runSearch(cachedCoordinates){
 
 for(const locality of localityCentres)$('place').add(new Option(locality.name,locality.name));
 $('filters').addEventListener('submit',event=>{event.preventDefault();hideSettings(false);search()});
+showLoading('Finding Masses…');
 try{
  const response=await fetch('./churches.json',{cache:'no-cache'});
  if(!response.ok)throw Error('Church list unavailable');
@@ -580,10 +599,20 @@ try{
 }
 
 if(schedulesLoaded)await search();
+else stopLoading();
 
+const activePointers=new Set();
+function noteActivity(){lastActivity=Date.now()}
+document.addEventListener('pointerdown',event=>{activePointers.add(event.pointerId);noteActivity()},{passive:true});
+for(const eventName of ['pointerup','pointercancel']){
+ document.addEventListener(eventName,event=>{activePointers.delete(event.pointerId);noteActivity()},{passive:true});
+}
+for(const eventName of ['scroll','wheel','touchmove','keydown','input','click','visibilitychange']){
+ document.addEventListener(eventName,noteActivity,{capture:true,passive:true});
+}
+window.addEventListener('blur',()=>{activePointers.clear();noteActivity()});
 setInterval(()=>{
- if(searchInProgress||document.hidden||!$('settingsBackdrop').hidden||
-    pageRadius.value!==$('radius').value||$('pageRadius').contains(document.activeElement))return;
- if(Date.now()>=nextRefresh)search();
- else if(renderedMinute&&maltaNow()!==renderedMinute)search(liveCoordinates);
-},1000);
+ if(searchInProgress||document.hidden||activePointers.size||!$('settingsBackdrop').hidden||
+    pageRadius.value!==$('radius').value)return;
+ if(Date.now()-lastActivity>=idleRefreshMs)search();
+},500);
