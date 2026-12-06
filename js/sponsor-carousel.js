@@ -78,7 +78,7 @@
       const image = links[index].querySelector('img[data-community-gif]');
       if (!image) return;
       const url = new URL(image.dataset.communityGif);
-      url.searchParams.set('play', crypto.randomUUID());
+      url.searchParams.set('play', globalThis.crypto?.randomUUID?.() ?? String(Date.now()));
       image.src = url.href;
       remaining = intervalFor(index);
     }

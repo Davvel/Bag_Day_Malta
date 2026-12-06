@@ -1,4 +1,4 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.213';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.215';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -129,14 +129,21 @@ function renderChurchResults(){
  $('results').replaceChildren();
  panel.hidden=!recommendIfSoon;
  if(recommendIfSoon){
+  const header=document.createElement('header');
+  header.className='recommendation-header';
   const heading=document.createElement('h2');
-  heading.textContent='Next Mass within 45 minutes';
-  panel.append(heading);
+  heading.id='startingSoonTitle';
+  heading.textContent='Starting soon';
+  const windowLabel=document.createElement('span');
+  windowLabel.textContent='Within '+recommendationWindowMinutes+' min';
+  header.append(heading,windowLabel);
+  panel.append(header);
   if(displayedRecommendation){
    panel.append(churchRow(displayedRecommendation,displayedStart,true));
   }else{
    const message=document.createElement('p');
-   message.textContent='None. Widen your radius.';
+   const atMaximum=Number($('radius').value)>=maximumRadius;
+   message.textContent=atMaximum?'None within 5 km.':'None nearby.';
    const button=document.createElement('button');
    button.type='button';
    button.className='widen-radius';
@@ -144,18 +151,20 @@ function renderChurchResults(){
    const editor=$('inlineRadiusTemplate').content.firstElementChild.cloneNode(true);
    const input=editor.querySelector('input');
    input.value=$('radius').value;
+   bindRadiusStepper(input);
    button.setAttribute('aria-expanded','false');
    button.addEventListener('click',()=>{
     editor.hidden=!editor.hidden;
     button.setAttribute('aria-expanded',String(!editor.hidden));
-    if(!editor.hidden){input.focus();input.select()}
+    if(!editor.hidden)editor.querySelector('button:not(:disabled)').focus()
    });
    editor.addEventListener('submit',event=>{
     event.preventDefault();
     $('radius').value=input.value;
     search();
    });
-   panel.append(message,button,editor);
+   panel.append(message);
+   if(!atMaximum)panel.append(button,editor);
   }
  }
  const remaining=displayedMatches.filter(result=>result!==displayedRecommendation);
@@ -181,7 +190,7 @@ let lastSearchStart='';
 function filterValues(){return {place:$('place').value,when:$('when').value,radius:$('radius').value}}
 function syncFilterControls(){
  $('useGps').hidden=!$('place').value;
- $('radiusDecrease').disabled=$('radius').valueAsNumber<=0.1;
+ syncRadiusStepper($('radius'));
 }
 let settingsSnapshot=null;
 let settingsReturnFocus=null;
@@ -306,12 +315,26 @@ $('confirmDateTime').addEventListener('click',()=>{
  $('when').value=pickerValue()+(mode==='exact'?'':'|'+mode);updateSelectedTimeSummary();closeDateTimePicker();
 });
 $('useCurrentTime').addEventListener('click',()=>{$('when').value='';updateSelectedTimeSummary()});
-function adjustRadius(amount){
- const next=Math.max(.1,Math.round((Number($('radius').value||1)+amount)*10)/10);
- $('radius').value=String(next);$('radius').dispatchEvent(new Event('input',{bubbles:true}));
+const minimumRadius=1;
+const maximumRadius=5;
+function syncRadiusStepper(input){
+ const value=Math.min(maximumRadius,Math.max(minimumRadius,Math.round(Number(input.value)||minimumRadius)));
+ const stepper=input.closest('.radius-stepper');
+ input.value=String(value);
+ stepper.querySelector('output').textContent=value+' km';
+ stepper.querySelector('[data-radius-step="-1"]').disabled=value===minimumRadius;
+ stepper.querySelector('[data-radius-step="1"]').disabled=value===maximumRadius;
 }
-$('radiusDecrease').addEventListener('click',()=>adjustRadius(-.5));
-$('radiusIncrease').addEventListener('click',()=>adjustRadius(.5));
+function bindRadiusStepper(input){
+ syncRadiusStepper(input);
+ for(const button of input.closest('.radius-stepper').querySelectorAll('[data-radius-step]')){
+  button.addEventListener('click',()=>{
+   input.value=String(Number(input.value)+Number(button.dataset.radiusStep));
+   syncRadiusStepper(input);
+  });
+ }
+}
+bindRadiusStepper($('radius'));
 for(const id of ['place','radius'])$(id).addEventListener('input',syncFilterControls);
 for(const id of ['place','radius'])$(id).addEventListener('change',syncFilterControls);
 $('toggleSettings').addEventListener('click',()=>showSettings());
@@ -379,7 +402,7 @@ async function runSearch(){
  }
  if(sequence!==searchId)return;
  const sponsorLocality=locality?.name||nearestLocality(latitude,longitude);
- void import('../noticeboard/sponsors.mjs?v=1.1.213')
+ void import('../noticeboard/sponsors.mjs?v=1.1.215')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
@@ -399,9 +422,9 @@ async function runSearch(){
    }));
   }).filter(({waitMinutes})=>preset?waitMinutes>=preset.from&&waitMinutes<preset.to:waitMinutes>=-10)
   .sort((a,b)=>a.waitMinutes-b.waitMinutes||a.distance-b.distance);
- const canRecommend=usingGps&&usingLiveTime&&radius<5;
+ const canRecommend=usingGps&&usingLiveTime&&radius<=maximumRadius;
  if(!matches.length){
-  $('status').textContent='No Masses found within '+radius+' km for this date. Try a wider radius.';
+  $('status').textContent='No Masses found within '+radius+' km for this date.';
  }
  const recommended=canRecommend?matches.find(row=>row.waitMinutes>0&&row.waitMinutes<=recommendationWindowMinutes):null;
  displayedMatches=matches;displayedStart=start;displayedRecommendation=recommended;recommendIfSoon=canRecommend;
