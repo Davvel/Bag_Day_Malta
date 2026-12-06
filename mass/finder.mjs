@@ -1,4 +1,4 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.204';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.205';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -143,11 +143,40 @@ function updatePendingNote(){
   note.textContent='Results still use '+compactSearchTime(lastSearchStart)+'. Tap Update search to apply '+compactSearchTime(pendingTime)+'.';
  }else note.textContent='Filters changed. Tap Update search to refresh the results.';
 }
-function setSettingsOpen(open){
- $('settings').hidden=!open;
- $('toggleSettings').setAttribute('aria-expanded',String(open));
- $('toggleSettings').setAttribute('aria-label',open?'Close search settings':'Change date, locality or radius');
- $('toggleSettings').title=open?'Close search settings':'Change search settings';
+let settingsSnapshot=null;
+let settingsReturnFocus=null;
+function syncModalState(){
+ const open=!$('settingsBackdrop').hidden||!$('pickerBackdrop').hidden;
+ document.body.style.overflow=open?'hidden':'';
+ for(const child of document.body.children){
+  if(child.id!=='settingsBackdrop'&&child.id!=='pickerBackdrop')child.inert=open;
+ }
+}
+function showSettings(){
+ settingsSnapshot=filterValues();
+ settingsReturnFocus=document.activeElement;
+ $('settingsBackdrop').hidden=false;
+ $('toggleSettings').setAttribute('aria-expanded','true');
+ $('toggleSettings').setAttribute('aria-label','Close search settings');
+ $('toggleSettings').title='Close search settings';
+ syncModalState();
+ $('closeSettings').focus();
+}
+function hideSettings(discardChanges=true){
+ if($('settingsBackdrop').hidden)return;
+ if(discardChanges&&settingsSnapshot){
+  $('place').value=settingsSnapshot.place;
+  $('when').value=settingsSnapshot.when;
+  $('radius').value=settingsSnapshot.radius;
+  updateSelectedTimeSummary();
+ }
+ $('settingsBackdrop').hidden=true;
+ $('toggleSettings').setAttribute('aria-expanded','false');
+ $('toggleSettings').setAttribute('aria-label','Change date, locality or radius');
+ $('toggleSettings').title='Change search settings';
+ settingsSnapshot=null;
+ syncModalState();
+ settingsReturnFocus?.focus();
 }
 let pickerDraft=null;
 let pickerMonth=null;
@@ -202,13 +231,15 @@ function openDateTimePicker(){
  $('pickerMinute').value=pad2(pickerDraft.minute);
  renderCalendar();updatePickerPreview();
  $('pickerBackdrop').hidden=false;
- document.body.style.overflow='hidden';
+ $('settings').setAttribute('aria-modal','false');
+ syncModalState();
  document.querySelector('.date-time-picker').focus();
  $('calendarGrid').querySelector('[aria-pressed="true"]')?.focus();
 }
 function closeDateTimePicker(){
  $('pickerBackdrop').hidden=true;
- document.body.style.overflow='';
+ $('settings').setAttribute('aria-modal','true');
+ syncModalState();
  returnFocus?.focus();
 }
 function movePickerMonth(amount){
@@ -224,15 +255,36 @@ $('pickerHour').addEventListener('change',event=>{pickerDraft.hour=Number(event.
 $('pickerMinute').addEventListener('change',event=>{pickerDraft.minute=Number(event.target.value);updatePickerPreview()});
 $('cancelDateTime').addEventListener('click',closeDateTimePicker);
 $('pickerBackdrop').addEventListener('click',event=>{if(event.target===$('pickerBackdrop'))closeDateTimePicker()});
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('pickerBackdrop').hidden)closeDateTimePicker()});
 $('confirmDateTime').addEventListener('click',()=>{
  $('when').value=pickerValue();updateSelectedTimeSummary();closeDateTimePicker();
 });
 $('useCurrentTime').addEventListener('click',()=>{$('when').value='';updateSelectedTimeSummary()});
 for(const id of ['place','radius'])$(id).addEventListener('input',updatePendingNote);
 for(const id of ['place','radius'])$(id).addEventListener('change',updatePendingNote);
-$('toggleSettings').addEventListener('click',()=>setSettingsOpen($('settings').hidden));
+$('toggleSettings').addEventListener('click',()=>showSettings());
+$('closeSettings').addEventListener('click',()=>hideSettings(true));
+$('cancelSettings').addEventListener('click',()=>hideSettings(true));
+$('settingsBackdrop').addEventListener('click',event=>{if(event.target===$('settingsBackdrop'))hideSettings(true)});
+$('resetSearch').addEventListener('click',()=>{
+ $('place').value='';$('when').value='';$('radius').value='1';
+ updateSelectedTimeSummary();hideSettings(false);search();
+});
 $('sortMode').addEventListener('change',renderChurchResults);
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'){
+  if(!$('pickerBackdrop').hidden){event.preventDefault();closeDateTimePicker()}
+  else if(!$('settingsBackdrop').hidden){event.preventDefault();hideSettings(true)}
+  return;
+ }
+ if(event.key!=='Tab')return;
+ const container=!$('pickerBackdrop').hidden?document.querySelector('.date-time-picker'):!$('settingsBackdrop').hidden?$('settings'):null;
+ if(!container)return;
+ const focusable=[...container.querySelectorAll('button:not([disabled]),select:not([disabled]),input:not([disabled]),a[href]')].filter(item=>item.getClientRects().length>0);
+ if(!focusable.length)return;
+ const first=focusable[0],last=focusable[focusable.length-1];
+ if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+ else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+});
 updateSelectedTimeSummary();
 async function search(){
  const sequence=++searchId;
@@ -255,7 +307,7 @@ async function search(){
    latitude=coordinates.latitude;longitude=coordinates.longitude;
    updateContext(start,'GPS location · nearest locality '+nearestLocality(latitude,longitude),radius);
   }catch{
-   if(sequence===searchId){updateContext(start,'Location unavailable',radius);$('status').textContent='Choose a locality to search without GPS.';setSettingsOpen(true)}
+   if(sequence===searchId){updateContext(start,'Location unavailable',radius);$('status').textContent='Choose a locality to search without GPS.';showSettings()}
    return;
   }
  }
@@ -278,7 +330,7 @@ async function search(){
 }
 
 for(const locality of localityCentres)$('place').add(new Option(locality.name,locality.name));
-$('filters').addEventListener('submit',event=>{event.preventDefault();setSettingsOpen(false);search()});
+$('filters').addEventListener('submit',event=>{event.preventDefault();hideSettings(false);search()});
 try{
  const response=await fetch('./churches.json',{cache:'no-cache'});
  if(!response.ok)throw Error('Church list unavailable');

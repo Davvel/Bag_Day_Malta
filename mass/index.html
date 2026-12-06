@@ -25,9 +25,12 @@
     .filter-toggle svg{width:23px;height:23px}
     .filter-toggle[aria-expanded=true]{background:#174f6e}
     .status{min-height:1.5em;margin:0 0 12px;color:var(--muted);font-size:14px}
-    .filter-panel{margin:0 0 18px;padding:13px 15px;border:1px solid var(--edge);border-radius:14px;background:var(--panel)}
-    .filter-panel[hidden]{display:none}
-    .filter-panel-title{margin:0;font-size:17px}
+    .search-modal-backdrop{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:clamp(14px,4vh,36px);background:#020b14b8;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+    .search-modal-backdrop[hidden]{display:none}
+    .filter-panel{width:min(100%,650px);max-height:min(92svh,780px);overflow:auto;padding:20px;border:1px solid #527389;border-radius:20px;background:var(--panel);box-shadow:0 22px 70px #0009}
+    .filter-panel-title{margin:0;font-size:21px}
+    .filter-panel-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .modal-close{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid var(--edge);border-radius:12px;background:var(--page);color:var(--ink);font:24px/1 system-ui;cursor:pointer}
     form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));align-items:start;gap:10px 14px;padding-top:10px}
     label{display:grid;align-content:start;gap:5px;color:var(--muted);font-size:14px;font-weight:600}
     input,select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--edge);border-radius:9px;background:var(--page);color:var(--ink);font:inherit}
@@ -38,7 +41,11 @@
     .pending-note{grid-column:1/-1;margin:0;padding:9px 11px;border-left:3px solid #e6bd64;border-radius:4px 8px 8px 4px;background:#302b20;color:var(--ink);font-size:13px}
     .pending-note[hidden]{display:none}
     :root[data-theme=light] .pending-note{background:#fff5d9;color:#493b18}
-    form button{grid-column:1/-1;min-height:44px;border:0;border-radius:10px;background:var(--mint);color:#102c32;font:700 15px system-ui;cursor:pointer}
+    .modal-actions{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:3px}
+    .modal-action-group{display:flex;align-items:center;gap:9px}
+    .modal-actions button{min-height:44px;padding:8px 14px;border:1px solid var(--edge);border-radius:10px;background:var(--page);color:var(--ink);font:650 14px system-ui;cursor:pointer}
+    .modal-actions .reset-action{border-color:#9c735c;color:#ffd2b6}
+    .modal-actions .apply-action{min-width:132px;border-color:#76cdb8;background:var(--mint);color:#102c32;font-weight:750}
     .results-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 8px}
     .section-title{margin:0;font-size:20px}
     .sort-control{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;font-weight:650;white-space:nowrap}
@@ -56,7 +63,7 @@
     .icon-link:focus-visible,button:focus-visible{outline:3px solid #f5cf66;outline-offset:3px}
     .screen-reader-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     .empty-message{padding:16px;border:1px solid var(--edge);border-radius:14px;background:var(--panel);color:var(--muted)}
-    .picker-backdrop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;background:#020b14bd}
+    .picker-backdrop{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:#020b14c9;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
     .picker-backdrop[hidden]{display:none}
     .date-time-picker{width:min(100%,440px);max-height:min(92svh,760px);overflow:auto;padding:18px;border:1px solid var(--edge);border-radius:18px;background:var(--panel);box-shadow:0 18px 60px #0008}
     .picker-heading{margin:0 0 14px;font-size:22px}
@@ -76,7 +83,7 @@
     :root[data-theme=light] .picker-preview{background:#edf3f9}
     .picker-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
     .picker-actions .ok-button{min-width:96px;border-color:#76cdb8;background:var(--mint);color:#102c32}
-    @media(max-width:430px){.recommendation,.church-row{grid-template-columns:minmax(0,1fr) 96px;gap:4px 9px;padding:14px}.church-actions{gap:6px}.icon-link{width:42px;height:42px}.church-name{font-size:18px}.results-toolbar{align-items:flex-start}.sort-control{gap:5px}.sort-control select{min-width:105px}}
+    @media(max-width:430px){.recommendation,.church-row{grid-template-columns:minmax(0,1fr) 96px;gap:4px 9px;padding:14px}.church-actions{gap:6px}.icon-link{width:42px;height:42px}.church-name{font-size:18px}.results-toolbar{align-items:flex-start}.sort-control{gap:5px}.sort-control select{min-width:105px}.filter-panel{padding:16px;border-radius:17px}.modal-actions{align-items:stretch;flex-direction:column}.modal-action-group{display:grid;grid-template-columns:1fr 1fr}.modal-actions .apply-action{min-width:0}.modal-actions .reset-action{width:100%}}
   </style>
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
@@ -93,8 +100,12 @@
     <button id="toggleSettings" class="filter-toggle" type="button" aria-label="Change date, locality or radius" aria-controls="settings" aria-expanded="false" title="Change search settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3m5 0h8"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   </div>
   <p id="status" class="status" role="status" aria-live="polite">Loading church schedules…</p>
-  <section id="settings" class="filter-panel" aria-labelledby="filterTitle" hidden>
-    <h2 id="filterTitle" class="filter-panel-title">Change search</h2>
+  <div id="settingsBackdrop" class="search-modal-backdrop" hidden>
+  <section id="settings" class="filter-panel" role="dialog" aria-modal="true" aria-labelledby="filterTitle" tabindex="-1">
+    <div class="filter-panel-header">
+      <h2 id="filterTitle" class="filter-panel-title">Change your search</h2>
+      <button id="closeSettings" class="modal-close" type="button" aria-label="Close search settings">×</button>
+    </div>
     <form id="filters">
       <label>Locality
         <select id="place"><option value="">Use my GPS location</option></select>
@@ -109,9 +120,16 @@
         <input id="radius" type="number" min="0.1" step="0.1" value="1" required>
       </label>
       <p id="pendingNote" class="pending-note" role="status" aria-live="polite" hidden></p>
-      <button type="submit">Update search</button>
+      <div class="modal-actions">
+        <button id="resetSearch" class="reset-action" type="button">Reset to defaults</button>
+        <div class="modal-action-group">
+          <button id="cancelSettings" type="button">Cancel</button>
+          <button class="apply-action" type="submit">Update search</button>
+        </div>
+      </div>
     </form>
   </section>
+  </div>
   <div id="pickerBackdrop" class="picker-backdrop" hidden>
     <section class="date-time-picker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle" tabindex="-1">
       <h2 id="pickerTitle" class="picker-heading">Choose date and time</h2>
@@ -147,6 +165,6 @@
     </div>
     <div id="results"></div>
   </section>
-  <script type="module" src="finder.mjs?v=1.1.204"></script>
+  <script type="module" src="finder.mjs?v=1.1.205"></script>
 </body>
 </html>
