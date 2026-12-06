@@ -435,7 +435,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  width:8px;height:8px;background:inherit;border-right:inherit;border-bottom:inherit;transform:rotate(45deg)
 }
 
-/* v1.1.209: keep the Mass shortcut compact on weekdays and wider on Sundays. */
+/* v1.1.210: keep the Mass shortcut compact on weekdays and wider on Sundays. */
 #dashboard:not([data-sunday="true"]) .home-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}
 #dashboard:not([data-sunday="true"]) .home-shortcuts:has(#gameModeButton[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
 #dashboard:not([data-sunday="true"]) .home-shortcuts .home-shortcut{min-height:68px;padding:6px 2px}

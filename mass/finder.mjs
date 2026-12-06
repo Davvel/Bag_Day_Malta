@@ -1,10 +1,10 @@
-import {syncNoticeboardSponsors} from '../noticeboard/sponsors.mjs?v=1.1.209';
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.209';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.210';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const recommendationWindowMinutes=45;
 let churches=[];
+let schedulesLoaded=false;
 let searchId=0;
 let displayedMatches=[];
 let displayedStart='';
@@ -32,7 +32,8 @@ function distanceKm(latitude,longitude,church){
 }
 function dayTimes(church,date){
  const weekday=days[new Date(date+'T12:00:00Z').getUTCDay()];
- return church.exceptions?.[date]??church.times?.[weekday]??[];
+ const times=church.exceptions?.[date]??church.times?.[weekday];
+ return Array.isArray(times)?times.filter(time=>typeof time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)):[];
 }
 function relativeTime(minutes){
  if(minutes===0)return 'Starting now';
@@ -291,6 +292,14 @@ document.addEventListener('keydown',event=>{
 });
 updateSelectedTimeSummary();
 async function search(){
+ if(!schedulesLoaded)return;
+ try{await runSearch()}catch(error){
+  console.error('Mass finder search failed',error);
+  clearResults();
+  $('status').textContent='Mass results could not be displayed. Try running the search again.';
+ }
+}
+async function runSearch(){
  const sequence=++searchId;
  clearResults();
 
@@ -318,9 +327,13 @@ async function search(){
  }
  if(sequence!==searchId)return;
  const sponsorLocality=locality?.name||nearestLocality(latitude,longitude);
- syncNoticeboardSponsors(sponsorLocality);
+ void import('../noticeboard/sponsors.mjs?v=1.1.210')
+  .then(({syncNoticeboardSponsors})=>{
+   if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
+  })
+  .catch(error=>console.warn('Mass finder sponsor banner failed',error));
  const date=start.slice(0,10);
- const matches=churches.filter(church=>Number.isFinite(church.lat)&&Number.isFinite(church.lon))
+ const matches=churches.filter(church=>church&&Number.isFinite(church.lat)&&Number.isFinite(church.lon))
   .flatMap(church=>{
    const distance=distanceKm(latitude,longitude,church);
    if(distance>radius)return [];
@@ -346,8 +359,13 @@ $('filters').addEventListener('submit',event=>{event.preventDefault();hideSettin
 try{
  const response=await fetch('./churches.json',{cache:'no-cache'});
  if(!response.ok)throw Error('Church list unavailable');
- churches=(await response.json()).churches||[];
- await search();
-}catch{
+ const data=await response.json();
+ if(!Array.isArray(data?.churches))throw Error('Invalid church schedule file');
+ churches=data.churches;
+ schedulesLoaded=true;
+}catch(error){
+ console.error('Mass finder schedule load failed',error);
  $('status').textContent='Church schedules could not be loaded. Please reload to try again.';
 }
+
+if(schedulesLoaded)await search();
