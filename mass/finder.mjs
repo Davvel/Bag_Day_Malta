@@ -1,4 +1,4 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.219';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.221';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -195,7 +195,12 @@ function nearestLocality(latitude,longitude){
 function updateContext(start,label,radius,preset){
  const gpsMatch=label.match(/^GPS location · nearest locality (.+)$/);
  const area=gpsMatch?gpsMatch[1]+' (GPS)':label==='Your GPS location'?'Your location':label;
- $('context').textContent=($('context').classList.contains('custom-search')?'Custom search · ':'')+area+' · '+(preset?presetSummary(start,preset):compactSearchTime(start)).replace(/^\w+,? /,'').replace(/ Malta time$/,'')+(radius===null?'':' · '+radius+' km');
+ const locationLine=document.createElement('span');
+ locationLine.textContent=area;
+ const filterLine=document.createElement('span');
+ const dateAndTime=preset?presetSummary(start,preset):compactSearchTime(start).replace(/ Malta time$/,'');
+ filterLine.textContent=dateAndTime+(radius===null?'':' · '+radius+' km');
+ $('context').replaceChildren(locationLine,filterLine);
 }
 
 let lastSearchStart='';
@@ -205,10 +210,10 @@ function syncFilterControls(){
  if(!$('gpsEnabled').checked&&!$('place').value)$('place').selectedIndex=2;
  $('place').options[0].disabled=!$('gpsEnabled').checked;
  $('resetSearch').classList.toggle('changed',!$('gpsEnabled').checked||!!$('place').value||!!$('when').value||$('radius').value!=='1');
- $('radiusField').hidden=all;
+
  $('placeToggle').textContent=$('place').selectedOptions[0]?.textContent||'Choose locality';
  const hint=$('localityHint');
- if(hint)hint.textContent=all?'Distance doesn’t limit this search.':$('gpsEnabled').checked?'Turn off GPS to centre the search on a locality.':'';
+ if(hint)hint.textContent=all&&!$('gpsEnabled').checked?'Radius measured from your saved home locality.':all?'Radius measured from your GPS location.':$('gpsEnabled').checked?'Turn off GPS to centre the search on a locality.':'';
  syncRadiusStepper($('radius'));
 }
 let settingsSnapshot=null;
@@ -381,13 +386,18 @@ $('resetSearch').addEventListener('click',()=>{
 });
 $('gpsEnabled').addEventListener('change',()=>{
  if(!$('gpsEnabled').checked){
-  let home;
-  try{home=localStorage.getItem('bag-day-locality-v1')}catch{}
-  $('place').value=localityCentres.find(item=>item.name===home)?.name||'*';
+  $('place').value=savedHomeLocality()?.name||'*';
+  $('radius').value=String($('place').value==='*'?maximumRadius:minimumRadius);
  }
  closeLocalityChoices();
  syncFilterControls();
 });
+function savedHomeLocality(){
+ try{
+  const home=localStorage.getItem('bag-day-locality-v1');
+  return localityCentres.find(locality=>locality.name===home);
+ }catch{return undefined}
+}
 function closeLocalityChoices(){
  $('placeChoices').hidden=true;
  $('placeToggle').setAttribute('aria-expanded','false');
@@ -403,6 +413,7 @@ $('placeToggle').addEventListener('click',()=>{
   button.textContent=option.textContent;
   button.setAttribute('aria-pressed',String(option.selected));
   button.addEventListener('click',()=>{
+   if($('place').value!==option.value)$('radius').value=String(option.value==='*'?maximumRadius:minimumRadius);
    $('place').value=option.value;
    syncFilterControls();
    closeLocalityChoices();
@@ -421,9 +432,7 @@ $('pageRadius').addEventListener('submit',event=>{
  $('radius').value=pageRadius.value;
  search();
 });
-$('radiusExplanation').addEventListener('click',()=>{
- $('radiusExplanation').textContent='All localities selected. Distance doesn’t limit this search.';
-});
+
 $('sortMode').addEventListener('change',renderChurchResults);
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'){
@@ -465,22 +474,29 @@ async function runSearch(cachedCoordinates){
  const preset=searchPreset(mode,from,to);
  lastSearchStart=selectedStart;
  syncFilterControls();
- const locality=localityCentres.find(item=>item.name===$('place').value);
+ const locality=$('place').value==='*'?savedHomeLocality():localityCentres.find(item=>item.name===$('place').value);
  const usingGps=$('gpsEnabled').checked;
  const all=$('place').value==='*';
  const usingLiveTime=!$('when').value;
  const start=lastSearchStart;
  const radius=Number($('radius').value);
- const radiusLabel=all?null:radius;
+
  pageRadius.value=String(radius);
  syncRadiusStepper(pageRadius);
- $('pageRadius').hidden=all;
- $('radiusExplanation').hidden=!all;
- $('radiusExplanation').textContent='Radius unavailable';
+
+
+
  $('context').classList.toggle('custom-search',all||!usingGps||!usingLiveTime);
- updateContext(start,all?'All localities':usingGps?'Your GPS location':locality?.name||'Location unavailable',radiusLabel,preset);
+ updateContext(start,all?(usingGps?'All localities':'All localities'+(locality?' · from '+locality.name:'')):usingGps?'Your GPS location':locality?.name||'Location unavailable',radius,preset);
  let latitude,longitude;
- if(!usingGps){latitude=locality?.latitude;longitude=locality?.longitude}
+ if(!usingGps){
+  if(!locality){
+   $('status').textContent='Turn on GPS or choose a locality to set the centre of your search.';
+   return;
+  }
+  latitude=locality.latitude;
+  longitude=locality.longitude;
+ }
  else{
   $('status').textContent='Finding your location…';
   try{
@@ -488,16 +504,16 @@ async function runSearch(cachedCoordinates){
    if(sequence!==searchId)return;
    if(usingLiveTime)liveCoordinates=coordinates;
    latitude=coordinates.latitude;longitude=coordinates.longitude;
-   updateContext(start,all?'All localities (GPS)':'GPS location · nearest locality '+nearestLocality(latitude,longitude),radiusLabel,preset);
+   updateContext(start,all?'All localities (GPS)':'GPS location · nearest locality '+nearestLocality(latitude,longitude),radius,preset);
   }catch{
-   if(sequence===searchId){updateContext(start,'Location unavailable',radiusLabel,preset);$('status').textContent='Turn off GPS and choose a locality.';showSettings()}
+   if(sequence===searchId){updateContext(start,'Location unavailable',radius,preset);$('status').textContent='Turn off GPS and choose a locality.';showSettings()}
    return;
   }
  }
  if(sequence!==searchId)return;
  if(usingLiveTime)renderedMinute=start;
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.219')
+ void import('../noticeboard/sponsors.mjs?v=1.1.221')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
@@ -508,8 +524,8 @@ async function runSearch(cachedCoordinates){
  const dates=mode==='night'?[date,nextDay]:[date];
  const matches=churches.filter(church=>church&&Number.isFinite(church.lat)&&Number.isFinite(church.lon))
   .flatMap(church=>{
-   const distance=all&&!usingGps?null:distanceKm(latitude,longitude,church);
-   if(!all&&distance>radius)return [];
+   const distance=distanceKm(latitude,longitude,church);
+   if(distance>radius)return [];
    return dates.flatMap(day=>[...new Set(dayTimes(church,day))].map(clock=>{
     const time=day+'T'+clock;
     const minutes=wallMinutes(time);
@@ -519,7 +535,7 @@ async function runSearch(cachedCoordinates){
   .sort((a,b)=>a.waitMinutes-b.waitMinutes||a.distance-b.distance);
  const canRecommend=!all&&usingGps&&usingLiveTime&&radius<=recommendationRadius;
  if(!matches.length){
-  $('status').textContent=all?'No Masses found for this date.':'No Masses found within '+radius+' km for this date.';
+  $('status').textContent='No Masses found within '+radius+' km for this date.';
  }
  const recent=matches.filter(row=>row.waitMinutes<=0&&row.waitMinutes> -5);
  const next=matches.find(row=>row.waitMinutes>0&&row.waitMinutes<=recommendationWindowMinutes);
