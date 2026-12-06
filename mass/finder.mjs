@@ -1,4 +1,4 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.206';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.207';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -127,17 +127,12 @@ function updateContext(start,label,radius){
  const area=gpsMatch?'Near '+gpsMatch[1]+' (GPS)':label==='Your GPS location'?'Your location':label;
  $('context').textContent=area+' · '+compactSearchTime(start)+' · '+radius+' km';
 }
-let lastAppliedFilters=null;
+
 let lastSearchStart='';
 function filterValues(){return {place:$('place').value,when:$('when').value,radius:$('radius').value}}
-function updatePendingNote(){
- const note=$('pendingNote');
- if(!lastAppliedFilters){note.hidden=true;return}
- const current=filterValues();
- const changed=Object.keys(current).some(key=>current[key]!==lastAppliedFilters[key]);
- note.hidden=!changed;
- if(!changed)return;
- note.textContent='Changes not applied yet · Update results to apply.';
+function syncFilterControls(){
+ $('useGps').hidden=!$('place').value;
+ $('radiusDecrease').disabled=$('radius').valueAsNumber<=0.1;
 }
 let settingsSnapshot=null;
 let settingsReturnFocus=null;
@@ -149,6 +144,8 @@ function syncModalState(){
  }
 }
 function showSettings(){
+ if(!$('settingsBackdrop').hidden)return;
+ updateSelectedTimeSummary();
  settingsSnapshot=filterValues();
  settingsReturnFocus=document.activeElement;
  $('settingsBackdrop').hidden=false;
@@ -186,9 +183,9 @@ function updatePickerPreview(){
 function updateSelectedTimeSummary(){
  const chosen=$('when').value;
  const value=chosen||maltaNow();
- $('selectedTimeSummary').textContent=(chosen?'Selected · ':'Now · ')+compactSearchTime(value);
+ $('selectedTimeSummary').textContent=(chosen?'':'Now · ')+compactSearchTime(value).replace(/ Malta time$/,'');
  $('useCurrentTime').hidden=!chosen;
- updatePendingNote();
+ syncFilterControls();
 }
 function renderCalendar(){
  const first=new Date(Date.UTC(pickerMonth.year,pickerMonth.month,1));
@@ -261,8 +258,8 @@ function adjustRadius(amount){
 }
 $('radiusDecrease').addEventListener('click',()=>adjustRadius(-.5));
 $('radiusIncrease').addEventListener('click',()=>adjustRadius(.5));
-for(const id of ['place','radius'])$(id).addEventListener('input',updatePendingNote);
-for(const id of ['place','radius'])$(id).addEventListener('change',updatePendingNote);
+for(const id of ['place','radius'])$(id).addEventListener('input',syncFilterControls);
+for(const id of ['place','radius'])$(id).addEventListener('change',syncFilterControls);
 $('toggleSettings').addEventListener('click',()=>showSettings());
 $('closeSettings').addEventListener('click',()=>hideSettings(true));
 $('cancelSettings').addEventListener('click',()=>hideSettings(true));
@@ -271,6 +268,7 @@ $('resetSearch').addEventListener('click',()=>{
  $('place').value='';$('when').value='';$('radius').value='1';
  updateSelectedTimeSummary();hideSettings(false);search();
 });
+$('useGps').addEventListener('click',()=>{ $('place').value='';syncFilterControls();$('place').focus() });
 $('sortMode').addEventListener('change',renderChurchResults);
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'){
@@ -291,9 +289,9 @@ updateSelectedTimeSummary();
 async function search(){
  const sequence=++searchId;
  clearResults();
- lastAppliedFilters=filterValues();
+
  lastSearchStart=$('when').value||maltaNow();
- updatePendingNote();
+ syncFilterControls();
  const locality=localityCentres.find(item=>item.name===$('place').value);
  const usingGps=!locality;
  const usingLiveTime=!$('when').value;

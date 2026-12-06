@@ -1,4 +1,4 @@
-import {esc,request} from './shared.mjs?v=1.1.206';
+import {esc,request} from './shared.mjs?v=1.1.207';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 export async function massDesk(root,page,token,back){
  const api='/noticeboard/'+page.page_id+'/mass';

@@ -89,6 +89,9 @@
     .picker-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
     .picker-actions .ok-button{min-width:96px;border-color:#76cdb8;background:var(--mint);color:#102c32}
     @media(max-width:430px){.recommendation,.church-row{grid-template-columns:minmax(0,1fr) 96px;gap:4px 9px;padding:14px}.church-actions{gap:6px}.icon-link{width:42px;height:42px}.church-name{font-size:18px}.results-toolbar{align-items:flex-start}.sort-control{gap:5px}.sort-control select{min-width:105px}.filter-panel{padding:16px;border-radius:17px}.modal-actions{align-items:stretch;flex-direction:column}.modal-action-group{display:grid;grid-template-columns:1fr 1fr}.modal-actions .apply-action{min-width:0}.modal-actions .reset-action{width:auto;align-self:flex-start}}
+    #filters{grid-template-columns:1fr;gap:14px}.filter-panel{max-width:460px}.field{display:grid;gap:4px}.date-time-control{font:inherit;text-align:left;cursor:pointer;color:var(--ink)}.date-time-control svg{width:24px;height:24px;color:var(--mint)}
+    .radius-stepper{justify-self:start;gap:0;min-height:44px;background:var(--page);border:1px solid var(--edge);border-radius:11px;overflow:hidden}.radius-stepper button{border:0;border-radius:0;height:44px}.radius-stepper input{border:0;width:54px}.radius-stepper span{padding-right:8px}.radius-stepper button:disabled{opacity:.4}.radius-stepper :focus-visible{outline-offset:-3px}
+    .modal-actions{flex-direction:column;align-items:stretch;gap:4px}.modal-actions .reset-action{align-self:flex-start;width:auto}.modal-action-group{display:flex;justify-content:flex-end}.current-time-button[hidden]{display:none}:root[data-theme=light] .apply-action{color:white}
   </style>
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
@@ -112,31 +115,18 @@
       <button id="closeSettings" class="modal-close" type="button" aria-label="Close search settings">×</button>
     </div>
     <form id="filters">
-      <label>Locality
-        <select id="place"><option value="">Use my GPS location</option></select>
-      </label>
-      <label>Date and time in Malta
-        <span class="date-time-control">
-          <span id="selectedTimeSummary" class="selected-time" aria-live="polite"></span>
-          <button id="openDateTimePicker" class="time-picker-trigger" type="button" aria-label="Change date and time" title="Change date and time"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></button>
-        </span>
-        <button id="useCurrentTime" class="current-time-button" type="button">Use current time</button>
-        <input id="when" type="hidden">
-      </label>
-      <label>Search radius
-        <span class="radius-stepper">
-          <button id="radiusDecrease" type="button" aria-label="Decrease search radius">−</button>
-          <input id="radius" type="number" min="0.1" step="0.1" value="1" inputmode="decimal" aria-label="Search radius in kilometres" required>
-          <span class="radius-unit">km</span>
-          <button id="radiusIncrease" type="button" aria-label="Increase search radius">+</button>
-        </span>
-      </label>
-      <p id="pendingNote" class="pending-note" role="status" aria-live="polite" hidden></p>
+      <div class="field"><label for="place">Locality</label><select id="place"><option value="">Use my GPS location</option></select>
+        <button id="useGps" type="button" class="current-time-button" hidden>Use my location</button></div>
+      <div class="field"><label for="openDateTimePicker">Date and time in Malta</label>
+        <button id="openDateTimePicker" type="button" class="date-time-control" aria-haspopup="dialog" aria-describedby="selectedTimeSummary"><span id="selectedTimeSummary" class="selected-time"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></button>
+        <button id="useCurrentTime" type="button" class="current-time-button">Use current time</button><input id="when" type="hidden"></div>
+      <div class="field"><label for="radius">Search radius</label>
+        <div class="radius-stepper"><button id="radiusDecrease" type="button" aria-label="Decrease radius">−</button><input id="radius" aria-label="Radius in kilometres" type="number" min="0.1" step="0.1" value="1" required><span>km</span><button id="radiusIncrease" type="button" aria-label="Increase radius">+</button></div></div>
       <div class="modal-actions">
-        <button id="resetSearch" class="reset-action" type="button">Reset to defaults</button>
+        <button id="resetSearch" class="reset-action" type="button">Reset to GPS, now &amp; 1 km</button>
         <div class="modal-action-group">
           <button id="cancelSettings" type="button">Cancel</button>
-          <button class="apply-action" type="submit">Update results</button>
+          <button class="apply-action" type="submit">Show Masses</button>
         </div>
       </div>
     </form>
@@ -177,6 +167,6 @@
     </div>
     <div id="results"></div>
   </section>
-  <script type="module" src="finder.mjs?v=1.1.206"></script>
+  <script type="module" src="finder.mjs?v=1.1.207"></script>
 </body>
 </html>
