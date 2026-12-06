@@ -434,3 +434,25 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  content:'';position:absolute;bottom:-5px;left:clamp(12px,calc(var(--bubble-target) - var(--bubble-center) + 50%),calc(100% - 12px));
  width:8px;height:8px;background:inherit;border-right:inherit;border-bottom:inherit;transform:rotate(45deg)
 }
+
+/* v1.1.198: keep the Mass shortcut compact on weekdays and wider on Sundays. */
+#dashboard:not([data-sunday="true"]) .home-shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}
+#dashboard:not([data-sunday="true"]) .home-shortcuts:has(#gameModeButton[hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+#dashboard:not([data-sunday="true"]) .home-shortcuts .home-shortcut{min-height:68px;padding:6px 2px}
+#dashboard:not([data-sunday="true"]) .home-shortcuts .home-shortcut>span{font-size:clamp(9px,2.7cqw,12px);line-height:1.1;white-space:normal;overflow-wrap:anywhere}
+#dashboard:not([data-sunday="true"]) .home-shortcuts .home-shortcut svg,#dashboard:not([data-sunday="true"]) .home-shortcuts .home-shortcut img{width:24px;height:24px}
+#dashboard .home-shortcuts .mass-shortcut{position:relative;gap:3px;padding:6px 3px;border-color:#4c9fba;background:linear-gradient(155deg,#174766,#102f49);box-shadow:inset 0 0 0 1px #7bb7cb20;color:#f6fbff}
+#dashboard .home-shortcuts .mass-shortcut svg{width:24px;height:24px;color:#8ee2d0}
+#dashboard .home-shortcuts .mass-shortcut .mass-shortcut-title{font-size:clamp(9px,2.7cqw,12px);line-height:1.15;white-space:normal;overflow-wrap:anywhere}
+#dashboard .home-shortcuts .mass-shortcut .mass-shortcut-note,#dashboard .home-shortcuts .mass-shortcut .mass-shortcut-arrow{display:none}
+#dashboard[data-sunday="true"] .home-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}
+#dashboard[data-sunday="true"] .home-shortcuts:has(#gameModeButton[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#dashboard[data-sunday="true"] .home-shortcuts .mass-shortcut{grid-column:1/-1;min-height:54px;flex-direction:row;justify-content:flex-start;gap:11px;padding:7px 13px;border-color:#37b7c8;background:linear-gradient(100deg,#123b58,#102d45);box-shadow:0 0 0 1px #42c8d522,inset 0 0 16px #2c9daf18;text-align:left}
+#dashboard[data-sunday="true"] .home-shortcuts .mass-shortcut svg{width:30px;height:30px;flex:none}
+#dashboard[data-sunday="true"] .home-shortcuts .mass-shortcut .mass-shortcut-title{font-size:14px;white-space:nowrap}
+#dashboard[data-sunday="true"] .home-shortcuts .mass-shortcut .mass-shortcut-note{display:block;color:#b9d1e1;font-size:11px;font-weight:550;white-space:normal}
+#dashboard[data-sunday="true"] .home-shortcuts .mass-shortcut .mass-shortcut-arrow{display:block;margin-left:auto;font-size:26px;line-height:1;color:#b9e8ef}
+#dashboard .home-shortcuts .mass-shortcut:focus-visible{outline:3px solid #f5cf66;outline-offset:2px}
+:root[data-theme=light] #dashboard .home-shortcuts .mass-shortcut{background:linear-gradient(100deg,#174a68,#113651);border-color:#3199a6}
+@media(max-height:700px){#dashboard[data-sunday="true"] .home-shortcuts .mass-shortcut{min-height:48px;padding-block:5px}}
+@media(max-height:700px){#dashboard:not([data-sunday="true"]) .home-shortcuts .home-shortcut{min-height:62px}}

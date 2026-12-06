@@ -1,5 +1,5 @@
-import {selectionIds} from './selection.mjs?v=1.1.197';
-import {API,esc} from './shared.mjs?v=1.1.197';
+import {selectionIds} from './selection.mjs?v=1.1.198';
+import {API,esc} from './shared.mjs?v=1.1.198';
 let options={categories:[{id:'other',label:'Other'}],audiences:[{id:'all',label:'All'}]};
 const CACHE_KEY='bagday-noticeboard-options-v1';
 let loadedAt=0,pending=null,hasSaved=false;

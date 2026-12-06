@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <script src="../app-config.js?v=1.1.198"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1421">
+  <meta name="color-scheme" content="dark light">
+  <title>Mass times · Bag Day Malta</title>
+  <script>
+    (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme;document.documentElement.style.colorScheme=theme})();
+  </script>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark;--page:#0b1421;--panel:#102d45;--edge:#38617c;--ink:#f5f8fd;--muted:#b9cad9;--mint:#8ee2d0;--accent:#37b7c8}
+    :root[data-theme=light]{color-scheme:light;--page:#edf3f9;--panel:#fff;--edge:#a8c0d0;--ink:#17334a;--muted:#526c80;--mint:#16765f;--accent:#278c99}
+    *{box-sizing:border-box}
+    body{min-height:100svh;margin:0;padding:16px;background:var(--page);color:var(--ink);display:grid;place-items:center}
+    main{width:min(100%,480px);text-align:center}
+    .brand{display:block;width:min(156px,42vw);height:auto;margin:0 auto 28px}
+    .card{padding:30px 22px 24px;border:1px solid var(--edge);border-radius:22px;background:linear-gradient(145deg,var(--panel),color-mix(in srgb,var(--panel) 76%,var(--page)));box-shadow:0 12px 32px #0003}
+    .church{display:grid;place-items:center;width:78px;height:78px;margin:0 auto 18px;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent);border-radius:22px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--mint)}
+    .church svg{width:42px;height:42px}
+    h1{margin:0 0 10px;font-size:clamp(25px,7vw,34px);line-height:1.15}
+    .status{display:inline-block;margin:0 0 16px;padding:6px 12px;border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);border-radius:999px;color:var(--mint);font-size:14px;font-weight:750}
+    p{margin:0 auto 24px;max-width:34ch;color:var(--muted);font-size:16px;line-height:1.5}
+    .back{display:inline-flex;min-height:48px;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border:1px solid #4386a8;border-radius:12px;background:#123d5b;color:#f5f8fd;text-decoration:none;font-weight:750}
+    .back:focus-visible{outline:3px solid #f5cf66;outline-offset:3px}
+    .back svg{width:18px;height:18px}
+  </style>
+</head>
+<body>
+  <main>
+    <img class="brand" src="../icons/bag-day-malta-brand.svg" alt="Bag Day Malta" width="156" height="60">
+    <section class="card" aria-labelledby="pageTitle">
+      <div class="church" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 28h24M7 28V14l9-7 9 7v14M12 28v-8h8v8M16 2v10M12 6h8"/><path d="M11 15h.01M21 15h.01"/></svg></div>
+      <span class="status">Coming soon</span>
+      <h1 id="pageTitle">Mass times</h1>
+      <p>We’re preparing a simple way to find nearby churches and Mass times.</p>
+      <a class="back" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 18-6-6 6-6M8 12h12"/></svg>Back to BagDay</a>
+    </section>
+  </main>
+</body>
+</html>
