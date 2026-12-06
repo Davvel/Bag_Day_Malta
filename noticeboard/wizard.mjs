@@ -1,10 +1,10 @@
-import {esc,icon,sections} from './shared.mjs?v=1.1.218';
-import {eventDateMaximum} from './notice-dates.mjs?v=1.1.218';
-import {locationFields,bindLocationFields,readLocationFields} from './map-picker.mjs?v=1.1.218';
-import {symbolPickerHTML,bindSymbolPicker} from './symbol-picker.mjs?v=1.1.218';
-import {multiSelectionHTML,bindMultiSelections,readMultiSelections} from './options.mjs?v=1.1.218';
-import {normaliseNoticeURL} from './links.mjs?v=1.1.218';
-import {mountNoticePreview} from './preview.mjs?v=1.1.218';
+import {esc,icon,sections} from './shared.mjs?v=1.1.219';
+import {eventDateMaximum} from './notice-dates.mjs?v=1.1.219';
+import {locationFields,bindLocationFields,readLocationFields} from './map-picker.mjs?v=1.1.219';
+import {symbolPickerHTML,bindSymbolPicker} from './symbol-picker.mjs?v=1.1.219';
+import {multiSelectionHTML,bindMultiSelections,readMultiSelections} from './options.mjs?v=1.1.219';
+import {normaliseNoticeURL} from './links.mjs?v=1.1.219';
+import {mountNoticePreview} from './preview.mjs?v=1.1.219';
 export const typeNames={info:'Information or advice',event:'Event or activity',disruption:'Disruption or temporary change'};
 export function validateWizardData(data,today,maximumInfo,maximumEvent){
  if(!data.title.trim()||!data.description.trim())throw Error('Please enter a title and message.');
