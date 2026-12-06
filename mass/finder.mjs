@@ -1,4 +1,4 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.226';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.228';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -29,10 +29,27 @@ function distanceKm(latitude,longitude,church){
  const arc=halfLat+Math.cos(latitude*radians)*Math.cos(church.lat*radians)*halfLon;
  return 12742*Math.asin(Math.sqrt(Math.min(1,arc)));
 }
+function isMassTime(time){return typeof time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)}
+function localityKey(name){return String(name??'').toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/ħ/g,'h').replace(/[^a-z0-9]/g,'')}
+function hasMassData(church){
+ if(!church||!Number.isFinite(church.lat)||!Number.isFinite(church.lon))return false;
+ const hasTimes=times=>Array.isArray(times)&&times.some(isMassTime);
+ return days.some(day=>hasTimes(church.times?.[day]))||Object.entries(church.exceptions??{}).some(([date,times])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&date>=maltaNow().slice(0,10)&&hasTimes(times));
+}
+function populateLocalities(){
+ const available=new Set(churches.filter(hasMassData).map(church=>localityKey(church.locality)));
+ for(const locality of localityCentres){
+  if(available.has(localityKey(locality.name)))$('place').add(new Option(locality.name,locality.name));
+ }
+}
+function offlineDefaultPlace(){
+ const home=savedHomeLocality()?.name;
+ return home&&[...$('place').options].some(option=>option.value===home)?home:'*';
+}
 function dayTimes(church,date){
  const weekday=days[new Date(date+'T12:00:00Z').getUTCDay()];
  const times=church.exceptions?.[date]??church.times?.[weekday];
- return Array.isArray(times)?times.filter(time=>typeof time==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time)):[];
+ return Array.isArray(times)?times.filter(isMassTime):[];
 }
 const timePresets={
  morning:{label:'Morning',from:300,to:720},
@@ -219,7 +236,7 @@ function filterValues(){return {gps:$('gpsEnabled').checked,place:$('place').val
 function syncFilterControls(){
  const all=$('place').value==='*';
  if(!$('gpsEnabled').checked&&!$('place').value){
-  $('place').value=savedHomeLocality()?.name||'*';
+  $('place').value=offlineDefaultPlace();
   $('radius').value=String(maximumRadius);
  }
  $('place').options[0].disabled=false;
@@ -421,19 +438,26 @@ function syncRadiusStepper(input){
  const value=Math.min(maximumRadius,Math.max(minimumRadius,Math.round(Number(input.value)||minimumRadius)));
  const stepper=input.closest('.radius-stepper');
  input.value=String(value);
- stepper.querySelector('output').textContent=value+' km';
+ stepper.querySelector('.radius-select').value=String(value);
+ stepper.querySelector('[data-radius-jump="1"]').disabled=value===minimumRadius;
+ stepper.querySelector('[data-radius-jump="40"]').disabled=value===maximumRadius;
  stepper.querySelector('[data-radius-step="-1"]').disabled=value===minimumRadius;
  stepper.querySelector('[data-radius-step="1"]').disabled=value===maximumRadius;
 }
 function bindRadiusStepper(input){
- syncRadiusStepper(input);
- for(const button of input.closest('.radius-stepper').querySelectorAll('[data-radius-step]')){
-  button.addEventListener('click',()=>{
-   input.value=String(Number(input.value)+Number(button.dataset.radiusStep));
-   syncRadiusStepper(input);
-   input.dispatchEvent(new Event('input',{bubbles:true}));
-  });
+ const stepper=input.closest('.radius-stepper');
+ const select=stepper.querySelector('.radius-select');
+ for(let value=minimumRadius;value<=maximumRadius;value++)select.add(new Option(value+' km',String(value)));
+ function setRadius(value){
+  input.value=String(value);
+  syncRadiusStepper(input);
+  input.dispatchEvent(new Event('input',{bubbles:true}));
  }
+ select.addEventListener('change',()=>setRadius(select.value));
+ for(const button of stepper.querySelectorAll('[data-radius-step],[data-radius-jump]')){
+  button.addEventListener('click',()=>setRadius(button.dataset.radiusJump??Number(input.value)+Number(button.dataset.radiusStep)));
+ }
+ syncRadiusStepper(input);
 }
 bindRadiusStepper($('radius'));
 for(const id of ['place','radius'])$(id).addEventListener('input',syncFilterControls);
@@ -448,7 +472,7 @@ $('resetSearch').addEventListener('click',()=>{
 });
 $('gpsEnabled').addEventListener('change',()=>{
  if(!$('gpsEnabled').checked){
-  $('place').value=savedHomeLocality()?.name||'*';
+  $('place').value=offlineDefaultPlace();
   $('radius').value=String(maximumRadius);
  }
  closeLocalityChoices();
@@ -488,7 +512,6 @@ $('placeToggle').addEventListener('click',()=>{
  list.scrollTop=0;
  $('placeToggle').setAttribute('aria-expanded','true');
 });
-$('pageRadius').querySelector('.radius-stepper').after(distanceHelpButton());
 const pageRadius=$('pageRadius').querySelector('input');
 bindRadiusStepper(pageRadius);
 function syncPageApply(){
@@ -521,24 +544,24 @@ document.addEventListener('keydown',event=>{
 });
 updateSelectedTimeSummary();
 let searchInProgress=false;
-function showLoading(message){
- $('massLoadingMessage').textContent=message;
+function showLoading(){
+ $('massLoadingMessage').textContent='Fetching Mass Data';
  $('massLoading').hidden=false;
  $('toggleSettings').disabled=true;
- for(const button of $('pageRadius').querySelectorAll('button'))button.disabled=true;
+ for(const control of $('pageRadius').querySelectorAll('button,select'))control.disabled=true;
 }
 function stopLoading(){
  $('massLoading').hidden=true;
  $('toggleSettings').disabled=false;
  $('applyPageRadius').disabled=false;
  $('refreshMasses').disabled=false;
- $('pageRadius').querySelector('.distance-info').disabled=false;
+ $('pageRadius').querySelector('.radius-select').disabled=false;
  syncRadiusStepper(pageRadius);
 }
 async function search(){
  if(!schedulesLoaded||searchInProgress)return;
  searchInProgress=true;
- showLoading('Finding Masses…');
+ showLoading();
  try{await runSearch()}catch(error){
   console.error('Mass finder search failed',error);
   clearResults();
@@ -568,7 +591,7 @@ async function runSearch(){
  pageRadius.value=String(radius);
  pageRadius.closest('.radius-stepper').hidden=false;
  syncPageApply();
- showLoading('Finding Masses…');
+ showLoading();
 
 
 
@@ -585,7 +608,7 @@ async function runSearch(){
   longitude=locality.longitude;
  }
  else{
-  showLoading('Finding your location…');
+  showLoading();
   try{
    const coordinates=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(result=>resolve(result.coords),reject,{timeout:10000,maximumAge:0}));
    if(sequence!==searchId)return;
@@ -598,9 +621,9 @@ async function runSearch(){
   }
  }
  if(sequence!==searchId)return;
- showLoading('Finding Masses…');
+ showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.226')
+ void import('../noticeboard/sponsors.mjs?v=1.1.228')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
@@ -611,7 +634,6 @@ async function runSearch(){
  const dates=preset?.to>1440?[date,nextDay]:[date];
  const currentMinute=wallMinutes(now);
  const startMinute=wallMinutes(start);
- const localityKey=name=>String(name??'').normalize('NFD').replace(/\p{M}/gu,'').replace(/[^a-z0-9]/gi,'').toLowerCase();
  const selectedKey=localityKey(selectedLocality);
  const matches=churches.filter(church=>church&&Number.isFinite(church.lat)&&Number.isFinite(church.lon))
   .flatMap(church=>{
@@ -641,15 +663,15 @@ async function runSearch(){
  renderChurchResults();
 }
 
-for(const locality of localityCentres)$('place').add(new Option(locality.name,locality.name));
 $('filters').addEventListener('submit',event=>{event.preventDefault();hideSettings(false);search()});
-showLoading('Finding Masses…');
+showLoading();
 try{
  const response=await fetch('./churches.json',{cache:'no-cache'});
  if(!response.ok)throw Error('Church list unavailable');
  const data=await response.json();
  if(!Array.isArray(data?.churches))throw Error('Invalid church schedule file');
  churches=data.churches;
+ populateLocalities();
  schedulesLoaded=true;
 }catch(error){
  console.error('Mass finder schedule load failed',error);

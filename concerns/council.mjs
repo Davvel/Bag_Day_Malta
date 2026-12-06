@@ -1,5 +1,5 @@
-import {channelCopy,channelLabels,date,daysSinceLastUpvote,esc,labels,previewText,request,revealPhoto,shareConcern,support} from './shared.mjs?v=1.1.226';
-import {mapURL} from '../noticeboard/locations.mjs?v=1.1.226';
+import {channelCopy,channelLabels,date,daysSinceLastUpvote,esc,labels,previewText,request,revealPhoto,shareConcern,support} from './shared.mjs?v=1.1.228';
+import {mapURL} from '../noticeboard/locations.mjs?v=1.1.228';
 
 export function mountCouncilConcerns(container,{page,token,onSignIn}){
  const endpoint='/concerns/council/'+page.page_id;
