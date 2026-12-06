@@ -1,4 +1,68 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Find a Mass · Bag Day Malta</title>
-<style>*{box-sizing:border-box}body{margin:auto;max-width:36rem;padding:1.2rem;background:#0b1928;color:#f1f7fc;font:1rem/1.5 system-ui}a{color:#9fe7d8}article,details{padding:1rem;margin:1rem 0;border:1px solid #456076;border-radius:14px;background:#102e44}h1,h2,p{margin:.4rem 0}label{display:block;margin:.6rem 0}button,select,input,.go{font:inherit;padding:.55rem;border-radius:8px}button,.go{background:#9be2d1;color:#102c32;border:0;cursor:pointer}.go{display:inline-block;text-decoration:none;margin-top:.7rem}summary{cursor:pointer}</style>
-<a href="../">‹ Bag Day Home</a><h1>Find a Mass</h1><p id="status" role="status">Loading churches…</p>
-<details id="settings"><summary>Change time, locality or radius</summary><form id="filters"><label>Locality <select id="place"><option value="">My GPS location</option></select></label><label>Date and time in Malta <input id="when" type="datetime-local"></label><label>Radius (km) <input id="radius" type="number" min=".1" step=".1" value="1" required></label><button>Show Masses</button></form></details><main id="results"></main><script type="module" src="finder.mjs?v=1.1.199"></script></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0b1928">
+  <meta name="color-scheme" content="dark light">
+  <title>Find a Mass · Bag Day Malta</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark;--page:#0b1928;--panel:#102e44;--edge:#456076;--ink:#f1f7fc;--muted:#c0d0dc;--mint:#9be2d1;--accent:#37b7c8;--rec:#174a4d;--rec-edge:#5bc6b2}
+    :root[data-theme=light]{color-scheme:light;--page:#edf3f9;--panel:#fff;--edge:#a8c0d0;--ink:#17334a;--muted:#526c80;--mint:#146b59;--accent:#278c99;--rec:#e2f5ee;--rec-edge:#4aa88d}
+    *{box-sizing:border-box}
+    body{margin:0 auto;max-width:760px;min-height:100svh;padding:clamp(16px,4vw,28px);background:var(--page);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+    a{color:var(--mint)}
+    .home-link{display:inline-block;margin-bottom:12px;font-weight:650;text-underline-offset:3px}
+    h1{margin:0 0 8px;font-size:clamp(30px,7vw,40px);line-height:1.12}
+    .status{min-height:1.5em;margin:0 0 18px;color:var(--muted)}
+    details{margin:0 0 18px;padding:12px 16px;border:1px solid var(--edge);border-radius:14px;background:var(--panel)}
+    summary{cursor:pointer;font-weight:650;padding:2px 0}
+    form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px 14px;padding-top:10px}
+    label{display:grid;gap:5px;color:var(--muted);font-size:14px;font-weight:600}
+    input,select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--edge);border-radius:9px;background:var(--page);color:var(--ink);font:inherit}
+    form button{grid-column:1/-1;min-height:44px;border:0;border-radius:10px;background:var(--mint);color:#102c32;font:700 15px system-ui;cursor:pointer}
+    .section-title{margin:24px 0 10px;font-size:20px}
+    .recommendation,.church-row{display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;gap:4px 14px;margin:12px 0;padding:16px;border:1px solid var(--edge);border-radius:16px;background:var(--panel)}
+    .recommendation{padding:18px;border:2px solid var(--rec-edge);background:var(--rec)}
+    .recommend-copy{grid-column:1/-1;margin:0 0 5px;color:var(--mint);font-size:14px;font-weight:750}
+    .church-name{grid-column:1;margin:0;font-size:20px;line-height:1.22}
+    .church-meta,.mass-time{grid-column:1;margin:0;color:var(--muted)}
+    .mass-time{color:var(--ink);font-weight:700}
+    .direction-link{grid-column:2;grid-row:2/5;justify-self:end;display:grid;place-items:center;width:46px;height:46px;border:1px solid var(--accent);border-radius:12px;background:#123d5b;color:#e8fffb;text-decoration:none}
+    .direction-link svg{width:23px;height:23px}
+    .direction-link:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #f5cf66;outline-offset:3px}
+    .screen-reader-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .empty-message{padding:16px;border:1px solid var(--edge);border-radius:14px;background:var(--panel);color:var(--muted)}
+    @media(max-width:390px){.recommendation,.church-row{grid-template-columns:minmax(0,1fr) 44px;gap:4px 9px;padding:14px}.direction-link{width:42px;height:42px}.church-name{font-size:18px}}
+  </style>
+  <script>
+    (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
+  </script>
+</head>
+<body>
+  <a class="home-link" href="../">‹ Bag Day Home</a>
+  <h1>Find a Mass</h1>
+  <p id="status" class="status" role="status" aria-live="polite">Loading church schedules…</p>
+  <details id="settings">
+    <summary>Change time, locality or radius</summary>
+    <form id="filters">
+      <label>Locality
+        <select id="place"><option value="">Use my GPS location</option></select>
+      </label>
+      <label>Date and time in Malta
+        <input id="when" type="datetime-local">
+      </label>
+      <label>Search radius in kilometres
+        <input id="radius" type="number" min="0.1" step="0.1" value="1" required>
+      </label>
+      <button type="submit">Update search</button>
+    </form>
+  </details>
+  <section id="recommendation" hidden aria-label="Recommended church"></section>
+  <section id="upcoming" hidden aria-label="Other upcoming Masses">
+    <h2 id="upcomingTitle" class="section-title">Other upcoming Masses</h2>
+    <div id="results"></div>
+  </section>
+  <script type="module" src="finder.mjs?v=1.1.200"></script>
+</body>
+</html>
