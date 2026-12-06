@@ -1,10 +1,14 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.203';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.204';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const recommendationWindowMinutes=45;
 let churches=[];
 let searchId=0;
+let displayedMatches=[];
+let displayedStart='';
+let displayedRecommendation=null;
+let recommendIfSoon=false;
 
 function maltaNow(){
  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Malta',dateStyle:'short',timeStyle:'short'}).format(new Date()).replace(' ','T');
@@ -91,6 +95,29 @@ function churchRow(result,start,recommended=false){
 function clearResults(){
  $('recommendation').replaceChildren();$('recommendation').hidden=true;
  $('results').replaceChildren();$('upcoming').hidden=true;
+ displayedMatches=[];displayedStart='';displayedRecommendation=null;recommendIfSoon=false;
+}
+function renderChurchResults(){
+ if(!displayedMatches.length)return;
+ $('recommendation').replaceChildren();
+ $('results').replaceChildren();
+ if(displayedRecommendation){
+  $('recommendation').append(churchRow(displayedRecommendation,displayedStart,true));
+  $('recommendation').hidden=false;
+ }else $('recommendation').hidden=true;
+ if(recommendIfSoon&&!displayedRecommendation){
+  const message=document.createElement('p');message.className='empty-message';
+  message.textContent='No Mass starts within 45 minutes in this radius. Here are the upcoming Masses.';
+  $('results').append(message);
+ }
+ const remaining=displayedMatches.filter(result=>result!==displayedRecommendation);
+ if(displayedRecommendation&&!remaining.length){$('upcoming').hidden=true;return}
+ if($('sortMode').value==='distance')remaining.sort((a,b)=>a.distance-b.distance||a.time.localeCompare(b.time));
+ else remaining.sort((a,b)=>a.time.localeCompare(b.time)||a.distance-b.distance);
+ $('upcomingTitle').textContent=displayedRecommendation?'Other upcoming Masses':'Upcoming Masses';
+ $('upcoming').setAttribute('aria-label',displayedRecommendation?'Other upcoming Masses':'Upcoming Masses');
+ for(const result of remaining)$('results').append(churchRow(result,displayedStart));
+ $('upcoming').hidden=false;
 }
 function nearestLocality(latitude,longitude){
  return localityCentres.map(locality=>({locality,distance:distanceKm(latitude,longitude,{lat:locality.latitude,lon:locality.longitude})})).sort((a,b)=>a.distance-b.distance)[0]?.locality.name;
@@ -115,6 +142,12 @@ function updatePendingNote(){
   const pendingTime=current.when||maltaNow();
   note.textContent='Results still use '+compactSearchTime(lastSearchStart)+'. Tap Update search to apply '+compactSearchTime(pendingTime)+'.';
  }else note.textContent='Filters changed. Tap Update search to refresh the results.';
+}
+function setSettingsOpen(open){
+ $('settings').hidden=!open;
+ $('toggleSettings').setAttribute('aria-expanded',String(open));
+ $('toggleSettings').setAttribute('aria-label',open?'Close search settings':'Change date, locality or radius');
+ $('toggleSettings').title=open?'Close search settings':'Change search settings';
 }
 let pickerDraft=null;
 let pickerMonth=null;
@@ -198,6 +231,8 @@ $('confirmDateTime').addEventListener('click',()=>{
 $('useCurrentTime').addEventListener('click',()=>{$('when').value='';updateSelectedTimeSummary()});
 for(const id of ['place','radius'])$(id).addEventListener('input',updatePendingNote);
 for(const id of ['place','radius'])$(id).addEventListener('change',updatePendingNote);
+$('toggleSettings').addEventListener('click',()=>setSettingsOpen($('settings').hidden));
+$('sortMode').addEventListener('change',renderChurchResults);
 updateSelectedTimeSummary();
 async function search(){
  const sequence=++searchId;
@@ -220,7 +255,7 @@ async function search(){
    latitude=coordinates.latitude;longitude=coordinates.longitude;
    updateContext(start,'GPS location · nearest locality '+nearestLocality(latitude,longitude),radius);
   }catch{
-   if(sequence===searchId){updateContext(start,'Location unavailable',radius);$('status').textContent='Choose a locality to search without GPS.';$('settings').open=true}
+   if(sequence===searchId){updateContext(start,'Location unavailable',radius);$('status').textContent='Choose a locality to search without GPS.';setSettingsOpen(true)}
    return;
   }
  }
@@ -237,24 +272,13 @@ async function search(){
   return;
  }
  const recommended=canRecommend&&matches[0].waitMinutes<=recommendationWindowMinutes?matches[0]:null;
- $('status').textContent='Masses ordered by start time.';
- if(recommended){
-  $('recommendation').append(churchRow(recommended,start,true));
-  $('recommendation').hidden=false;
- }
- const remaining=matches.filter(result=>result!==recommended);
- if(canRecommend&&!recommended){
-  const message=document.createElement('p');message.className='empty-message';
-  message.textContent='No Mass starts within 45 minutes in this radius. Here are the upcoming Masses.';
-  $('results').append(message);
- }
- $('upcomingTitle').textContent=recommended?'Other upcoming Masses':'Upcoming Masses';
- for(const result of remaining)$('results').append(churchRow(result,start));
- $('upcoming').hidden=false;
+ displayedMatches=matches;displayedStart=start;displayedRecommendation=recommended;recommendIfSoon=canRecommend;
+ $('status').textContent=matches.length+' upcoming Mass'+(matches.length===1?'':'es')+' found.';
+ renderChurchResults();
 }
 
 for(const locality of localityCentres)$('place').add(new Option(locality.name,locality.name));
-$('filters').addEventListener('submit',event=>{event.preventDefault();$('settings').open=false;search()});
+$('filters').addEventListener('submit',event=>{event.preventDefault();setSettingsOpen(false);search()});
 try{
  const response=await fetch('./churches.json',{cache:'no-cache'});
  if(!response.ok)throw Error('Church list unavailable');
