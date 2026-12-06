@@ -118,11 +118,26 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     #recommendation .recommendation{margin:8px 0 0;padding:4px 0 0;border:0;background:transparent}
     .widen-radius,.modal-actions .reset-action{min-height:44px;padding:8px 13px;border:1px solid var(--mint);border-radius:10px;background:var(--page);color:var(--mint);font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
     .reset-action .gps-icon{margin-right:5px}
+      .church-row,#recommendation .recommendation{grid-template-columns:minmax(0,1fr) 44px;grid-template-rows:minmax(44px,auto) minmax(44px,auto) auto;column-gap:8px;row-gap:0}
+    .church-name,.church-meta{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .church-row .church-name,#recommendation .church-name{grid-row:1;margin:0;font-size:clamp(15px,4vw,20px)}
+    .church-meta{grid-row:2}
+    .church-site-action,.church-map-action{grid-column:2;justify-self:end}
+    .church-site-action{grid-row:1}.church-map-action{grid-row:2}
+    .mass-time{grid-column:1/-1;grid-row:3;white-space:nowrap;overflow-x:auto;font-size:clamp(13px,3.8vw,16px)}
+    #recommendation > h2{white-space:nowrap;font-size:clamp(14px,4.4vw,18px)}
+    .inline-radius{display:flex;align-items:end;gap:8px;margin-top:8px}
+    .inline-radius[hidden]{display:none}
+    .inline-radius input{width:7rem}
+    #sponsorDock[hidden],#sponsorDock:has(#sponsorPanel[hidden]),#sponsorDock:not(:has(.sponsor-viewport .sponsor-link)){display:none}
+    #sponsorDock .sponsor-panel{display:flex;flex-direction:column;gap:4px}
+    #sponsorDock .sponsor-link{background:#e2edfa;color:#142d47;text-decoration:none;font-weight:700}
+    #sponsorDock .sponsor-link-image{background:transparent}
   </style>
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
   </script>
-<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.212"></head>
+<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.213"></head>
 <body>
   <header class="page-header">
     <a class="home-icon" href="../" aria-label="Bag Day Home" title="Bag Day Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a>
@@ -204,6 +219,12 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     </div>
     <div id="results"></div>
   </section>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.212"></script><script src="../js/analytics.js?v=1.1.212"></script><script src="../js/advert-policy.js?v=1.1.212"></script><script src="../js/community-adverts.js?v=1.1.212"></script><script src="../js/sponsor-carousel.js?v=1.1.212"></script><script src="../js/sponsors.js?v=1.1.212"></script><script type="module" src="finder.mjs?v=1.1.212"></script>
+  <template id="inlineRadiusTemplate">
+    <form class="inline-radius" hidden>
+      <label>Radius (km)<input type="number" min="0.1" step="0.1" required></label>
+      <button class="widen-radius" type="submit">Save</button>
+    </form>
+  </template>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.213"></script><script src="../js/analytics.js?v=1.1.213"></script><script src="../js/advert-policy.js?v=1.1.213"></script><script src="../js/community-adverts.js?v=1.1.213"></script><script src="../js/sponsor-carousel.js?v=1.1.213"></script><script src="../js/sponsors.js?v=1.1.213"></script><script type="module" src="finder.mjs?v=1.1.213"></script>
 </body>
 </html>

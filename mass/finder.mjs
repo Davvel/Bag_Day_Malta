@@ -1,4 +1,4 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.212';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.213';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -90,14 +90,23 @@ function churchRow(result,start,recommended=false){
  const church=result.church;
  const card=document.createElement('article');
  card.className=recommended?'recommendation':'church-row';
- if(recommended){
-  const copy=document.createElement('p');
-  copy.className='recommend-copy';
-  copy.textContent='Recommended for the shortest wait · Mass starts in '+result.waitMinutes+' '+(result.waitMinutes===1?'minute':'minutes');
-  card.append(copy);
+ const name=document.createElement('h2');
+ name.className='church-name';
+ name.textContent=church.name;
+ name.title=church.name;
+ card.append(name);
+ const meta=document.createElement('p');
+ meta.className='church-meta';
+ meta.textContent=church.locality+' · '+result.distance.toFixed(1)+' km away';
+ meta.title=meta.textContent;
+ card.append(meta);
+ const website=churchWebsiteLink(church);
+ if(website){website.classList.add('church-site-action');card.append(website)}
+ if(result.usingGps){
+  const directions=directionsLink(church);
+  directions.classList.add('church-map-action');
+  card.append(directions);
  }
- const name=document.createElement('h2');name.className='church-name';name.textContent=church.name;card.append(name);
- const meta=document.createElement('p');meta.className='church-meta';meta.textContent=church.locality+' · '+result.distance.toFixed(1)+' km away';card.append(meta);
  const mass=document.createElement('p');mass.className='mass-time';mass.textContent='Mass at '+result.time.slice(11);
  if(result.preset){
   if(result.time.slice(0,10)!==start.slice(0,10))mass.append(' · '+massDateLabel(result.time,start));
@@ -107,9 +116,6 @@ function churchRow(result,start,recommended=false){
  if(result.waitMinutes<=0)offset.className='started';mass.append(offset);
  }
  card.append(mass);
- const actions=document.createElement('div');actions.className='church-actions';
- const website=churchWebsiteLink(church);if(website)actions.append(website);
- if(result.usingGps)actions.append(directionsLink(church));card.append(actions);
  return card;
 }
 function clearResults(){
@@ -135,8 +141,21 @@ function renderChurchResults(){
    button.type='button';
    button.className='widen-radius';
    button.textContent='Widen radius';
-   button.addEventListener('click',()=>{showSettings();$('radius').focus();$('radius').select()});
-   panel.append(message,button);
+   const editor=$('inlineRadiusTemplate').content.firstElementChild.cloneNode(true);
+   const input=editor.querySelector('input');
+   input.value=$('radius').value;
+   button.setAttribute('aria-expanded','false');
+   button.addEventListener('click',()=>{
+    editor.hidden=!editor.hidden;
+    button.setAttribute('aria-expanded',String(!editor.hidden));
+    if(!editor.hidden){input.focus();input.select()}
+   });
+   editor.addEventListener('submit',event=>{
+    event.preventDefault();
+    $('radius').value=input.value;
+    search();
+   });
+   panel.append(message,button,editor);
   }
  }
  const remaining=displayedMatches.filter(result=>result!==displayedRecommendation);
@@ -360,7 +379,7 @@ async function runSearch(){
  }
  if(sequence!==searchId)return;
  const sponsorLocality=locality?.name||nearestLocality(latitude,longitude);
- void import('../noticeboard/sponsors.mjs?v=1.1.212')
+ void import('../noticeboard/sponsors.mjs?v=1.1.213')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
