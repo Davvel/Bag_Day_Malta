@@ -103,11 +103,20 @@
   .search-context{white-space:nowrap;overflow-x:auto}.started{display:inline-block;background:#ffe27a;color:#811919;border-radius:5px;padding:2px 6px}
 body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
 .noticeboard-sponsor-dock{position:fixed;z-index:10;bottom:0;left:0;right:0;padding:7px max(16px,calc((100% - 618px)/2)) max(8px,env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--edge)}
-</style>
+    .time-presets{margin:14px 0 0;padding:0;border:0;min-width:0}
+    .time-presets legend{margin-bottom:6px;color:var(--muted);font-weight:650;font-size:14px}
+    .preset-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+    .preset-options label{position:relative;font-size:clamp(11px,3.8vw,14px)}
+    .preset-options input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+    .preset-options span{display:grid;place-items:center;min-height:44px;border:1px solid var(--edge);border-radius:8px;background:var(--page);white-space:nowrap}
+    .preset-options input:checked+span{background:var(--mint);color:var(--page)}
+    .preset-options input:focus-visible+span{outline:2px solid #f5cf66;outline-offset:1px}
+    .time-choice-row[hidden]{display:none}
+  </style>
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
   </script>
-<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.210"></head>
+<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.211"></head>
 <body>
   <header class="page-header">
     <a class="home-icon" href="../" aria-label="Bag Day Home" title="Bag Day Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a>
@@ -153,7 +162,18 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       </div>
       <div class="weekday-labels" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
       <div id="calendarGrid" class="calendar-grid" role="group" aria-label="Choose a date"></div>
-      <div class="time-choice-row">
+      <fieldset class="time-presets">
+        <legend>Time of day</legend>
+        <div class="preset-options">
+          <label><input type="radio" name="timePreset" value="morning" ><span>Morning</span></label>
+          <label><input type="radio" name="timePreset" value="afternoon" ><span>Afternoon</span></label>
+          <label><input type="radio" name="timePreset" value="evening" ><span>Evening</span></label>
+          <label><input type="radio" name="timePreset" value="night" ><span>Night</span></label>
+          <label><input type="radio" name="timePreset" value="anytime" ><span>Anytime</span></label>
+          <label><input type="radio" name="timePreset" value="exact" checked><span>Exact time</span></label>
+        </div>
+      </fieldset>
+      <div id="exactTimeFields" class="time-choice-row">
         <label for="pickerHour">Hour
           <select id="pickerHour" aria-label="Hour"></select>
         </label>
@@ -178,6 +198,6 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     </div>
     <div id="results"></div>
   </section>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.210"></script><script src="../js/analytics.js?v=1.1.210"></script><script src="../js/advert-policy.js?v=1.1.210"></script><script src="../js/community-adverts.js?v=1.1.210"></script><script src="../js/sponsor-carousel.js?v=1.1.210"></script><script src="../js/sponsors.js?v=1.1.210"></script><script type="module" src="finder.mjs?v=1.1.210"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.211"></script><script src="../js/analytics.js?v=1.1.211"></script><script src="../js/advert-policy.js?v=1.1.211"></script><script src="../js/community-adverts.js?v=1.1.211"></script><script src="../js/sponsor-carousel.js?v=1.1.211"></script><script src="../js/sponsors.js?v=1.1.211"></script><script type="module" src="finder.mjs?v=1.1.211"></script>
 </body>
 </html>
