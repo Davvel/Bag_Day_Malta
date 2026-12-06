@@ -1,4 +1,4 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.202';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.203';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -64,6 +64,12 @@ function massDateLabel(value,start){
  if(value.slice(0,10)===start.slice(0,10))return 'Today';
  return new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(value.slice(0,10)+'T12:00:00Z'));
 }
+function compactSearchTime(value){
+ const date=new Date(value.slice(0,10)+'T12:00:00Z');
+ const options={weekday:'short',day:'numeric',month:'short',timeZone:'UTC'};
+ if(value.slice(0,4)!==maltaNow().slice(0,4))options.year='numeric';
+ return new Intl.DateTimeFormat('en-GB',options).format(date)+' · '+value.slice(11,16)+' Malta time';
+}
 function churchRow(result,start,recommended=false){
  const church=result.church;
  const card=document.createElement('article');
@@ -90,7 +96,25 @@ function nearestLocality(latitude,longitude){
  return localityCentres.map(locality=>({locality,distance:distanceKm(latitude,longitude,{lat:locality.latitude,lon:locality.longitude})})).sort((a,b)=>a.distance-b.distance)[0]?.locality.name;
 }
 function updateContext(start,label,radius){
- $('context').textContent=label+' · '+displayDate(start)+' · '+start.slice(11,16)+' Malta time · '+radius+' km radius';
+ const gpsMatch=label.match(/^GPS location · nearest locality (.+)$/);
+ const area=gpsMatch?'Near '+gpsMatch[1]+' (GPS)':label==='Your GPS location'?'Your location':label;
+ $('context').textContent=area+' · '+compactSearchTime(start)+' · '+radius+' km';
+}
+let lastAppliedFilters=null;
+let lastSearchStart='';
+function filterValues(){return {place:$('place').value,when:$('when').value,radius:$('radius').value}}
+function updatePendingNote(){
+ const note=$('pendingNote');
+ if(!lastAppliedFilters){note.hidden=true;return}
+ const current=filterValues();
+ const changed=Object.keys(current).some(key=>current[key]!==lastAppliedFilters[key]);
+ note.hidden=!changed;
+ if(!changed)return;
+ const onlyTimeChanged=current.place===lastAppliedFilters.place&&current.radius===lastAppliedFilters.radius;
+ if(onlyTimeChanged){
+  const pendingTime=current.when||maltaNow();
+  note.textContent='Results still use '+compactSearchTime(lastSearchStart)+'. Tap Update search to apply '+compactSearchTime(pendingTime)+'.';
+ }else note.textContent='Filters changed. Tap Update search to refresh the results.';
 }
 let pickerDraft=null;
 let pickerMonth=null;
@@ -104,8 +128,9 @@ function updatePickerPreview(){
 function updateSelectedTimeSummary(){
  const chosen=$('when').value;
  const value=chosen||maltaNow();
- $('selectedTimeSummary').textContent=(chosen?'Selected search time':'Using current time')+' · '+displayDate(value)+' at '+value.slice(11,16)+' Malta time';
+ $('selectedTimeSummary').textContent=(chosen?'Selected':'Current')+' · '+compactSearchTime(value);
  $('openDateTimePicker').textContent=chosen?'Change date and time':'Choose date and time';
+ updatePendingNote();
 }
 function renderCalendar(){
  const first=new Date(Date.UTC(pickerMonth.year,pickerMonth.month,1));
@@ -171,14 +196,19 @@ $('confirmDateTime').addEventListener('click',()=>{
  $('when').value=pickerValue();updateSelectedTimeSummary();closeDateTimePicker();
 });
 $('useCurrentTime').addEventListener('click',()=>{$('when').value='';updateSelectedTimeSummary()});
+for(const id of ['place','radius'])$(id).addEventListener('input',updatePendingNote);
+for(const id of ['place','radius'])$(id).addEventListener('change',updatePendingNote);
 updateSelectedTimeSummary();
 async function search(){
  const sequence=++searchId;
  clearResults();
+ lastAppliedFilters=filterValues();
+ lastSearchStart=$('when').value||maltaNow();
+ updatePendingNote();
  const locality=localityCentres.find(item=>item.name===$('place').value);
  const usingGps=!locality;
  const usingLiveTime=!$('when').value;
- const start=$('when').value||maltaNow();
+ const start=lastSearchStart;
  const radius=Number($('radius').value);
  updateContext(start,locality?.name||'Your GPS location',radius);
  let latitude,longitude;
@@ -190,7 +220,7 @@ async function search(){
    latitude=coordinates.latitude;longitude=coordinates.longitude;
    updateContext(start,'GPS location · nearest locality '+nearestLocality(latitude,longitude),radius);
   }catch{
-   if(sequence===searchId){$('context').textContent='Location unavailable · '+displayDate(start)+' · '+start.slice(11,16)+' Malta time · '+radius+' km radius';$('status').textContent='Choose a locality to search without GPS.';$('settings').open=true}
+   if(sequence===searchId){updateContext(start,'Location unavailable',radius);$('status').textContent='Choose a locality to search without GPS.';$('settings').open=true}
    return;
   }
  }

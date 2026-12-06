@@ -18,13 +18,16 @@
     .status{min-height:1.5em;margin:0 0 16px;color:var(--muted);font-size:14px}
     details{margin:0 0 18px;padding:12px 16px;border:1px solid var(--edge);border-radius:14px;background:var(--panel)}
     summary{cursor:pointer;font-weight:650;padding:2px 0}
-    form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px 14px;padding-top:10px}
-    label{display:grid;gap:5px;color:var(--muted);font-size:14px;font-weight:600}
+    form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));align-items:start;gap:10px 14px;padding-top:10px}
+    label{display:grid;align-content:start;gap:5px;color:var(--muted);font-size:14px;font-weight:600}
     input,select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--edge);border-radius:9px;background:var(--page);color:var(--ink);font:inherit}
     .field-help{margin:0;color:var(--muted);font-size:12px;font-weight:400}
-    .time-picker-trigger,.current-time-button{min-height:44px;padding:8px 11px;border:1px solid var(--edge);border-radius:9px;background:var(--page);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-    .selected-time{margin:2px 0 0;color:var(--ink);font-size:14px;font-weight:700}
-    .current-time-button{min-height:36px;padding:5px 9px;color:var(--mint);font-size:13px;font-weight:650}
+    .time-picker-trigger{width:100%;min-height:44px;padding:8px 11px;border:1px solid var(--edge);border-radius:9px;background:var(--page);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+    .selected-time{margin:1px 0 0;color:var(--ink);font-size:13px;font-weight:650}
+    .current-time-button{justify-self:start;min-height:unset;padding:1px 0;border:0;background:transparent;color:var(--mint);font:650 13px system-ui;text-align:left;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+    .pending-note{grid-column:1/-1;margin:0;padding:9px 11px;border-left:3px solid #e6bd64;border-radius:4px 8px 8px 4px;background:#302b20;color:var(--ink);font-size:13px}
+    .pending-note[hidden]{display:none}
+    :root[data-theme=light] .pending-note{background:#fff5d9;color:#493b18}
     form button{grid-column:1/-1;min-height:44px;border:0;border-radius:10px;background:var(--mint);color:#102c32;font:700 15px system-ui;cursor:pointer}
     .section-title{margin:24px 0 10px;font-size:20px}
     .recommendation,.church-row{display:grid;grid-template-columns:minmax(0,1fr) 104px;align-items:center;gap:4px 14px;margin:12px 0;padding:16px;border:1px solid var(--edge);border-radius:16px;background:var(--panel)}
@@ -86,6 +89,7 @@
       <label>Search radius in kilometres
         <input id="radius" type="number" min="0.1" step="0.1" value="1" required>
       </label>
+      <p id="pendingNote" class="pending-note" role="status" aria-live="polite" hidden></p>
       <button type="submit">Update search</button>
     </form>
   </details>
@@ -119,6 +123,6 @@
     <h2 id="upcomingTitle" class="section-title">Other upcoming Masses</h2>
     <div id="results"></div>
   </section>
-  <script type="module" src="finder.mjs?v=1.1.202"></script>
+  <script type="module" src="finder.mjs?v=1.1.203"></script>
 </body>
 </html>
