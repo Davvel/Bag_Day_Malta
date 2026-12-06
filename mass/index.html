@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.228"></script>
+<head><script src="../app-config.js?v=1.1.229"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -193,11 +193,20 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .radius-stepper .radius-select:disabled{opacity:.45;cursor:default}
     #pageRadius{flex-wrap:wrap}
     #pageRadius .mass-refresh{width:44px;padding:0}
+    .range-time-button{width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--accent);border-radius:9px;background:var(--page);color:var(--ink);font:700 20px system-ui;cursor:pointer}
+    #timeModalBackdrop{z-index:80;background:#020b14ed;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+    .time-modal{width:min(100%,380px)}
+    .time-modal-preview{margin:8px 0 16px;text-align:center;color:var(--mint);font-size:38px;font-weight:800;font-variant-numeric:tabular-nums}
+    .time-grid-label{margin:12px 0 6px;font-size:14px;color:var(--muted)}
+    .time-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+    .time-grid button{min-width:0;min-height:44px;padding:4px;border:1px solid var(--edge);border-radius:8px;background:var(--page);color:var(--ink);font:650 16px system-ui;cursor:pointer}
+    .time-grid button[aria-pressed=true]{border:2px solid var(--mint);background:var(--rec);color:var(--mint)}
+    .time-grid button:focus-visible,.range-time-button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   </style>
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
   </script>
-<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.228"></head>
+<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.229"></head>
 <body>
   <header class="page-header">
     <a class="home-icon" href="../" aria-label="Bag Day Home" title="Bag Day Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a>
@@ -266,13 +275,27 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
         </div>
       </fieldset>
       <div id="rangeFields" class="time-choice-row" hidden>
-        <label>From <input id="rangeFrom" type="time" value="09:00"></label>
-        <label>To <input id="rangeTo" type="time" value="11:30"></label>
+        <div><label for="rangeFromButton">From</label><button id="rangeFromButton" class="range-time-button" type="button" aria-haspopup="dialog" aria-controls="timeModal" aria-label="Set start time">09:00</button><input id="rangeFrom" type="hidden" value="09:00"></div>
+        <div><label for="rangeToButton">To</label><button id="rangeToButton" class="range-time-button" type="button" aria-haspopup="dialog" aria-controls="timeModal" aria-label="Set end time">11:30</button><input id="rangeTo" type="hidden" value="11:30"></div>
       </div>
       <p id="pickerPreview" class="picker-preview" aria-live="polite"></p>
       <div class="picker-actions">
         <button id="cancelDateTime" type="button">Cancel</button>
         <button id="confirmDateTime" class="ok-button" type="button">Set</button>
+      </div>
+    </section>
+  </div>
+  <div id="timeModalBackdrop" class="picker-backdrop" hidden>
+    <section id="timeModal" class="date-time-picker time-modal" role="dialog" aria-modal="true" aria-labelledby="timeModalTitle" tabindex="-1">
+      <h2 id="timeModalTitle" class="picker-heading">Set start time</h2>
+      <p id="timeModalPreview" class="time-modal-preview" aria-live="polite">09:00</p>
+      <h3 id="timeHourTitle" class="time-grid-label">Hour · 24-hour clock</h3>
+      <div id="timeHours" class="time-grid" role="group" aria-labelledby="timeHourTitle"></div>
+      <h3 id="timeMinuteTitle" class="time-grid-label">Minute</h3>
+      <div id="timeMinutes" class="time-grid" role="group" aria-labelledby="timeMinuteTitle"></div>
+      <div class="picker-actions">
+        <button id="cancelTimeModal" type="button">Cancel</button>
+        <button id="setTimeModal" class="ok-button" type="button">Set</button>
       </div>
     </section>
   </div>
@@ -292,7 +315,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     <div id="results"></div>
   </section>
   
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.228"></script><script src="../js/analytics.js?v=1.1.228"></script><script src="../js/advert-policy.js?v=1.1.228"></script><script src="../js/community-adverts.js?v=1.1.228"></script><script src="../js/sponsor-carousel.js?v=1.1.228"></script><script src="../js/sponsors.js?v=1.1.228"></script><script type="module" src="finder.mjs?v=1.1.228"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.229"></script><script src="../js/analytics.js?v=1.1.229"></script><script src="../js/advert-policy.js?v=1.1.229"></script><script src="../js/community-adverts.js?v=1.1.229"></script><script src="../js/sponsor-carousel.js?v=1.1.229"></script><script src="../js/sponsors.js?v=1.1.229"></script><script type="module" src="finder.mjs?v=1.1.229"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
