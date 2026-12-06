@@ -1,4 +1,4 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.211';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.212';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -118,20 +118,29 @@ function clearResults(){
  displayedMatches=[];displayedStart='';displayedRecommendation=null;recommendIfSoon=false;
 }
 function renderChurchResults(){
- if(!displayedMatches.length)return;
- $('recommendation').replaceChildren();
+ const panel=$('recommendation');
+ panel.replaceChildren();
  $('results').replaceChildren();
- if(displayedRecommendation){
-  $('recommendation').append(churchRow(displayedRecommendation,displayedStart,true));
-  $('recommendation').hidden=false;
- }else $('recommendation').hidden=true;
- if(recommendIfSoon&&!displayedRecommendation){
-  const message=document.createElement('p');message.className='empty-message';
-  message.textContent='No Mass starts within 45 minutes in this radius. ';
-  $('results').append(message);
+ panel.hidden=!recommendIfSoon;
+ if(recommendIfSoon){
+  const heading=document.createElement('h2');
+  heading.textContent='Next Mass within 45 minutes';
+  panel.append(heading);
+  if(displayedRecommendation){
+   panel.append(churchRow(displayedRecommendation,displayedStart,true));
+  }else{
+   const message=document.createElement('p');
+   message.textContent='None. Widen your radius.';
+   const button=document.createElement('button');
+   button.type='button';
+   button.className='widen-radius';
+   button.textContent='Widen radius';
+   button.addEventListener('click',()=>{showSettings();$('radius').focus();$('radius').select()});
+   panel.append(message,button);
+  }
  }
  const remaining=displayedMatches.filter(result=>result!==displayedRecommendation);
- if(displayedRecommendation&&!remaining.length){$('upcoming').hidden=true;return}
+ if(!remaining.length){$('upcoming').hidden=true;return}
  if($('sortMode').value==='distance')remaining.sort((a,b)=>a.distance-b.distance||a.time.localeCompare(b.time));
  else remaining.sort((a,b)=>a.time.localeCompare(b.time)||a.distance-b.distance);
  $('upcomingTitle').textContent=displayedRecommendation?'Other Masses':'Masses';
@@ -146,7 +155,7 @@ function nearestLocality(latitude,longitude){
 function updateContext(start,label,radius,preset){
  const gpsMatch=label.match(/^GPS location · nearest locality (.+)$/);
  const area=gpsMatch?gpsMatch[1]+' (GPS)':label==='Your GPS location'?'Your location':label;
- $('context').textContent=area+' · '+(preset?presetSummary(start,preset):compactSearchTime(start)).replace(/^\w+,? /,'').replace(/ Malta time$/,'')+' · '+radius+' km';
+ $('context').textContent=($('context').classList.contains('custom-search')?'Custom search · ':'')+area+' · '+(preset?presetSummary(start,preset):compactSearchTime(start)).replace(/^\w+,? /,'').replace(/ Malta time$/,'')+' · '+radius+' km';
 }
 
 let lastSearchStart='';
@@ -190,7 +199,7 @@ function hideSettings(discardChanges=true){
  $('toggleSettings').title='Change search settings';
  settingsSnapshot=null;
  syncModalState();
- settingsReturnFocus?.focus();
+ (settingsReturnFocus?.isConnected?settingsReturnFocus:$('toggleSettings')).focus();
 }
 let pickerDraft=null;
 let pickerMonth=null;
@@ -333,6 +342,7 @@ async function runSearch(){
  const usingLiveTime=!$('when').value;
  const start=lastSearchStart;
  const radius=Number($('radius').value);
+ $('context').classList.toggle('custom-search',!usingGps||!usingLiveTime);
  updateContext(start,locality?.name||'Your GPS location',radius,preset);
  let latitude,longitude;
  if(locality){latitude=locality.latitude;longitude=locality.longitude}
@@ -350,7 +360,7 @@ async function runSearch(){
  }
  if(sequence!==searchId)return;
  const sponsorLocality=locality?.name||nearestLocality(latitude,longitude);
- void import('../noticeboard/sponsors.mjs?v=1.1.211')
+ void import('../noticeboard/sponsors.mjs?v=1.1.212')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
@@ -370,14 +380,13 @@ async function runSearch(){
    }));
   }).filter(({waitMinutes})=>preset?waitMinutes>=preset.from&&waitMinutes<preset.to:waitMinutes>=-10)
   .sort((a,b)=>a.waitMinutes-b.waitMinutes||a.distance-b.distance);
- const canRecommend=usingGps&&usingLiveTime;
+ const canRecommend=usingGps&&usingLiveTime&&radius<5;
  if(!matches.length){
   $('status').textContent='No Masses found within '+radius+' km for this date. Try a wider radius.';
-  return;
  }
  const recommended=canRecommend?matches.find(row=>row.waitMinutes>0&&row.waitMinutes<=recommendationWindowMinutes):null;
  displayedMatches=matches;displayedStart=start;displayedRecommendation=recommended;recommendIfSoon=canRecommend;
- $('status').textContent=matches.length+' Mass'+(matches.length===1?'':'es')+' found.';
+ if(matches.length)$('status').textContent=matches.length+' Mass'+(matches.length===1?'':'es')+' found.';
  renderChurchResults();
 }
 

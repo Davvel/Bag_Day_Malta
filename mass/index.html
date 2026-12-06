@@ -112,15 +112,21 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .preset-options input:checked+span{background:var(--mint);color:var(--page)}
     .preset-options input:focus-visible+span{outline:2px solid #f5cf66;outline-offset:1px}
     .time-choice-row[hidden]{display:none}
+      #context.custom-search{background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:6px 9px}
+    #recommendation{padding:14px;border:1px solid var(--rec-edge);border-radius:16px;background:var(--rec)}
+    #recommendation h2{margin:0;font-size:18px}
+    #recommendation .recommendation{margin:8px 0 0;padding:4px 0 0;border:0;background:transparent}
+    .widen-radius,.modal-actions .reset-action{min-height:44px;padding:8px 13px;border:1px solid var(--mint);border-radius:10px;background:var(--page);color:var(--mint);font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+    .reset-action .gps-icon{margin-right:5px}
   </style>
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
   </script>
-<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.211"></head>
+<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.212"></head>
 <body>
   <header class="page-header">
     <a class="home-icon" href="../" aria-label="Bag Day Home" title="Bag Day Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a>
-    <div class="page-heading"><h1>Find a Mass</h1><p>Mass times near you</p></div>
+    <div class="page-heading"><h1>Find a Mass</h1></div>
     <span class="header-balance" aria-hidden="true"></span>
   </header>
   <div class="search-overview">
@@ -143,7 +149,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="field"><label for="radius">Search radius</label>
         <div class="radius-stepper"><button id="radiusDecrease" type="button" aria-label="Decrease radius">−</button><div class="radius-value"><input id="radius" aria-label="Radius in kilometres" type="number" min="0.1" step="0.1" value="1" required><span aria-hidden="true">km</span></div><button id="radiusIncrease" type="button" aria-label="Increase radius">+</button></div></div>
       <div class="modal-actions">
-        <button id="resetSearch" class="reset-action" type="button">Reset to GPS, now &amp; 1 km</button>
+        <button id="resetSearch" class="reset-action" type="button"><span class="gps-icon" aria-hidden="true">⌖</span>Reset to GPS, now &amp; 1 km</button>
         <div class="modal-action-group">
           <button id="cancelSettings" type="button">Cancel</button>
           <button class="apply-action" type="submit">Show Masses</button>
@@ -188,7 +194,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       </div>
     </section>
   </div>
-  <section id="recommendation" hidden aria-label="Recommended church"></section>
+  <section id="recommendation" hidden aria-label="Next Mass within 45 minutes"></section>
   <section id="upcoming" hidden aria-label="Upcoming Masses">
     <div class="results-toolbar">
       <h2 id="upcomingTitle" class="section-title">Other upcoming Masses</h2>
@@ -198,6 +204,6 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     </div>
     <div id="results"></div>
   </section>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.211"></script><script src="../js/analytics.js?v=1.1.211"></script><script src="../js/advert-policy.js?v=1.1.211"></script><script src="../js/community-adverts.js?v=1.1.211"></script><script src="../js/sponsor-carousel.js?v=1.1.211"></script><script src="../js/sponsors.js?v=1.1.211"></script><script type="module" src="finder.mjs?v=1.1.211"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.212"></script><script src="../js/analytics.js?v=1.1.212"></script><script src="../js/advert-policy.js?v=1.1.212"></script><script src="../js/community-adverts.js?v=1.1.212"></script><script src="../js/sponsor-carousel.js?v=1.1.212"></script><script src="../js/sponsors.js?v=1.1.212"></script><script type="module" src="finder.mjs?v=1.1.212"></script>
 </body>
 </html>
