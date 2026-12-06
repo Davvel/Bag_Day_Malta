@@ -1,4 +1,4 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.225';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.226';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -206,8 +206,11 @@ function updateContext(start,label,radius,preset,selectedLocality){
  locationLine.textContent=area+(selectedLocality?' · '+selectedLocality+' (Selected)':'');
  const filterLine=document.createElement('span');
  const dateAndTime=preset?presetSummary(start,preset):compactSearchTime(start).replace(/ Malta time$/,'');
- filterLine.textContent=dateAndTime+' · Radius: '+radius+' km ';
- filterLine.append(distanceHelpButton());
+ filterLine.textContent=dateAndTime+' · ';
+ const radiusGroup=document.createElement('span');
+ radiusGroup.className='search-radius';
+ radiusGroup.append('Radius: '+radius+' km',distanceHelpButton());
+ filterLine.append(radiusGroup);
  $('context').replaceChildren(locationLine,filterLine);
 }
 
@@ -289,6 +292,11 @@ function hideSettings(discardChanges=true){
 let pickerDraft=null;
 let pickerMonth=null;
 let returnFocus=null;
+let initialPickerState='';
+function pickerState(){
+ const mode=document.querySelector('input[name=timePreset]:checked').value;
+ return JSON.stringify([pickerDraft.date,mode,...(mode==='range'?[$('rangeFrom').value,$('rangeTo').value]:[])]);
+}
 const pad2=value=>String(value).padStart(2,'0');
 function pickerValue(){return pickerDraft.date+'T'+pad2(pickerDraft.hour)+':'+pad2(pickerDraft.minute)}
 function updatePickerPreview(){
@@ -296,13 +304,15 @@ function updatePickerPreview(){
  const mode=document.querySelector('input[name=timePreset]:checked').value;
  const range=mode==='range';
  const from=$('rangeFrom').value,to=$('rangeTo').value;
- const valid=!range||(from&&to&&from<to);
+ const validDate=pickerDraft.date>=maltaNow().slice(0,10);
+ const valid=validDate&&(!range||(from&&to&&from<to));
  $('rangeFields').hidden=!range;
- $('exactTimeFields').hidden=mode!=='exact';
+ $('confirmDateTime').disabled=!valid;
+ $('confirmDateTime').classList.toggle('changed',!!initialPickerState&&pickerState()!==initialPickerState&&!!valid);
  $('rangeTo').setAttribute('aria-invalid',String(!valid));
  const preset=valid?searchPreset(mode,from,to):null;
 
- $('pickerPreview').textContent=!valid?'Choose an end time after the start time.':preset?presetSummary(value,preset):compactSearchTime(value,true).replace(/ Malta time$/,'');
+ $('pickerPreview').textContent=!validDate?'Choose today or a future date.':!valid?'Choose an end time after the start time.':preset?presetSummary(value,preset):compactSearchTime(value,true).replace(/ Malta time$/,'');
 }
 function updateSelectedTimeSummary(){
  const [chosen,mode,from,to]=$('when').value.split('|');
@@ -320,6 +330,8 @@ function updateSelectedTimeSummary(){
 function renderCalendar(){
  const first=new Date(Date.UTC(pickerMonth.year,pickerMonth.month,1));
  $('pickerMonth').textContent=new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}).format(first);
+ const todayMonth=maltaNow().slice(0,7);
+ $('previousMonth').disabled=pickerMonth.year+'-'+pad2(pickerMonth.month+1)<=todayMonth;
  const grid=$('calendarGrid');grid.replaceChildren();
  const offset=(first.getUTCDay()+6)%7;
  const chosen=pickerDraft.date;
@@ -333,7 +345,9 @@ function renderCalendar(){
   button.setAttribute('aria-pressed',String(key===chosen));
   button.setAttribute('aria-label',displayDate(key+'T12:00'));
   if(key===today)button.setAttribute('aria-current','date');
+  button.disabled=key<today;
   button.addEventListener('click',()=>{
+   if(key<maltaNow().slice(0,10))return;
    pickerDraft.date=key;
    pickerMonth={year:date.getUTCFullYear(),month:date.getUTCMonth()};
    renderCalendar();updatePickerPreview();
@@ -347,19 +361,22 @@ function currentPresetKey(now){
 }
 let automaticPickerMode=null;
 function openDateTimePicker(){
- returnFocus=document.activeElement;
- const [value,mode,from,to]=($('when').value||maltaNow()).split('|');
+ returnFocus=$('openDateTimePicker');
+ const [savedValue,savedMode,from,to]=($('when').value||maltaNow()).split('|');
+ const value=savedValue.slice(0,10)<maltaNow().slice(0,10)?maltaNow():savedValue;
+ const mode=savedMode==='exact'?'range':savedMode;
+ initialPickerState='';
  $('rangeFrom').value=from||'09:00';$('rangeTo').value=to||'11:30';
  automaticPickerMode=$('when').value?null:currentPresetKey(value);
- document.querySelectorAll('input[name=timePreset]').forEach(input=>{input.checked=input.value===(mode||automaticPickerMode||'exact')});
+ document.querySelectorAll('input[name=timePreset]').forEach(input=>{input.checked=input.value===(mode||automaticPickerMode||'range')});
  const [date,clock]=value.split('T');
  const [year,month]=date.split('-').map(Number);
  const [hour,minute]=clock.slice(0,5).split(':').map(Number);
  pickerDraft={date,hour,minute:Math.floor(minute/10)*10};
  pickerMonth={year,month:month-1};
- $('pickerHour').value=pad2(pickerDraft.hour);
- $('pickerMinute').value=pad2(pickerDraft.minute);
- renderCalendar();updatePickerPreview();
+ renderCalendar();
+ initialPickerState=pickerState();
+ updatePickerPreview();
  $('pickerBackdrop').hidden=false;
  $('settings').setAttribute('aria-modal','false');
  syncModalState();
@@ -374,17 +391,14 @@ function closeDateTimePicker(){
 }
 function movePickerMonth(amount){
  const date=new Date(Date.UTC(pickerMonth.year,pickerMonth.month+amount,1));
+ if(date.toISOString().slice(0,7)<maltaNow().slice(0,7))return;
  pickerMonth={year:date.getUTCFullYear(),month:date.getUTCMonth()};renderCalendar();
 }
-for(let hour=0;hour<24;hour++)$('pickerHour').add(new Option(pad2(hour),pad2(hour)));
-for(let minute=0;minute<60;minute+=10)$('pickerMinute').add(new Option(pad2(minute),pad2(minute)));
 $('openDateTimePicker').addEventListener('click',openDateTimePicker);
 $('previousMonth').addEventListener('click',()=>movePickerMonth(-1));
 $('nextMonth').addEventListener('click',()=>movePickerMonth(1));
 document.querySelectorAll('input[name=timePreset]').forEach(input=>input.addEventListener('change',()=>{automaticPickerMode=null;updatePickerPreview()}));
-for(const id of ['rangeFrom','rangeTo'])$(id).addEventListener('input',updatePickerPreview);
-$('pickerHour').addEventListener('change',event=>{pickerDraft.hour=Number(event.target.value);updatePickerPreview()});
-$('pickerMinute').addEventListener('change',event=>{pickerDraft.minute=Number(event.target.value);updatePickerPreview()});
+for(const id of ['rangeFrom','rangeTo'])for(const event of ['input','change'])$(id).addEventListener(event,updatePickerPreview);
 $('cancelDateTime').addEventListener('click',closeDateTimePicker);
 $('pickerBackdrop').addEventListener('click',event=>{if(event.target===$('pickerBackdrop'))closeDateTimePicker()});
 $('confirmDateTime').addEventListener('click',()=>{
@@ -392,8 +406,9 @@ $('confirmDateTime').addEventListener('click',()=>{
  const now=maltaNow();
  const from=$('rangeFrom').value,to=$('rangeTo').value;
  if(mode==='range'&&(!from||!to||from>=to)){$('rangeTo').focus();return}
+ if(pickerDraft.date<now.slice(0,10)){renderCalendar();updatePickerPreview();return}
  const keepAutomatic=mode===automaticPickerMode&&pickerDraft.date===now.slice(0,10);
- $('when').value=keepAutomatic?'':pickerValue()+(mode==='exact'?'':'|'+mode)+(mode==='range'?'|'+from+'|'+to:'');
+ $('when').value=keepAutomatic?'':pickerValue()+'|'+mode+(mode==='range'?'|'+from+'|'+to:'');
  updateSelectedTimeSummary();
  closeDateTimePicker();
  $('filters').requestSubmit();
@@ -473,6 +488,7 @@ $('placeToggle').addEventListener('click',()=>{
  list.scrollTop=0;
  $('placeToggle').setAttribute('aria-expanded','true');
 });
+$('pageRadius').querySelector('.radius-stepper').after(distanceHelpButton());
 const pageRadius=$('pageRadius').querySelector('input');
 bindRadiusStepper(pageRadius);
 function syncPageApply(){
@@ -516,6 +532,7 @@ function stopLoading(){
  $('toggleSettings').disabled=false;
  $('applyPageRadius').disabled=false;
  $('refreshMasses').disabled=false;
+ $('pageRadius').querySelector('.distance-info').disabled=false;
  syncRadiusStepper(pageRadius);
 }
 async function search(){
@@ -583,7 +600,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading('Finding Masses…');
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.225')
+ void import('../noticeboard/sponsors.mjs?v=1.1.226')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
