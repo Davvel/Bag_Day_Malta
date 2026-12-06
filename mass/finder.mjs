@@ -1,4 +1,4 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.207';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.208';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -68,10 +68,10 @@ function massDateLabel(value,start){
  if(value.slice(0,10)===start.slice(0,10))return 'Today';
  return new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(value.slice(0,10)+'T12:00:00Z'));
 }
-function compactSearchTime(value){
+function compactSearchTime(value, includeYear=false){
  const date=new Date(value.slice(0,10)+'T12:00:00Z');
  const options={weekday:'short',day:'numeric',month:'short',timeZone:'UTC'};
- if(value.slice(0,4)!==maltaNow().slice(0,4))options.year='numeric';
+ if(includeYear||value.slice(0,4)!==maltaNow().slice(0,4))options.year='numeric';
  return new Intl.DateTimeFormat('en-GB',options).format(date)+' · '+value.slice(11,16)+' Malta time';
 }
 function churchRow(result,start,recommended=false){
@@ -178,7 +178,7 @@ const pad2=value=>String(value).padStart(2,'0');
 function pickerValue(){return pickerDraft.date+'T'+pad2(pickerDraft.hour)+':'+pad2(pickerDraft.minute)}
 function updatePickerPreview(){
  const value=pickerValue();
- $('pickerPreview').textContent='Selected: '+displayDate(value)+' at '+value.slice(11,16)+' Malta time';
+ $('pickerPreview').textContent=compactSearchTime(value,true).replace(/ Malta time$/,'');
 }
 function updateSelectedTimeSummary(){
  const chosen=$('when').value;
