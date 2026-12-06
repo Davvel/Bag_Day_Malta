@@ -1,11 +1,12 @@
-import {mountCouncilConcerns} from '../concerns/council.mjs?v=1.1.198';
-import {openNoticeWizard} from './wizard.mjs?v=1.1.198';
-import {loadOptions} from './options.mjs?v=1.1.198';
-import {openSlotHelp} from './editor-help.mjs?v=1.1.198';
-import {channelLabels} from '../concerns/shared.mjs?v=1.1.198';
-import {noticeStatus,publishedPages} from './publication.mjs?v=1.1.198';
-import {EDITOR_ROUTES,sectionFromPath,editorURL,authorisedPages,selectEditorPage} from './routes.mjs?v=1.1.198';
-import {sections,esc,icon,request,addDays,today} from './shared.mjs?v=1.1.198';
+import {massDesk} from './mass-editor.mjs?v=1.1.199';
+import {mountCouncilConcerns} from '../concerns/council.mjs?v=1.1.199';
+import {openNoticeWizard} from './wizard.mjs?v=1.1.199';
+import {loadOptions} from './options.mjs?v=1.1.199';
+import {openSlotHelp} from './editor-help.mjs?v=1.1.199';
+import {channelLabels} from '../concerns/shared.mjs?v=1.1.199';
+import {noticeStatus,publishedPages} from './publication.mjs?v=1.1.199';
+import {EDITOR_ROUTES,sectionFromPath,editorURL,authorisedPages,selectEditorPage} from './routes.mjs?v=1.1.199';
+import {sections,esc,icon,request,addDays,today} from './shared.mjs?v=1.1.199';
 const root=document.querySelector('#root'),dialog=document.querySelector('#noticeDialog');let token='',profile=null,state=null,busy=false,pageId='',activeSection=sectionFromPath(location.pathname),loadSeq=0,deskArea='notices',disposeConcerns=null;
 function updateEditorTitle(){const brand=document.querySelector('.editor-desk .brand');if(brand&&activeSection){brand.dataset.section=activeSection;brand.innerHTML=icon(sections[activeSection].icon)+'<span>Bag Day Malta</span>'}const title=(activeSection?sections[activeSection].name:'Community')+' Noticeboard Editor';const header=document.querySelector('#noticeboardTitle');if(header)header.textContent=title;document.title=title+' · Bag Day Malta'}
 updateEditorTitle();
@@ -41,6 +42,14 @@ async function refresh(){
  updateEditorTitle();
  const seq=++loadSeq,id=pageId,path='/noticeboard/'+id;
  if(!profile.pages.some(p=>p.page_id===id&&p.section===activeSection))throw Error('This locality is not assigned to your account');
+ if(activeSection==='church' && deskArea!=='church-notices'){
+  const page=profile.pages.find(p=>p.page_id===id);
+  root.innerHTML='<h1>'+esc(page.locality_name)+' · Church portal</h1>'+pickerHTML()+'<button id="openNotices">Post a notice</button> <button id="openMass">Manage Mass times</button>'+signoutButton();
+  bindSignout();root.querySelector('#editorLocality').onchange=e=>{pageId=e.target.value;refresh()};
+  root.querySelector('#openNotices').onclick=()=>{deskArea='church-notices';refresh()};
+  root.querySelector('#openMass').onclick=()=>run(()=>massDesk(root,page,token,refresh));
+  return;
+ }
  const [data,availability]=await Promise.all([request(path+'/entries',{token}),request(path+'/availability',{token})]);
  if(seq!==loadSeq||id!==pageId)return;
  data.availability=availability.states;
@@ -108,6 +117,7 @@ function render(){
  root.querySelectorAll('[data-draft]').forEach(b=>b.onclick=()=>edit(null,drafts.find(d=>d.entry_id===b.dataset.draft)));
  root.querySelectorAll('[data-discard]').forEach(b=>b.onclick=()=>{const record=drafts.find(d=>d.entry_id===b.dataset.discard);if(confirm('Discard this unfinished draft?'))run(async()=>{await request('/noticeboard/'+pageId+'/drafts/'+encodeURIComponent(record.entry_id),{method:'DELETE',token,body:{draft_revision:record.revision}});await refresh()})});
  root.querySelector('#checkPublication').onclick=()=>run(async()=>{await refresh();if(noticeStatus(state.items,state.published).state==='published')message('All current notices are published and verified.','success')});
+ if(p.section==='church'){const b=document.createElement('button');b.textContent='‹ Church menu';root.prepend(b);b.onclick=()=>{deskArea='notices';refresh()}}
  root.querySelector('#add').onclick=()=>edit();root.querySelector('#publish').onclick=()=>{if(noticeStatus(state.items,state.published).state!=='unpublished')return;return run(async()=>{const button=root.querySelector('#publish');button.textContent='Publishing…';message('Publishing and checking the public copy…','pending');try{await request('/noticeboard/'+pageId+'/publish',{method:'POST',token,body:{revision:state.page.revision}});await refresh();if(noticeStatus(state.items,state.published).state!=='published')throw Error('Publish completed, but the latest public copy could not be confirmed. Your saved changes are retained. Use Refresh status to check again.');message(state.public_state==='active'?'Published and verified successfully, including links.':'Publication saved. These notices will be visible when this section reopens.','success')}finally{if(button.isConnected)button.textContent='Publish all ('+ready+')'}})};
 
  root.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(state.items.find(i=>i.entry_id===b.dataset.edit),null,status.changed.has(b.dataset.edit)));
