@@ -1,4 +1,5 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.231';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.233';
+import {MASS_LANGUAGES,massLanguages,languageLabel} from './schedule.mjs?v=1.1.233';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -146,7 +147,7 @@ function churchRow(result,recommended=false){
  card.append(name);
  const meta=document.createElement('p');
  meta.className='church-meta';
- meta.textContent=church.locality;
+ meta.textContent=church.locality+(result.languages?.length?' · '+languageLabel(result.languages):'');
  meta.title=meta.textContent;
  card.append(meta);
  const website=churchWebsiteLink(church);
@@ -181,7 +182,7 @@ function renderChurchResults(){
  if(recommendIfSoon){
   const offset=displayedRecommendation?.waitMinutes??null;
   const clock=displayedRecommendation?.time.slice(11,16);
-  const title=clock?(offset<0?'Started':'Soon')+' ('+clock+')':'Soon';
+  const title=clock?(offset<0?'Started ('+clock+')':'Starting Soon @ '+clock):'Starting Soon';
   const header=massCardHeader(title,offset,'recommendation-header',displayedRecommendation?.distance);
   header.querySelector('h2').id='startingSoonTitle';
   panel.append(header);
@@ -219,11 +220,12 @@ function updateContext(start,label,radius,preset,selectedLocality){
  radiusGroup.className='search-radius';
  radiusGroup.append('Radius: '+radius+' km',distanceHelpButton());
  filterLine.append(radiusGroup);
+ if($('language').value)filterLine.append(' · '+MASS_LANGUAGES[$('language').value]);
  $('context').replaceChildren(locationLine,filterLine);
 }
 
 let lastSearchStart='';
-function filterValues(){return {gps:$('gpsEnabled').checked,place:$('place').value,when:$('when').value,radius:$('radius').value,timeExplicit:timeSelectionExplicit}}
+function filterValues(){return {gps:$('gpsEnabled').checked,place:$('place').value,when:$('when').value,radius:$('radius').value,language:$('language').value,timeExplicit:timeSelectionExplicit}}
 function syncFilterControls(){
  const all=$('place').value==='*';
  if(!$('gpsEnabled').checked&&!$('place').value){
@@ -231,7 +233,7 @@ function syncFilterControls(){
   $('radius').value=String(maximumRadius);
  }
  $('place').options[0].disabled=false;
- $('resetSearch').classList.toggle('changed',!$('gpsEnabled').checked||!!$('place').value||!!$('when').value||$('radius').value!=='1');
+ $('resetSearch').classList.toggle('changed',!$('gpsEnabled').checked||!!$('place').value||!!$('when').value||$('radius').value!=='1'||!!$('language').value);
 
  const selectedWithGps=$('gpsEnabled').checked&&!!$('place').value&&!all;
  $('radiusField').hidden=false;
@@ -287,12 +289,13 @@ function hideSettings(discardChanges=true){
   $('when').value=settingsSnapshot.when;
   timeSelectionExplicit=settingsSnapshot.timeExplicit;
   $('radius').value=settingsSnapshot.radius;
+  $('language').value=settingsSnapshot.language;
   updateSelectedTimeSummary();
  }
  closeLocalityChoices();
  $('settingsBackdrop').hidden=true;
  $('toggleSettings').setAttribute('aria-expanded','false');
- $('toggleSettings').setAttribute('aria-label','Change date, locality or radius');
+ $('toggleSettings').setAttribute('aria-label','Change date, locality, radius or language');
  $('toggleSettings').title='Change search settings';
  settingsSnapshot=null;
  syncModalState();
@@ -528,15 +531,15 @@ function bindRadiusStepper(input){
  syncRadiusStepper(input);
 }
 bindRadiusStepper($('radius'));
-for(const id of ['place','radius'])$(id).addEventListener('input',syncFilterControls);
-for(const id of ['place','radius'])$(id).addEventListener('change',syncFilterControls);
+for(const id of ['place','radius','language'])$(id).addEventListener('input',syncFilterControls);
+for(const id of ['place','radius','language'])$(id).addEventListener('change',syncFilterControls);
 $('toggleSettings').addEventListener('click',()=>showSettings());
 $('closeSettings').addEventListener('click',()=>hideSettings(true));
 $('cancelSettings').addEventListener('click',()=>hideSettings(true));
 $('settingsBackdrop').addEventListener('click',event=>{if(event.target===$('settingsBackdrop'))hideSettings(true)});
 $('resetSearch').addEventListener('click',()=>{
  timeSelectionExplicit=false;
- $('gpsEnabled').checked=true;$('place').value='';$('when').value='';$('radius').value='1';
+ $('gpsEnabled').checked=true;$('place').value='';$('when').value='';$('radius').value='1';$('language').value='';
  updateSelectedTimeSummary();hideSettings(false);search();
 });
 $('gpsEnabled').addEventListener('change',()=>{
@@ -587,7 +590,12 @@ function syncPageApply(){
  $('applyPageRadius').hidden=pageRadius.value===$('radius').value||pageRadius.closest('.radius-stepper').hidden;
 }
 pageRadius.addEventListener('input',syncPageApply);
-$('refreshMasses').addEventListener('click',()=>search());
+$('refreshMasses').addEventListener('click',async()=>{
+ if(searchInProgress)return;
+ searchInProgress=true;showLoading();
+ try{await loadMassSchedules();searchInProgress=false;await search()}
+ catch(error){console.error('Mass refresh failed',error);$('status').textContent='Could not refresh Mass schedules. Try again.';searchInProgress=false;stopLoading()}
+});
 $('pageRadius').addEventListener('submit',event=>{
  event.preventDefault();
  $('radius').value=pageRadius.value;
@@ -693,7 +701,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.231')
+ void import('../noticeboard/sponsors.mjs?v=1.1.233')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
@@ -701,7 +709,7 @@ async function runSearch(){
  const date=start.slice(0,10);
  const nextDay=new Date(Date.parse(date+'T00:00:00Z')+86400000).toISOString().slice(0,10);
  const midnight=wallMinutes(date+'T00:00');
- const dates=preset?.to>1440?[date,nextDay]:[date];
+ const dates=usingLiveTime||preset?.to>1440?[date,nextDay]:[date];
  const currentMinute=wallMinutes(now);
  const startMinute=wallMinutes(start);
  const selectedKey=localityKey(selectedLocality);
@@ -712,10 +720,12 @@ async function runSearch(){
    return dates.flatMap(day=>[...new Set(dayTimes(church,day))].map(clock=>{
     const time=day+'T'+clock;
     const minutes=wallMinutes(time);
-    return {church,time,distance,usingGps,preset,minutes,waitMinutes:minutes-(preset||date===now.slice(0,10)?currentMinute:startMinute)};
+    return {church,time,distance,usingGps,preset,minutes,languages:massLanguages(church,day,clock),waitMinutes:minutes-(preset||date===now.slice(0,10)?currentMinute:startMinute)};
    }));
-  }).filter(({time,minutes})=>{
+  }).filter(({time,minutes,languages})=>{
+   if($('language').value&&!languages.includes($('language').value))return false;
    if(time.slice(0,10)<=now.slice(0,10)&&minutes<currentMinute-recentMassMinutes)return false;
+   if(usingLiveTime&&time.slice(0,10)===nextDay)return minutes<=currentMinute+recommendationWindowMinutes;
    if(preset)return minutes>=midnight+preset.from&&minutes<midnight+preset.to;
    return minutes>=startMinute-recentMassMinutes;
   })
@@ -734,16 +744,26 @@ async function runSearch(){
 }
 
 $('filters').addEventListener('submit',event=>{event.preventDefault();hideSettings(false);search()});
-showLoading();
-try{
- const response=await fetch('./churches.json',{cache:'no-cache'});
+async function loadMassSchedules(){
+ const response=await fetch('./churches.json',{cache:'no-store'});
  if(!response.ok)throw Error('Church list unavailable');
  const data=await response.json();
  if(!Array.isArray(data?.churches))throw Error('Invalid church schedule file');
  churches=data.churches;
+ const place=$('place').value,language=$('language').value;
+ while($('place').options.length>2)$('place').remove(2);
  populateLocalities();
+ if([...$('place').options].some(o=>o.value===place))$('place').value=place;
+ while($('language').options.length>1)$('language').remove(1);
+ const languageCodes=new Set();
+ for(const c of churches)for(const map of [c.languages,c.exceptionLanguages])for(const byTime of Object.values(map||{}))for(const codes of Object.values(byTime||{}))if(Array.isArray(codes))for(const code of codes)if(MASS_LANGUAGES[code])languageCodes.add(code);
+ if(MASS_LANGUAGES[language])languageCodes.add(language);
+ for(const code of [...languageCodes].sort((a,b)=>MASS_LANGUAGES[a].localeCompare(MASS_LANGUAGES[b])))$('language').add(new Option(MASS_LANGUAGES[code],code));
+ $('language').value=language;
  schedulesLoaded=true;
-}catch(error){
+}
+showLoading();
+try{await loadMassSchedules()}catch(error){
  console.error('Mass finder schedule load failed',error);
  $('status').textContent='Church schedules could not be loaded. Please reload to try again.';
 }
