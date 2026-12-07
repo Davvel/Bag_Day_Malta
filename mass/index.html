@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.235"></script>
+<head><script src="../app-config.js?v=1.1.237"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -100,7 +100,7 @@
     .radius-value input{width:4ch;padding:0;text-align:right;appearance:textfield}
     .radius-value input::-webkit-inner-spin-button,.radius-value input::-webkit-outer-spin-button{appearance:none;margin:0}
     .radius-value span{padding:0;color:var(--muted)}
-  .search-context{display:flex;flex-wrap:wrap;column-gap:12px;row-gap:2px;overflow-wrap:anywhere}.search-context span{min-width:0}.search-context span+span{font-size:.9em;color:var(--muted)}@media(max-width:600px){.search-context{display:grid}}.started{display:inline-block;background:#ffe27a;color:#811919;border-radius:5px;padding:2px 6px}
+  .search-context{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;overflow-wrap:anywhere;line-height:1.4}.search-context>span{display:block;min-width:0}.search-context>span+span{font-size:.9em;color:var(--muted)}.started{display:inline-block;background:#ffe27a;color:#811919;border-radius:5px;padding:2px 6px}
 body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
 .noticeboard-sponsor-dock{position:fixed;z-index:10;bottom:0;left:0;right:0;padding:7px max(16px,calc((100% - 618px)/2)) max(8px,env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--edge)}
     .time-presets{margin:14px 0 0;padding:0;border:0;min-width:0}
@@ -163,7 +163,10 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     #radiusField[hidden],#placeChoices[hidden]{display:none}
     .place-toggle,.place-choices button{padding:9px 10px;border:1px solid var(--edge);border-radius:8px;background:var(--page);color:var(--ink);font:inherit;text-align:left;min-height:44px;cursor:pointer}
     .place-input-row{display:flex;min-width:0;gap:4px}
-    .place-input-row input{min-width:0;flex:1}
+    .place-input-row input{min-width:0;flex:1;background:#28556e;border-color:#76adc4;cursor:text}
+    :root[data-theme=light] .place-input-row input{background:#dceef8;border-color:#7199af}
+    .place-input-row input:focus{outline:2px solid var(--mint);outline-offset:1px}
+    .place-choices button{display:block;width:100%;min-width:0;justify-self:stretch;touch-action:pan-y}
     #placeDropdown{flex:0 0 40px;border:1px solid var(--edge);border-radius:8px;background:var(--page);color:var(--ink);font:inherit;cursor:pointer}
     .place-choices button.active{background:#1b4960;border-color:var(--mint)}
     .place-choices{display:grid;max-height:220px;overflow:auto;gap:3px}
@@ -192,13 +195,13 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .picker-actions .ok-button:disabled{opacity:.4;box-shadow:none}
     .radius-stepper{flex:0 0 auto;max-width:100%}
     .radius-stepper button{flex:0 0 44px}
-    .radius-stepper .radius-select{width:76px;min-width:0;min-height:44px;margin:0;padding:6px 2px 6px 6px;border:0;border-inline:1px solid var(--edge);border-radius:0;background:var(--page);color:var(--ink);font:700 16px system-ui;cursor:pointer}
+    .radius-stepper .radius-select{width:76px;min-width:0;min-height:44px;margin:0;padding:6px 2px 6px 6px;border:0;border-inline:1px solid var(--edge);border-radius:0;background:var(--page);color:var(--ink);font:700 16px system-ui;cursor:pointer;appearance:none;-webkit-appearance:none;padding-inline:8px 22px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2376adc4' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center}
     .radius-stepper .radius-select:disabled{opacity:.45;cursor:default}
     #pageRadius{display:flex;flex-wrap:nowrap;gap:6px;min-width:0}
     #pageRadius[hidden]{display:none}
     #pageRadius .radius-stepper{flex:0 1 246px;min-width:0;width:246px}
     #pageRadius .radius-stepper button{flex:1 1 38px;min-width:24px;width:38px;font-size:21px}
-    #pageRadius .radius-select{flex:0 0 64px;width:64px;font-size:14px}
+    #pageRadius .radius-select{flex:0 0 76px;width:76px;font-size:14px}
     #pageRadius #applyPageRadius{flex:0 0 auto;min-height:44px;padding:8px;font-size:14px}
     #pageRadius .mass-refresh{flex:0 0 44px}
     .time-grid button:disabled{opacity:.25;cursor:default}
@@ -217,7 +220,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
   </script>
-<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.235"></head>
+<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.237"></head>
 <body>
   <header class="page-header">
     <a class="home-icon" href="../" aria-label="Bag Day Home" title="Bag Day Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a>
@@ -327,7 +330,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     <div id="results"></div>
   </section>
   
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.235"></script><script src="../js/analytics.js?v=1.1.235"></script><script src="../js/advert-policy.js?v=1.1.235"></script><script src="../js/community-adverts.js?v=1.1.235"></script><script src="../js/sponsor-carousel.js?v=1.1.235"></script><script src="../js/sponsors.js?v=1.1.235"></script><script type="module" src="finder.mjs?v=1.1.235"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.237"></script><script src="../js/analytics.js?v=1.1.237"></script><script src="../js/advert-policy.js?v=1.1.237"></script><script src="../js/community-adverts.js?v=1.1.237"></script><script src="../js/sponsor-carousel.js?v=1.1.237"></script><script src="../js/sponsors.js?v=1.1.237"></script><script type="module" src="finder.mjs?v=1.1.237"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>

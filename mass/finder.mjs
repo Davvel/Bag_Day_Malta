@@ -1,5 +1,5 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.235';
-import {MASS_LANGUAGES,massLanguages,languageLabel} from './schedule.mjs?v=1.1.235';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.237';
+import {MASS_LANGUAGES,massLanguages,languageLabel} from './schedule.mjs?v=1.1.237';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -576,6 +576,9 @@ function renderLocalityChoices(query=''){
   button.textContent=option.textContent;
   button.setAttribute('aria-selected',String(option.selected));
   button.setAttribute('aria-pressed',String(option.selected));
+  // Keep the keyboard/focus from shifting the list before a row tap completes.
+  // Pointer cancellation still allows touch scrolling without selecting a row.
+  button.addEventListener('pointerdown',event=>{if(event.isPrimary!==false&&event.button===0)event.preventDefault()});
   button.addEventListener('click',()=>{
    $('radius').value=String(option.value===''?minimumRadius:maximumRadius);
    if(option.value==='')$('gpsEnabled').checked=true;
@@ -733,7 +736,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.235')
+ void import('../noticeboard/sponsors.mjs?v=1.1.237')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
