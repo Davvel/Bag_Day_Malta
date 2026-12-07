@@ -1,7 +1,7 @@
-import {readCached,checkSchedules} from './cache.mjs?v=1.1.251';
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.251';
-import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes} from './schedule.mjs?v=1.1.251';
-import {estimatedDrivingMinutes,massStillVisible,reachableRecommendation} from './arrival.mjs?v=1.1.251';
+import {readCached,checkSchedules} from './cache.mjs?v=1.1.252';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
+import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes} from './schedule.mjs?v=1.1.252';
+import {estimatedDrivingMinutes,massStillVisible,reachableRecommendation} from './arrival.mjs?v=1.1.252';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -200,6 +200,7 @@ function syncChurchFilter(){
  select.value=selectedChurchId;
  $('clearChurchFilter').hidden=!selectedChurchId;
  $('churchFilterBar').hidden=!choices.length;
+ $('resultsToolbar').hidden=!choices.length;
 }
 function renderChurchResults(){
  const currentMinute=currentWallMinutes();
@@ -232,10 +233,10 @@ function renderChurchResults(){
   }
  }
  const remaining=visibleMatches.filter(result=>result!==recommendation);
+ $('sortControl').hidden=!remaining.length;
  if(!remaining.length){$('upcoming').hidden=true;return}
  if($('sortMode').value==='distance')remaining.sort((a,b)=>a.distance-b.distance||a.time.localeCompare(b.time));
  else remaining.sort((a,b)=>a.time.localeCompare(b.time)||a.distance-b.distance);
- $('upcomingTitle').textContent=recommendation?'Other Masses':'Masses';
  $('upcoming').setAttribute('aria-label',recommendation?'Other Masses':'Masses');
  remaining.sort((a,b)=>Number(b.waitMinutes<=0)-Number(a.waitMinutes<=0)||(a.waitMinutes<=0&&b.waitMinutes<=0?b.waitMinutes-a.waitMinutes:0));
  for(const result of remaining)$('results').append(churchRow(result));
@@ -841,7 +842,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.251')
+ void import('../noticeboard/sponsors.mjs?v=1.1.252')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
