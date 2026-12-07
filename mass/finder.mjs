@@ -1,6 +1,7 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.246';
-import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes} from './schedule.mjs?v=1.1.246';
-import {estimatedDrivingMinutes,massStillVisible,reachableRecommendation} from './arrival.mjs?v=1.1.246';
+import {readCached,checkSchedules} from './cache.mjs?v=1.1.247';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.247';
+import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes} from './schedule.mjs?v=1.1.247';
+import {estimatedDrivingMinutes,massStillVisible,reachableRecommendation} from './arrival.mjs?v=1.1.247';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -692,7 +693,7 @@ pageRadius.addEventListener('input',syncPageApply);
 $('refreshMasses').addEventListener('click',async()=>{
  if(searchInProgress)return;
  searchInProgress=true;showLoading();
- try{await loadMassSchedules();searchInProgress=false;await search()}
+ try{await refreshSchedules();searchInProgress=false;await search()}
  catch(error){console.error('Mass refresh failed',error);$('status').textContent='Could not refresh Mass schedules. Try again.';searchInProgress=false;stopLoading()}
 });
 $('pageRadius').addEventListener('submit',event=>{
@@ -800,7 +801,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.246')
+ void import('../noticeboard/sponsors.mjs?v=1.1.247')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
@@ -842,11 +843,7 @@ async function runSearch(){
 }
 
 $('filters').addEventListener('submit',event=>{event.preventDefault();hideSettings(false);search()});
-async function loadMassSchedules(){
- const response=await fetch('./churches.json',{cache:'no-store'});
- if(!response.ok)throw Error('Church list unavailable');
- const data=await response.json();
- if(!Array.isArray(data?.churches))throw Error('Invalid church schedule file');
+function applySchedules(data){
  churches=data.churches;
  const place=$('place').value,language=$('language').value;
  while($('place').options.length>2)$('place').remove(2);
@@ -860,14 +857,33 @@ async function loadMassSchedules(){
  $('language').value=language;
  schedulesLoaded=true;
 }
-showLoading();
-try{await loadMassSchedules()}catch(error){
- console.error('Mass finder schedule load failed',error);
- $('status').textContent='Church schedules could not be loaded. Please reload to try again.';
+let currentEntry=null, refreshPending=null;
+function dataNotice(message=''){
+ const node=$('massDataNotice');
+ const date=currentEntry?.data?.publishedAt;
+ node.textContent=[message,date?'Mass data last updated: '+new Date(date).toLocaleDateString('en-GB',{timeZone:'Europe/Malta'}):''].filter(Boolean).join(' · ');
+ node.hidden=!node.textContent;
 }
-
-if(schedulesLoaded)await search();
-else stopLoading();
+async function refreshSchedules(){
+ if(refreshPending)return refreshPending;
+ refreshPending=(async()=>{
+  const next=await checkSchedules(currentEntry);
+  const changed=next!==currentEntry;
+  if(changed){currentEntry=next;applySchedules(next.data);}
+  dataNotice();return changed;
+ })();
+ try{return await refreshPending;}catch(error){dataNotice(navigator.onLine?'Could not check for updates.':'Offline — showing previously downloaded Mass schedules.');throw error;}finally{refreshPending=null;}
+}
+window.addEventListener('offline',()=>dataNotice('Offline — showing previously downloaded Mass schedules.'));
+window.addEventListener('online',()=>dataNotice('Connection restored — refresh to check for updates.'));
+if('serviceWorker' in navigator)navigator.serviceWorker.register('../service-worker.js',{updateViaCache:'none'}).catch(console.warn);
+showLoading();
+currentEntry=await readCached();
+if(currentEntry){applySchedules(currentEntry.data);dataNotice(navigator.onLine?'':'Offline — showing previously downloaded Mass schedules.');await search();
+ void refreshSchedules().then(async changed=>{if(changed){while(searchInProgress)await new Promise(r=>setTimeout(r,100));await search();}}).catch(console.warn);
+}else{
+ try{await refreshSchedules();await search();}catch(error){console.error(error);$('status').textContent='Church schedules could not be loaded. Connect to the internet and refresh.';stopLoading();}
+}
 
 // Update clock-based eligibility only; schedule and GPS refresh remain manual.
 let lastEligibilityMinute=wallMinutes(maltaNow());

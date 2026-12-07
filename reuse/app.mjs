@@ -1,14 +1,14 @@
-import {showUntilLimits,showUntilFromExpiry,maltaDate} from './show-until.mjs?v=1.1.246';
-import {priceToCents,purchaseSummary,maltaYear} from './purchase-info.mjs?v=1.1.246';
-import {titleLength,titleSlice} from './title-text.mjs?v=1.1.246';
-import {createIconState} from './ai-icon-state.mjs?v=1.1.246';
-import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.246';
-import {EMOJI_PALETTE,splitEmojis} from './emoji-palette.mjs?v=1.1.246';
-import {emojiCandidates} from './custom-emoji.mjs?v=1.1.246';
-import {request,esc} from './client.mjs?v=1.1.246';
-import {ageLabel,postedDate,postedShortDate,submittedTime,newestFirst} from './item-dates.mjs?v=1.1.246';
-import {titleIcons} from './title-icons.mjs?v=1.1.246';
-import {detectLocality,matchLocality} from './location.mjs?v=1.1.246';
+import {showUntilLimits,showUntilFromExpiry,maltaDate} from './show-until.mjs?v=1.1.247';
+import {priceToCents,purchaseSummary,maltaYear} from './purchase-info.mjs?v=1.1.247';
+import {titleLength,titleSlice} from './title-text.mjs?v=1.1.247';
+import {createIconState} from './ai-icon-state.mjs?v=1.1.247';
+import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.247';
+import {EMOJI_PALETTE,splitEmojis} from './emoji-palette.mjs?v=1.1.247';
+import {emojiCandidates} from './custom-emoji.mjs?v=1.1.247';
+import {request,esc} from './client.mjs?v=1.1.247';
+import {ageLabel,postedDate,postedShortDate,submittedTime,newestFirst} from './item-dates.mjs?v=1.1.247';
+import {titleIcons} from './title-icons.mjs?v=1.1.247';
+import {detectLocality,matchLocality} from './location.mjs?v=1.1.247';
 const $=s=>document.querySelector(s),content=$('#content'),loginDialog=$('#signinDialog'),itemDialog=$('#itemDialog'),detailsDialog=$('#detailsDialog');
 let localities=[],me=null,view='browse',locality='',preferredLocality='',allLocalities=true,gpsLocality='',useGpsLocality=true,page=0,loading=false,afterLogin=null,feedRequest=0,locationHint='',searchQuery='',searchTimer=null;
 let iconSessionStorage;try{iconSessionStorage=window.sessionStorage}catch{}
