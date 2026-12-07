@@ -1,8 +1,8 @@
-import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.242';
-import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.242';
-import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.242';
-import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.242';
-import {icon} from '../noticeboard/shared.mjs?v=1.1.242';
+import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.243';
+import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.243';
+import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.243';
+import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.243';
+import {icon} from '../noticeboard/shared.mjs?v=1.1.243';
 
 const $=selector=>document.querySelector(selector);
 const main=$('#concernMain'),compose=$('#concernCompose'),preview=$('#concernPreview'),signin=$('#concernSignIn');

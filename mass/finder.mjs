@@ -1,6 +1,6 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.242';
-import {MASS_LANGUAGES,massLanguages,languageLabel} from './schedule.mjs?v=1.1.242';
-import {estimatedDrivingMinutes,massStillVisible,reachableRecommendation} from './arrival.mjs?v=1.1.242';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.243';
+import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes} from './schedule.mjs?v=1.1.243';
+import {estimatedDrivingMinutes,massStillVisible,reachableRecommendation} from './arrival.mjs?v=1.1.243';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -40,7 +40,7 @@ function localityKey(name){return String(name??'').toLowerCase().normalize('NFD'
 function hasMassData(church){
  if(!church||!Number.isFinite(church.lat)||!Number.isFinite(church.lon))return false;
  const hasTimes=times=>Array.isArray(times)&&times.some(isMassTime);
- return days.some(day=>hasTimes(church.times?.[day]))||Object.entries(church.exceptions??{}).some(([date,times])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&date>=maltaNow().slice(0,10)&&hasTimes(times));
+ return days.some(day=>hasTimes(church.times?.[day]))||Object.values(church.schedules||{}).some(s=>s.enabled&&days.some(day=>hasTimes(s.times?.[day])))||Object.entries(church.exceptions??{}).some(([date,times])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&date>=maltaNow().slice(0,10)&&hasTimes(times));
 }
 function populateLocalities(){
  const available=new Set(churches.filter(hasMassData).map(church=>localityKey(church.locality)));
@@ -53,9 +53,7 @@ function offlineDefaultPlace(){
  return home&&[...$('place').options].some(option=>option.value===home)?home:'*';
 }
 function dayTimes(church,date){
- const weekday=days[new Date(date+'T12:00:00Z').getUTCDay()];
- const times=church.exceptions?.[date]??church.times?.[weekday];
- return Array.isArray(times)?times.filter(isMassTime):[];
+ return massTimes(church,date);
 }
 const timePresets={
  morning:{label:'Morning',from:300,to:720},
@@ -802,7 +800,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.242')
+ void import('../noticeboard/sponsors.mjs?v=1.1.243')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
@@ -854,7 +852,7 @@ async function loadMassSchedules(){
  if([...$('place').options].some(o=>o.value===place))$('place').value=place;
  while($('language').options.length>1)$('language').remove(1);
  const languageCodes=new Set(['mt']);
- for(const c of churches)for(const map of [c.languages,c.exceptionLanguages])for(const byTime of Object.values(map||{}))for(const codes of Object.values(byTime||{}))if(Array.isArray(codes))for(const code of codes)if(MASS_LANGUAGES[code])languageCodes.add(code);
+ for(const c of churches)for(const map of [c.languages,c.exceptionLanguages,...Object.values(c.schedules||{}).filter(s=>s.enabled).map(s=>s.languages)])for(const byTime of Object.values(map||{}))for(const codes of Object.values(byTime||{}))if(Array.isArray(codes))for(const code of codes)if(MASS_LANGUAGES[code])languageCodes.add(code);
  if(MASS_LANGUAGES[language])languageCodes.add(language);
  for(const code of [...languageCodes].sort((a,b)=>MASS_LANGUAGES[a].localeCompare(MASS_LANGUAGES[b])))$('language').add(new Option(MASS_LANGUAGES[code],code));
  $('language').value=language;
