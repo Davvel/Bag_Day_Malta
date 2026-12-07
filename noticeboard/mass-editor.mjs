@@ -1,5 +1,5 @@
-import {esc,request} from './shared.mjs?v=1.1.238';
-import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.238';
+import {esc,request} from './shared.mjs?v=1.1.239';
+import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.239';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const safeLink=url=>/^https?:\/\//i.test(url||'')?url:'';
 export async function massDesk(root,page,token,back){

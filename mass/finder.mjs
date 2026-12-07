@@ -1,5 +1,5 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.238';
-import {MASS_LANGUAGES,massLanguages,languageLabel} from './schedule.mjs?v=1.1.238';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.239';
+import {MASS_LANGUAGES,massLanguages,languageLabel} from './schedule.mjs?v=1.1.239';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -557,16 +557,26 @@ function savedHomeLocality(){
  }catch{return undefined}
 }
 let activeLocality=-1;
+let localityTapActive=false,queuedLocalityQuery=null,renderedLocalityKey=null,selectingLocality=false;
 function closeLocalityChoices(){
+ localityTapActive=false;queuedLocalityQuery=null;renderedLocalityKey=null;
  $('placeChoices').hidden=true;
  $('placeToggle').setAttribute('aria-expanded','false');
  $('placeToggle').removeAttribute('aria-activedescendant');
  $('placeToggle').value=$('place').selectedOptions[0]?.textContent||'';
  activeLocality=-1;
 }
+function finishLocalityTap(){
+ localityTapActive=false;
+ const query=queuedLocalityQuery;queuedLocalityQuery=null;
+ if(query!==null)renderLocalityChoices(query);
+}
 function renderLocalityChoices(query=''){
+ if(localityTapActive){queuedLocalityQuery=query;return}
  const list=$('placeChoices'),options=[...$('place').options];
  const key=localityKey(query);
+ if(!list.hidden&&key===renderedLocalityKey)return;
+ renderedLocalityKey=key;
  const ordered=[options[1],...options.slice(2),...(options[0].disabled?[]:[options[0]])]
   .filter(option=>option.value==='*'||localityKey(option.textContent).includes(key));
  list.replaceChildren(...ordered.map((option,index)=>{
@@ -578,21 +588,24 @@ function renderLocalityChoices(query=''){
   button.setAttribute('aria-pressed',String(option.selected));
   let gesture=null,ignorePointerClick=false,committed=false;
   const selectLocality=(touch=false)=>{
-   if(committed)return;
-   committed=true;
+   if(committed||list.hidden)return;
+   committed=true;selectingLocality=true;
    $('radius').value=String(option.value===''?minimumRadius:maximumRadius);
    if(option.value==='')$('gpsEnabled').checked=true;
    $('place').value=option.value;
    syncFilterControls();closeLocalityChoices();
    if(touch)$('placeToggle').blur();
    else $('placeToggle').focus({preventScroll:true});
+   // Blurring a composing keyboard can emit a final input event.
+   syncFilterControls();closeLocalityChoices();selectingLocality=false;
   };
   // Commit touch taps on release, before keyboard/layout changes can lose click.
   // Scrolling, dragging and cancelled pointers never commit a selection.
   button.addEventListener('pointerdown',event=>{
    if(event.isPrimary===false||event.button!==0)return;
    gesture={id:event.pointerId,x:event.clientX,y:event.clientY,scroll:list.scrollTop,moved:false};
-   ignorePointerClick=false;
+   ignorePointerClick=false;localityTapActive=true;
+   try{button.setPointerCapture?.(event.pointerId)}catch{}
    button.classList.add('pressed');
    event.preventDefault();
   });
@@ -601,7 +614,7 @@ function renderLocalityChoices(query=''){
    if(Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>10){gesture.moved=true;button.classList.remove('pressed')}
   });
   button.addEventListener('pointercancel',()=>{
-   gesture=null;ignorePointerClick=true;button.classList.remove('pressed');
+   gesture=null;ignorePointerClick=true;button.classList.remove('pressed');finishLocalityTap();
   });
   button.addEventListener('pointerup',event=>{
    if(!gesture||gesture.id!==event.pointerId)return;
@@ -610,7 +623,7 @@ function renderLocalityChoices(query=''){
    ignorePointerClick=!valid;
    if(valid&&(event.pointerType==='touch'||event.pointerType==='pen')){
     event.preventDefault();selectLocality(true);
-   }
+   }else if(!valid)finishLocalityTap();
   });
   button.addEventListener('click',event=>{
    if(ignorePointerClick&&event.detail!==0){event.preventDefault();return}
@@ -623,8 +636,14 @@ function renderLocalityChoices(query=''){
  list.hidden=false;list.scrollTop=0;
  $('placeToggle').setAttribute('aria-expanded','true');
 }
-$('placeToggle').addEventListener('click',()=>{renderLocalityChoices();$('placeToggle').select()});
-$('placeToggle').addEventListener('input',()=>renderLocalityChoices($('placeToggle').value));
+$('placeToggle').addEventListener('click',()=>{if($('placeChoices').hidden){renderLocalityChoices();$('placeToggle').select()}});
+$('placeToggle').addEventListener('input',()=>{
+ if(selectingLocality)return;
+ if($('placeChoices').hidden&&document.activeElement!==$('placeToggle')){
+  $('placeToggle').value=$('place').selectedOptions[0]?.textContent||'';return;
+ }
+ renderLocalityChoices($('placeToggle').value);
+});
 $('placeDropdown').addEventListener('click',()=>{
  if(!$('placeChoices').hidden){closeLocalityChoices();return}
  $('placeToggle').focus();$('placeToggle').select();renderLocalityChoices();
@@ -767,7 +786,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.238')
+ void import('../noticeboard/sponsors.mjs?v=1.1.239')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
