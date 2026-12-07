@@ -1,5 +1,5 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.234';
-import {MASS_LANGUAGES,massLanguages,languageLabel} from './schedule.mjs?v=1.1.234';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.235';
+import {MASS_LANGUAGES,massLanguages,languageLabel} from './schedule.mjs?v=1.1.235';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -237,7 +237,7 @@ function syncFilterControls(){
 
  const selectedWithGps=$('gpsEnabled').checked&&!!$('place').value&&!all;
  $('radiusField').hidden=false;
- $('placeToggle').textContent=$('place').selectedOptions[0]?.textContent||'Choose locality';
+ $('placeToggle').value=$('place').selectedOptions[0]?.textContent||'';
  const hint=$('localityHint');
  if(hint)hint.textContent=$('gpsEnabled').checked?(selectedWithGps?'Churches in this locality · distances from your GPS location.':'Distances measured from your GPS location.'):all?'Distances measured from your home locality’s centre.':'Churches in this locality · distances from its centre.';
  syncRadiusStepper($('radius'));
@@ -556,33 +556,65 @@ function savedHomeLocality(){
   return localityCentres.find(locality=>locality.name===home);
  }catch{return undefined}
 }
+let activeLocality=-1;
 function closeLocalityChoices(){
  $('placeChoices').hidden=true;
  $('placeToggle').setAttribute('aria-expanded','false');
+ $('placeToggle').removeAttribute('aria-activedescendant');
+ $('placeToggle').value=$('place').selectedOptions[0]?.textContent||'';
+ activeLocality=-1;
 }
-$('placeToggle').addEventListener('click',()=>{
- const list=$('placeChoices');
- if(!list.hidden){closeLocalityChoices();return}
- const options=[...$('place').options];
- const ordered=[options[1],...options.slice(2),...(options[0].disabled?[]:[options[0]])];
- list.replaceChildren(...ordered.map(option=>{
+function renderLocalityChoices(query=''){
+ const list=$('placeChoices'),options=[...$('place').options];
+ const key=localityKey(query);
+ const ordered=[options[1],...options.slice(2),...(options[0].disabled?[]:[options[0]])]
+  .filter(option=>option.value==='*'||localityKey(option.textContent).includes(key));
+ list.replaceChildren(...ordered.map((option,index)=>{
   const button=document.createElement('button');
-  button.type='button';
+  button.type='button';button.tabIndex=-1;button.id='locality-option-'+index;
+  button.setAttribute('role','option');
   button.textContent=option.textContent;
+  button.setAttribute('aria-selected',String(option.selected));
   button.setAttribute('aria-pressed',String(option.selected));
   button.addEventListener('click',()=>{
    $('radius').value=String(option.value===''?minimumRadius:maximumRadius);
    if(option.value==='')$('gpsEnabled').checked=true;
    $('place').value=option.value;
-   syncFilterControls();
-   closeLocalityChoices();
-   $('placeToggle').focus();
+   syncFilterControls();closeLocalityChoices();$('placeToggle').focus();
   });
   return button;
  }));
- list.hidden=false;
- list.scrollTop=0;
+ activeLocality=-1;
+ $('placeToggle').removeAttribute('aria-activedescendant');
+ list.hidden=false;list.scrollTop=0;
  $('placeToggle').setAttribute('aria-expanded','true');
+}
+$('placeToggle').addEventListener('click',()=>{renderLocalityChoices();$('placeToggle').select()});
+$('placeToggle').addEventListener('input',()=>renderLocalityChoices($('placeToggle').value));
+$('placeDropdown').addEventListener('click',()=>{
+ if(!$('placeChoices').hidden){closeLocalityChoices();return}
+ $('placeToggle').focus();$('placeToggle').select();renderLocalityChoices();
+});
+$('placeToggle').addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!$('placeChoices').hidden){event.preventDefault();event.stopPropagation();closeLocalityChoices();return}
+ if(event.key==='Tab'){closeLocalityChoices();return}
+ if(event.key==='Enter'){
+  // Free text is a search query, never an unrecognised locality or form submission.
+  event.preventDefault();
+  if(!$('placeChoices').hidden&&activeLocality>=0)$('placeChoices').children[activeLocality]?.click();
+  return;
+ }
+ if(!['ArrowDown','ArrowUp'].includes(event.key))return;
+ event.preventDefault();
+ if($('placeChoices').hidden)renderLocalityChoices();
+ const options=[...$('placeChoices').children];
+ activeLocality=(activeLocality+(event.key==='ArrowDown'?1:activeLocality<0?0:-1)+options.length)%options.length;
+ options.forEach((option,index)=>option.classList.toggle('active',index===activeLocality));
+ const active=options[activeLocality];
+ if(active){$('placeToggle').setAttribute('aria-activedescendant',active.id);active.scrollIntoView?.({block:'nearest'})}
+});
+for(const type of ['click','focusin'])document.addEventListener(type,event=>{
+ if(!$('placeChoices').hidden&&!$('localityField').contains(event.target))closeLocalityChoices();
 });
 const pageRadius=$('pageRadius').querySelector('input');
 bindRadiusStepper(pageRadius);
@@ -701,7 +733,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.234')
+ void import('../noticeboard/sponsors.mjs?v=1.1.235')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })

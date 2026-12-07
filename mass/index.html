@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.234"></script>
+<head><script src="../app-config.js?v=1.1.235"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -162,7 +162,10 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .modal-actions button,.modal-actions .reset-action{width:100%;min-width:0;min-height:44px;padding:4px 2px;font-size:clamp(11px,3.7vw,15px);white-space:nowrap;align-self:stretch}
     #radiusField[hidden],#placeChoices[hidden]{display:none}
     .place-toggle,.place-choices button{padding:9px 10px;border:1px solid var(--edge);border-radius:8px;background:var(--page);color:var(--ink);font:inherit;text-align:left;min-height:44px;cursor:pointer}
-    .place-toggle::after{content:'⌄';float:right}
+    .place-input-row{display:flex;min-width:0;gap:4px}
+    .place-input-row input{min-width:0;flex:1}
+    #placeDropdown{flex:0 0 40px;border:1px solid var(--edge);border-radius:8px;background:var(--page);color:var(--ink);font:inherit;cursor:pointer}
+    .place-choices button.active{background:#1b4960;border-color:var(--mint)}
     .place-choices{display:grid;max-height:220px;overflow:auto;gap:3px}
     .place-choices button[aria-pressed=true]{border-color:var(--mint)}
       .mass-loading{position:fixed;inset:0;z-index:35;display:grid;place-items:center;pointer-events:none}
@@ -214,7 +217,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
   </script>
-<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.234"></head>
+<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.235"></head>
 <body>
   <header class="page-header">
     <a class="home-icon" href="../" aria-label="Bag Day Home" title="Bag Day Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a>
@@ -244,7 +247,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     </div>
     <form id="filters">
       <label class="gps-switch"><input id="gpsEnabled" type="checkbox" role="switch" checked> Use my GPS location</label>
-      <div class="field"><label for="placeToggle">Locality</label><button id="placeToggle" class="place-toggle" type="button" aria-expanded="false" aria-controls="placeChoices">Nearest locality</button><div id="placeChoices" class="place-choices" role="group" aria-label="Localities" hidden></div><select id="place" hidden><option value="">Nearest locality</option><option value="*">All localities</option></select><small id="localityHint"></small></div>
+      <div class="field" id="localityField"><label for="placeToggle">Locality</label><div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div><select id="place" hidden><option value="">Nearest locality</option><option value="*">All localities</option></select><small id="localityHint"></small></div>
       <div class="field"><label for="openDateTimePicker">Date and time in Malta</label>
         <button id="openDateTimePicker" type="button" class="date-time-control" aria-haspopup="dialog" aria-describedby="selectedTimeSummary"><span id="selectedTimeSummary" class="selected-time"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></button>
         <button id="useCurrentTime" type="button" class="current-time-button">Use current time</button><input id="when" type="hidden"></div>
@@ -324,7 +327,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     <div id="results"></div>
   </section>
   
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.234"></script><script src="../js/analytics.js?v=1.1.234"></script><script src="../js/advert-policy.js?v=1.1.234"></script><script src="../js/community-adverts.js?v=1.1.234"></script><script src="../js/sponsor-carousel.js?v=1.1.234"></script><script src="../js/sponsors.js?v=1.1.234"></script><script type="module" src="finder.mjs?v=1.1.234"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.235"></script><script src="../js/analytics.js?v=1.1.235"></script><script src="../js/advert-policy.js?v=1.1.235"></script><script src="../js/community-adverts.js?v=1.1.235"></script><script src="../js/sponsor-carousel.js?v=1.1.235"></script><script src="../js/sponsors.js?v=1.1.235"></script><script type="module" src="finder.mjs?v=1.1.235"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
