@@ -1,5 +1,5 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.233';
-import {MASS_LANGUAGES,massLanguages,languageLabel} from './schedule.mjs?v=1.1.233';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.234';
+import {MASS_LANGUAGES,massLanguages,languageLabel} from './schedule.mjs?v=1.1.234';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -701,7 +701,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.233')
+ void import('../noticeboard/sponsors.mjs?v=1.1.234')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
@@ -720,7 +720,7 @@ async function runSearch(){
    return dates.flatMap(day=>[...new Set(dayTimes(church,day))].map(clock=>{
     const time=day+'T'+clock;
     const minutes=wallMinutes(time);
-    return {church,time,distance,usingGps,preset,minutes,languages:massLanguages(church,day,clock),waitMinutes:minutes-(preset||date===now.slice(0,10)?currentMinute:startMinute)};
+    return {church,time,distance,usingGps,preset,minutes,languages:(codes=>codes.length?codes:['mt'])(massLanguages(church,day,clock)),waitMinutes:minutes-(preset||date===now.slice(0,10)?currentMinute:startMinute)};
    }));
   }).filter(({time,minutes,languages})=>{
    if($('language').value&&!languages.includes($('language').value))return false;
@@ -755,7 +755,7 @@ async function loadMassSchedules(){
  populateLocalities();
  if([...$('place').options].some(o=>o.value===place))$('place').value=place;
  while($('language').options.length>1)$('language').remove(1);
- const languageCodes=new Set();
+ const languageCodes=new Set(['mt']);
  for(const c of churches)for(const map of [c.languages,c.exceptionLanguages])for(const byTime of Object.values(map||{}))for(const codes of Object.values(byTime||{}))if(Array.isArray(codes))for(const code of codes)if(MASS_LANGUAGES[code])languageCodes.add(code);
  if(MASS_LANGUAGES[language])languageCodes.add(language);
  for(const code of [...languageCodes].sort((a,b)=>MASS_LANGUAGES[a].localeCompare(MASS_LANGUAGES[b])))$('language').add(new Option(MASS_LANGUAGES[code],code));
