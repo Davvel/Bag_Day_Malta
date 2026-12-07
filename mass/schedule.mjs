@@ -1,4 +1,4 @@
-// Published schema v3: date exceptions > selected seasonal timetable > weekly fallback.
+// Published schema v4: date exceptions > selected seasonal timetable. No legacy fallback.
 export const MASS_LANGUAGES={mt:'Maltese',en:'English',it:'Italian',la:'Latin',pl:'Polish',es:'Spanish',tl:'Tagalog',fil:'Filipino',ml:'Malayalam',de:'German',fr:'French',el:'Greek',uk:'Ukrainian',ur:'Urdu',ar:'Arabic',ta:'Tamil',pt:'Portuguese'};
 export function lastSunday(year,month){
  const day=new Date(Date.UTC(year,month,0));
@@ -16,7 +16,7 @@ export function selectedMassSchedule(church,date){
  const day=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(date+'T12:00:00Z').getUTCDay()];
  const season=seasonForDate(church,date),entry=church.schedules?.[season];
  if(entry?.enabled&&(!entry.validFrom||date>=entry.validFrom)&&(!entry.validUntil||date<=entry.validUntil))return {times:entry.times?.[day]||[],languages:entry.languages?.[day]||{},kind:season};
- return {times:church.times?.[day]||[],languages:church.languages?.[day]||{},kind:'fallback'};
+ return {times:[],languages:{},kind:'unknown'};
 }
 export function massTimes(church,date){
  const values=selectedMassSchedule(church,date).times;

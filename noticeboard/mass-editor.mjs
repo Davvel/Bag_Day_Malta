@@ -1,12 +1,12 @@
-import {esc,request} from './shared.mjs?v=1.1.243';
-import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.243';
+import {esc,request} from './shared.mjs?v=1.1.245';
+import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.245';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const safeLink=url=>/^https?:\/\//i.test(url||'')?url:'';
 export async function massDesk(root,page,token,back){
  const api='/noticeboard/'+page.page_id+'/mass';
  const call=(suffix='',method='GET',body)=>request(api+suffix,{method,token,body});
  let onlyReview=false;
- const needs=c=>[...Object.entries(c.times||{}).map(([key,times])=>times.some(t=>!c.languages?.[key]?.[t]?.length)),...Object.entries(c.exceptions||{}).map(([key,times])=>times.some(t=>!c.exceptionLanguages?.[key]?.[t]?.length)),...Object.values(c.schedules||{}).flatMap(s=>s.enabled?Object.entries(s.times||{}).map(([key,times])=>times.some(t=>!s.languages?.[key]?.[t]?.length)):[])].some(Boolean)||c.review||c.lat==null||c.lon==null||['winter','summer'].some(season=>!c.schedules?.[season]?.enabled||c.schedules[season].review);
+ const needs=c=>[...Object.entries(c.exceptions||{}).map(([key,times])=>times.some(t=>!c.exceptionLanguages?.[key]?.[t]?.length)),...Object.values(c.schedules||{}).flatMap(s=>s.enabled?Object.entries(s.times||{}).map(([key,times])=>times.some(t=>!s.languages?.[key]?.[t]?.length)):[])].some(Boolean)||c.review||c.lat==null||c.lon==null||['winter','summer'].some(season=>!c.schedules?.[season]?.enabled||c.schedules[season].review);
  async function list(){
   const data=await call(),pending=(data.research||[]).filter(r=>r.status==='pending');
   const pendingIds=new Set(pending.map(r=>r.churchId).filter(Boolean));
@@ -35,7 +35,7 @@ export async function massDesk(root,page,token,back){
  }
  function edit(c){
   const field=(title,key,value,type='text')=>'<label>'+title+'<input name="'+key+'" type="'+type+'" '+(type==='number'?'step="any"':'')+' value="'+esc(String(value??''))+'"></label>';
-  root.innerHTML='<h1>'+esc(c.name||'Add church')+'</h1><form class="mass-edit-form">'+field('Church name','name',c.name)+field('Address','address',c.address)+field('Latitude','lat',c.lat,'number')+field('Longitude','lon',c.lon,'number')+'<p>Leave language unrecorded when it is not known. Set it for each Mass separately.</p><fieldset><legend>Weekly Mass times</legend><div id="weeklyMassTimes"></div></fieldset><fieldset><legend>Special dates</legend><p>A date override replaces every regular Mass for that day. A date with no times means no Masses. Languages on special dates are set separately.</p><div id="specialMassDates"></div><button id="addSpecialMassDate" type="button">Add special date</button></fieldset>'+field('Church notice','notice',c.notice)+'<label><input name="review" type="checkbox" '+(c.review?'checked':'')+'> Needs review</label><p role="alert"></p><button id="saveMass" type="submit">Save</button> <button type="button" id="cancelMass">Cancel</button> '+(c.id?'<button type="button" id="deleteMass">Delete church</button>':'')+'</form>';
+  root.innerHTML='<h1>'+esc(c.name||'Add church')+'</h1><form class="mass-edit-form">'+field('Church name','name',c.name)+field('Address','address',c.address)+field('Latitude','lat',c.lat,'number')+field('Longitude','lon',c.lon,'number')+'<p>Leave language unrecorded when it is not known. Set it for each Mass separately.</p><fieldset><legend>Special dates</legend><p>A date override replaces every regular Mass for that day. A date with no times means no Masses. Languages on special dates are set separately.</p><div id="specialMassDates"></div><button id="addSpecialMassDate" type="button">Add special date</button></fieldset>'+field('Church notice','notice',c.notice)+'<label><input name="review" type="checkbox" '+(c.review?'checked':'')+'> Needs review</label><p role="alert"></p><button id="saveMass" type="submit">Save</button> <button type="button" id="cancelMass">Cancel</button> '+(c.id?'<button type="button" id="deleteMass">Delete church</button>':'')+'</form>';
   const form=root.querySelector('form'),error=form.querySelector('[role=alert]');form.elements.name.required=true;
   function addTime(container,time='',codes=[]){
    const row=document.createElement('div');row.className='mass-time-row';
@@ -52,8 +52,6 @@ export async function massDesk(root,page,token,back){
    const add=document.createElement('button');add.type='button';add.textContent='Add Mass';add.onclick=()=>addTime(rows);group.append(add);parent.append(group);
    for(const time of times||[])addTime(rows,time,langs?.[time]||[]);return rows;
   }
-  const weekly={};for(const day of days)weekly[day]=addDay(root.querySelector('#weeklyMassTimes'),day,c.times?.[day],c.languages?.[day]);
-  root.querySelector('#weeklyMassTimes').parentElement.querySelector('legend').textContent='Regular timetable (fallback)';
   const seasonal=document.createElement('section');seasonal.className='mass-seasonal-editor';
   seasonal.innerHTML='<h2>Winter and summer hours</h2><p>Enter each season separately. Seasonal hours apply automatically to the date searched. Special-date overrides always take priority.</p><label>Changeover dates<select id="seasonRuleMode"><option value="eu-dst">Automatic — last Sunday in March / October</option><option value="annual">Custom annual dates for this church</option><option value="last-sunday">Last Sunday of custom months</option></select></label><div id="customSeasonDates">'+field('Summer starts (MM-DD)','summerStart',c.seasonRule?.summerStart||'03-28')+field('Winter starts (MM-DD)','winterStart',c.seasonRule?.winterStart||'10-31')+'</div>';
   seasonal.insertAdjacentHTML('beforeend','<div id="customSeasonMonths">'+field('Summer changeover month (1–12)','summerMonth',c.seasonRule?.summerMonth||3,'number')+field('Winter changeover month (1–12)','winterMonth',c.seasonRule?.winterMonth||10,'number')+'</div>');
@@ -63,7 +61,7 @@ export async function massDesk(root,page,token,back){
   const seasonEditors={};
   for(const season of ['winter','summer']){
    const entry=c.schedules?.[season]||{};const group=document.createElement('fieldset');group.dataset.season=season;
-   group.innerHTML='<legend>'+season[0].toUpperCase()+season.slice(1)+' hours</legend><label><input type="checkbox" class="season-enabled" '+(entry.enabled?'checked':'')+'> Use this '+season+' timetable</label><p>An enabled timetable replaces the regular hours for this season. An empty day means no Mass. Leave disabled when the hours are unknown.</p>'+field('Source URL',season+'Source',entry.source,'url')+field('Source last updated (leave blank if unknown)',season+'Updated',entry.sourceUpdated,'date')+field('Optional valid from',season+'ValidFrom',entry.validFrom,'date')+field('Optional valid until',season+'ValidUntil',entry.validUntil,'date')+'<label><input type="checkbox" class="season-review" '+(entry.review!==false?'checked':'')+'> Needs review</label>';
+   group.innerHTML='<legend>'+season[0].toUpperCase()+season.slice(1)+' hours</legend><label><input type="checkbox" class="season-enabled" '+(entry.enabled?'checked':'')+'> Use this '+season+' timetable</label><p>An enabled timetable supplies the hours for this season. An empty day means no Mass. When disabled or unknown, no regular fallback hours are used.</p>'+field('Source URL',season+'Source',entry.source,'url')+field('Source last updated (leave blank if unknown)',season+'Updated',entry.sourceUpdated,'date')+field('Optional valid from',season+'ValidFrom',entry.validFrom,'date')+field('Optional valid until',season+'ValidUntil',entry.validUntil,'date')+'<label><input type="checkbox" class="season-review" '+(entry.review!==false?'checked':'')+'> Needs review</label>';
    if(entry.basis==='published-regular'){const note=document.createElement('p');note.textContent='The source publishes one regular timetable. These hours are provisionally used for this season; no separate seasonal hours were disclosed.';group.append(note)}
    const rows={};for(const day of days)rows[day]=addDay(group,day,entry.times?.[day],entry.languages?.[day]);
    seasonEditors[season]={group,rows};seasonal.append(group);
@@ -88,7 +86,6 @@ export async function massDesk(root,page,token,back){
   form.onsubmit=async e=>{e.preventDefault();const button=root.querySelector('#saveMass');button.disabled=true;
    try{
     const values=Object.fromEntries(new FormData(form)),times={},languages={},exceptions={},exceptionLanguages={},exceptionInfo={},schedules={};
-    for(const day of days){const result=collect(weekly[day]);times[day]=result.times;if(Object.keys(result.languages).length)languages[day]=result.languages}
     for(const season of ['winter','summer']){
      const {group,rows}=seasonEditors[season];const seasonalTimes={},seasonalLanguages={};
      for(const day of days){const result=collect(rows[day]);seasonalTimes[day]=result.times;if(Object.keys(result.languages).length)seasonalLanguages[day]=result.languages}

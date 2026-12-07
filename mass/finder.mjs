@@ -1,6 +1,6 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.243';
-import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes} from './schedule.mjs?v=1.1.243';
-import {estimatedDrivingMinutes,massStillVisible,reachableRecommendation} from './arrival.mjs?v=1.1.243';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.245';
+import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes} from './schedule.mjs?v=1.1.245';
+import {estimatedDrivingMinutes,massStillVisible,reachableRecommendation} from './arrival.mjs?v=1.1.245';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -40,11 +40,11 @@ function localityKey(name){return String(name??'').toLowerCase().normalize('NFD'
 function hasMassData(church){
  if(!church||!Number.isFinite(church.lat)||!Number.isFinite(church.lon))return false;
  const hasTimes=times=>Array.isArray(times)&&times.some(isMassTime);
- return days.some(day=>hasTimes(church.times?.[day]))||Object.values(church.schedules||{}).some(s=>s.enabled&&days.some(day=>hasTimes(s.times?.[day])))||Object.entries(church.exceptions??{}).some(([date,times])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&date>=maltaNow().slice(0,10)&&hasTimes(times));
+ return Object.values(church.schedules||{}).some(s=>s.enabled&&days.some(day=>hasTimes(s.times?.[day])))||Object.entries(church.exceptions??{}).some(([date,times])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&date>=maltaNow().slice(0,10)&&hasTimes(times));
 }
 function populateLocalities(){
- const available=new Set(churches.filter(hasMassData).map(church=>localityKey(church.locality)));
- for(const locality of localityCentres){
+ const available=new Set(churches.filter(church=>church?.locality).map(church=>localityKey(church.locality)));
+ for(const locality of [...localityCentres].sort((a,b)=>a.name.localeCompare(b.name,'mt',{sensitivity:'base'}))){
   if(available.has(localityKey(locality.name)))$('place').add(new Option(locality.name,locality.name));
  }
 }
@@ -591,7 +591,7 @@ function renderLocalityChoices(query=''){
  const key=localityKey(query);
  if(!list.hidden&&key===renderedLocalityKey)return;
  renderedLocalityKey=key;
- const ordered=[options[1],...options.slice(2),...(options[0].disabled?[]:[options[0]])]
+ const ordered=[options[1],...(options[0].disabled?[]:[options[0]]),...options.slice(2)]
   .filter(option=>option.value==='*'||localityKey(option.textContent).includes(key));
  list.replaceChildren(...ordered.map((option,index)=>{
   const button=document.createElement('button');
@@ -800,7 +800,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.243')
+ void import('../noticeboard/sponsors.mjs?v=1.1.245')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
@@ -852,7 +852,7 @@ async function loadMassSchedules(){
  if([...$('place').options].some(o=>o.value===place))$('place').value=place;
  while($('language').options.length>1)$('language').remove(1);
  const languageCodes=new Set(['mt']);
- for(const c of churches)for(const map of [c.languages,c.exceptionLanguages,...Object.values(c.schedules||{}).filter(s=>s.enabled).map(s=>s.languages)])for(const byTime of Object.values(map||{}))for(const codes of Object.values(byTime||{}))if(Array.isArray(codes))for(const code of codes)if(MASS_LANGUAGES[code])languageCodes.add(code);
+ for(const c of churches)for(const map of [c.exceptionLanguages,...Object.values(c.schedules||{}).filter(s=>s.enabled).map(s=>s.languages)])for(const byTime of Object.values(map||{}))for(const codes of Object.values(byTime||{}))if(Array.isArray(codes))for(const code of codes)if(MASS_LANGUAGES[code])languageCodes.add(code);
  if(MASS_LANGUAGES[language])languageCodes.add(language);
  for(const code of [...languageCodes].sort((a,b)=>MASS_LANGUAGES[a].localeCompare(MASS_LANGUAGES[b])))$('language').add(new Option(MASS_LANGUAGES[code],code));
  $('language').value=language;
