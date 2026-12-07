@@ -1,4 +1,4 @@
-import {today} from './shared.mjs?v=1.1.230';
+import {today} from './shared.mjs?v=1.1.231';
 let observed=false;
 export function syncNoticeboardSponsors(locality){
  const dock=document.querySelector('#sponsorDock'),panel=document.querySelector('#sponsorPanel');if(!dock||!panel)return;

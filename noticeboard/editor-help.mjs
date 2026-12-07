@@ -1,4 +1,4 @@
-import {today} from './shared.mjs?v=1.1.230';
+import {today} from './shared.mjs?v=1.1.231';
 let popup=null,opener=null;
 function cleanState(){const state={...history.state};delete state.bagDaySlotHelp;return state;}
 // A reload has no open dialog, so discard only this dialog's transient marker.

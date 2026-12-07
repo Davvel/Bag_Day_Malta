@@ -1,4 +1,4 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.230';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.231';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -163,14 +163,8 @@ function churchRow(result,recommended=false){
  const clock=result.time.slice(11);
  const isToday=date===today;
  if(!recommended){
-  const title=isToday?'Today':date===tomorrow?'Tomorrow':massDateLabel(date);
-  card.append(massCardHeader(title,isToday?wallMinutes(result.time)-wallMinutes(now):null,'blue-mass-header',result.distance,isToday?null:clock));
- }
- if(isToday||recommended){
-  const mass=document.createElement('p');
-  mass.className='mass-time';
-  mass.textContent=clock;
-  card.append(mass);
+  const title=(isToday?'Today':date===tomorrow?'Tomorrow':massDateLabel(date))+' @ '+clock;
+  card.append(massCardHeader(title,isToday?wallMinutes(result.time)-wallMinutes(now):null,'blue-mass-header',result.distance));
  }
  return card;
 }
@@ -186,7 +180,9 @@ function renderChurchResults(){
  panel.hidden=!recommendIfSoon;
  if(recommendIfSoon){
   const offset=displayedRecommendation?.waitMinutes??null;
-  const header=massCardHeader(offset<0?'Just started':'Starting soon',offset,'recommendation-header',displayedRecommendation?.distance);
+  const clock=displayedRecommendation?.time.slice(11,16);
+  const title=clock?(offset<0?'Started':'Soon')+' ('+clock+')':'Soon';
+  const header=massCardHeader(title,offset,'recommendation-header',displayedRecommendation?.distance);
   header.querySelector('h2').id='startingSoonTitle';
   panel.append(header);
   if(displayedRecommendation){
@@ -439,10 +435,23 @@ $('confirmDateTime').addEventListener('click',()=>{
 $('useCurrentTime').addEventListener('click',()=>{timeSelectionExplicit=false;$('when').value='';updateSelectedTimeSummary()});
 let timeModalDraft=null;
 function timeModalValue(){return pad2(timeModalDraft.hour)+':'+pad2(timeModalDraft.minute)}
+function allowedModalTime(hour,minute){
+ const value=pad2(hour)+':'+pad2(minute);
+ return timeModalDraft.target==='rangeTo'?value>$('rangeFrom').value:value<$('rangeTo').value;
+}
 function updateTimeModal(){
  $('timeModalPreview').textContent=timeModalValue();
- for(const button of $('timeHours').children)button.setAttribute('aria-pressed',String(Number(button.dataset.hour)===timeModalDraft.hour));
- for(const button of $('timeMinutes').children)button.setAttribute('aria-pressed',String(Number(button.dataset.minute)===timeModalDraft.minute));
+ for(const button of $('timeHours').children){
+  const hour=Number(button.dataset.hour);
+  button.setAttribute('aria-pressed',String(hour===timeModalDraft.hour));
+  button.disabled=![0,10,20,30,40,50].some(minute=>allowedModalTime(hour,minute));
+ }
+ for(const button of $('timeMinutes').children){
+  const minute=Number(button.dataset.minute);
+  button.setAttribute('aria-pressed',String(minute===timeModalDraft.minute));
+  button.disabled=!allowedModalTime(timeModalDraft.hour,minute);
+ }
+ $('setTimeModal').disabled=!allowedModalTime(timeModalDraft.hour,timeModalDraft.minute);
  $('setTimeModal').classList.toggle('changed',timeModalValue()!==timeModalDraft.initial);
 }
 function openTimeModal(target){
@@ -465,13 +474,19 @@ function closeTimeModal(){
 for(let hour=0;hour<24;hour++){
  const button=document.createElement('button');button.type='button';button.textContent=pad2(hour);button.dataset.hour=hour;
  button.setAttribute('aria-label','Hour '+pad2(hour));
- button.addEventListener('click',()=>{timeModalDraft.hour=hour;updateTimeModal()});
+ button.addEventListener('click',()=>{
+  const minutes=[0,10,20,30,40,50].filter(minute=>allowedModalTime(hour,minute));
+  if(!minutes.length)return;
+  timeModalDraft.hour=hour;
+  if(!minutes.includes(timeModalDraft.minute))timeModalDraft.minute=minutes.reduce((best,value)=>Math.abs(value-timeModalDraft.minute)<Math.abs(best-timeModalDraft.minute)?value:best);
+  updateTimeModal();
+ });
  $('timeHours').append(button);
 }
 for(let minute=0;minute<60;minute+=10){
  const button=document.createElement('button');button.type='button';button.textContent=pad2(minute);button.dataset.minute=minute;
  button.setAttribute('aria-label','Minute '+pad2(minute));
- button.addEventListener('click',()=>{timeModalDraft.minute=minute;updateTimeModal()});
+ button.addEventListener('click',()=>{if(!allowedModalTime(timeModalDraft.hour,minute))return;timeModalDraft.minute=minute;updateTimeModal()});
  $('timeMinutes').append(button);
 }
 $('rangeFromButton').addEventListener('click',()=>openTimeModal('rangeFrom'));
@@ -479,6 +494,7 @@ $('rangeToButton').addEventListener('click',()=>openTimeModal('rangeTo'));
 $('cancelTimeModal').addEventListener('click',closeTimeModal);
 $('timeModalBackdrop').addEventListener('click',event=>{if(event.target===$('timeModalBackdrop'))closeTimeModal()});
 $('setTimeModal').addEventListener('click',()=>{
+ if(!allowedModalTime(timeModalDraft.hour,timeModalDraft.minute))return;
  $(timeModalDraft.target).value=timeModalValue();
  $(timeModalDraft.target).dispatchEvent(new Event('input',{bubbles:true}));
  closeTimeModal();
@@ -677,7 +693,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.230')
+ void import('../noticeboard/sponsors.mjs?v=1.1.231')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
