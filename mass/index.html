@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.237"></script>
+<head><script src="../app-config.js?v=1.1.238"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -169,7 +169,10 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .place-choices button{display:block;width:100%;min-width:0;justify-self:stretch;touch-action:pan-y}
     #placeDropdown{flex:0 0 40px;border:1px solid var(--edge);border-radius:8px;background:var(--page);color:var(--ink);font:inherit;cursor:pointer}
     .place-choices button.active{background:#1b4960;border-color:var(--mint)}
-    .place-choices{display:grid;max-height:220px;overflow:auto;gap:3px}
+    .place-choices{display:grid;grid-auto-rows:minmax(44px,auto);align-content:start;max-height:220px;overflow:auto;gap:4px;padding:6px;border:3px solid #d5f3f5;border-radius:12px;background:var(--panel);scroll-padding:6px;overscroll-behavior:contain}
+    :root[data-theme=light] .place-choices{border-color:#507f94}
+    .place-choices button.pressed,.place-choices button:active{background:#28556e;border-color:#d5f3f5}
+    :root[data-theme=light] .place-choices button.pressed,:root[data-theme=light] .place-choices button:active{background:#dceef8;border-color:#507f94}
     .place-choices button[aria-pressed=true]{border-color:var(--mint)}
       .mass-loading{position:fixed;inset:0;z-index:35;display:grid;place-items:center;pointer-events:none}
     .mass-loading[hidden]{display:none}
@@ -220,7 +223,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
   </script>
-<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.237"></head>
+<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.238"></head>
 <body>
   <header class="page-header">
     <a class="home-icon" href="../" aria-label="Bag Day Home" title="Bag Day Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a>
@@ -330,7 +333,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     <div id="results"></div>
   </section>
   
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.237"></script><script src="../js/analytics.js?v=1.1.237"></script><script src="../js/advert-policy.js?v=1.1.237"></script><script src="../js/community-adverts.js?v=1.1.237"></script><script src="../js/sponsor-carousel.js?v=1.1.237"></script><script src="../js/sponsors.js?v=1.1.237"></script><script type="module" src="finder.mjs?v=1.1.237"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.238"></script><script src="../js/analytics.js?v=1.1.238"></script><script src="../js/advert-policy.js?v=1.1.238"></script><script src="../js/community-adverts.js?v=1.1.238"></script><script src="../js/sponsor-carousel.js?v=1.1.238"></script><script src="../js/sponsors.js?v=1.1.238"></script><script type="module" src="finder.mjs?v=1.1.238"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>

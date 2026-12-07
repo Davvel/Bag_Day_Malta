@@ -1,5 +1,5 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.237';
-import {MASS_LANGUAGES,massLanguages,languageLabel} from './schedule.mjs?v=1.1.237';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.238';
+import {MASS_LANGUAGES,massLanguages,languageLabel} from './schedule.mjs?v=1.1.238';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -576,14 +576,45 @@ function renderLocalityChoices(query=''){
   button.textContent=option.textContent;
   button.setAttribute('aria-selected',String(option.selected));
   button.setAttribute('aria-pressed',String(option.selected));
-  // Keep the keyboard/focus from shifting the list before a row tap completes.
-  // Pointer cancellation still allows touch scrolling without selecting a row.
-  button.addEventListener('pointerdown',event=>{if(event.isPrimary!==false&&event.button===0)event.preventDefault()});
-  button.addEventListener('click',()=>{
+  let gesture=null,ignorePointerClick=false,committed=false;
+  const selectLocality=(touch=false)=>{
+   if(committed)return;
+   committed=true;
    $('radius').value=String(option.value===''?minimumRadius:maximumRadius);
    if(option.value==='')$('gpsEnabled').checked=true;
    $('place').value=option.value;
-   syncFilterControls();closeLocalityChoices();$('placeToggle').focus();
+   syncFilterControls();closeLocalityChoices();
+   if(touch)$('placeToggle').blur();
+   else $('placeToggle').focus({preventScroll:true});
+  };
+  // Commit touch taps on release, before keyboard/layout changes can lose click.
+  // Scrolling, dragging and cancelled pointers never commit a selection.
+  button.addEventListener('pointerdown',event=>{
+   if(event.isPrimary===false||event.button!==0)return;
+   gesture={id:event.pointerId,x:event.clientX,y:event.clientY,scroll:list.scrollTop,moved:false};
+   ignorePointerClick=false;
+   button.classList.add('pressed');
+   event.preventDefault();
+  });
+  button.addEventListener('pointermove',event=>{
+   if(!gesture||gesture.id!==event.pointerId)return;
+   if(Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>10){gesture.moved=true;button.classList.remove('pressed')}
+  });
+  button.addEventListener('pointercancel',()=>{
+   gesture=null;ignorePointerClick=true;button.classList.remove('pressed');
+  });
+  button.addEventListener('pointerup',event=>{
+   if(!gesture||gesture.id!==event.pointerId)return;
+   const valid=!gesture.moved&&Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)<=10&&list.scrollTop===gesture.scroll;
+   gesture=null;button.classList.remove('pressed');
+   ignorePointerClick=!valid;
+   if(valid&&(event.pointerType==='touch'||event.pointerType==='pen')){
+    event.preventDefault();selectLocality(true);
+   }
+  });
+  button.addEventListener('click',event=>{
+   if(ignorePointerClick&&event.detail!==0){event.preventDefault();return}
+   selectLocality();
   });
   return button;
  }));
@@ -736,7 +767,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.237')
+ void import('../noticeboard/sponsors.mjs?v=1.1.238')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
