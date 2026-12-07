@@ -1,4 +1,4 @@
-import {API,esc} from '../noticeboard/shared.mjs?v=1.1.239';
+import {API,esc} from '../noticeboard/shared.mjs?v=1.1.240';
 export {esc};
 export const labels={pending:'Open',collecting:'Open',ready:'Open',in_progress:'Under review by council',completed:'Closed — Completed',cannot_complete:'Closed — Cannot complete',declined:'Blocked'};
 export const channelLabels={active:'Open',paused:'Temporarily closed',inactive:'Closed'};

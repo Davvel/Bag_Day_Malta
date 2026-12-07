@@ -1,5 +1,5 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.239';
-import {MASS_LANGUAGES,massLanguages,languageLabel} from './schedule.mjs?v=1.1.239';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.240';
+import {MASS_LANGUAGES,massLanguages,languageLabel} from './schedule.mjs?v=1.1.240';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -786,7 +786,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.239')
+ void import('../noticeboard/sponsors.mjs?v=1.1.240')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
