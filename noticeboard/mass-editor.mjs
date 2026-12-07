@@ -6,22 +6,101 @@ export async function massDesk(root,page,token,back){
  const api='/noticeboard/'+page.page_id+'/mass';
  const call=(suffix='',method='GET',body)=>request(api+suffix,{method,token,body});
  let onlyReview=false;
- const needs=c=>[...Object.entries(c.exceptions||{}).map(([key,times])=>times.some(t=>!c.exceptionLanguages?.[key]?.[t]?.length)),...Object.values(c.schedules||{}).flatMap(s=>s.enabled?Object.entries(s.times||{}).map(([key,times])=>times.some(t=>!s.languages?.[key]?.[t]?.length)):[])].some(Boolean)||c.review||c.lat==null||c.lon==null||['winter','summer'].some(season=>!c.schedules?.[season]?.enabled||c.schedules[season].review);
- async function list(){
-  const data=await call(),pending=(data.research||[]).filter(r=>r.status==='pending');
+ let search='';
+ root.classList.add('mass-desk');
+ function reviewReasons(church, pendingIds){
+  const missingLanguage=(times,languages)=>Object.entries(times||{}).some(
+   ([day,entries])=>entries.some(time=>!languages?.[day]?.[time]?.length));
+  const reasons=[];
+  if(church.review)reasons.push('Marked for review');
+  if(church.lat==null||church.lon==null)reasons.push('Missing coordinates');
+  for(const season of ['winter','summer']){
+   const schedule=church.schedules?.[season];
+   const label=season==='winter'?'Winter':'Summer';
+   if(!schedule?.enabled)reasons.push(label+' timetable disabled');
+   else if(schedule.review)reasons.push(label+' timetable needs review');
+  }
+  if(missingLanguage(church.exceptions,church.exceptionLanguages)||
+     Object.values(church.schedules||{}).some(s=>s.enabled&&missingLanguage(s.times,s.languages))){
+   reasons.push('Mass language missing');
+  }
+  if(pendingIds.has(church.id))reasons.push('Research to review');
+  return reasons;
+ }
+ async function list(message=''){
+  const data=await call();
+  const pending=(data.research||[]).filter(r=>r.status==='pending');
   const pendingIds=new Set(pending.map(r=>r.churchId).filter(Boolean));
-  root.innerHTML='<button data-back>‹ Church menu</button><h1>'+esc(page.locality_name)+' · Mass times</h1><label><input type="checkbox" id="review"> Needs review</label> <button id="newChurch">Add church</button> <button id="publishMass">Publish changes</button><p role="status"></p><section id="churchList"></section><details id="massResearch"><summary>Research awaiting review ('+pending.length+')</summary><p>These findings are not published. Edit the church and add only verified times. Monthly services need specific dates.</p><div></div></details>';
-  root.querySelector('[data-back]').onclick=back;
-  const filter=root.querySelector('#review'),publish=root.querySelector('#publishMass'),status=root.querySelector('[role=status]');
+  const churches=data.churches.map(church=>({church,reasons:reviewReasons(church,pendingIds)}))
+   .sort((a,b)=>a.church.name.localeCompare(b.church.name));
+  const locality=esc(page.locality_name);
+  root.innerHTML=`
+   <header class="mass-heading">
+    <button type="button" class="mass-secondary" data-back>← Church menu</button>
+    <p>${locality}</p>
+    <h1>Mass times</h1>
+   </header>
+   <section class="mass-publication" aria-label="Publication">
+    <div><p id="massPublicationStatus" role="status"></p><small>Publishing updates Mass times for all churches in ${locality}.</small></div>
+    <button type="button" id="publishMass">Publish changes</button>
+   </section>
+   <section aria-labelledby="massChurchesHeading">
+    <div class="mass-section-heading"><h2 id="massChurchesHeading">Churches</h2><button type="button" id="newChurch" class="mass-secondary">Add church</button></div>
+    <form class="mass-filters" role="search">
+     <label>Find a church<input type="search" id="massChurchSearch" placeholder="Search by name"></label>
+     <label class="mass-review-filter"><input type="checkbox" id="review"> Needs review (${churches.filter(row=>row.reasons.length).length})</label>
+    </form>
+    <p class="mass-result-count" role="status"></p>
+    <ul class="mass-church-list" id="churchList"></ul>
+   </section>
+   <details id="massResearch"><summary>Research awaiting review (${pending.length})</summary><p>Add verified times to the church schedule. Use specific dates for monthly services.</p><div></div></details>`;
+  root.querySelector('[data-back]').onclick=()=>{root.classList.remove('mass-desk');back()};
+  const filter=root.querySelector('#review');
+  const input=root.querySelector('#massChurchSearch');
+  const publish=root.querySelector('#publishMass');
+  const status=root.querySelector('#massPublicationStatus');
+  root.querySelector('.mass-filters').onsubmit=event=>event.preventDefault();
+  const normalized=value=>value.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
   function draw(){
-   const container=root.querySelector('#churchList');container.replaceChildren();
-   for(const c of data.churches.filter(c=>!onlyReview||needs(c)||pendingIds.has(c.id)).sort((a,b)=>a.name.localeCompare(b.name))){
-    const b=document.createElement('button');b.textContent=c.name+(needs(c)||pendingIds.has(c.id)?' · Needs review':'');b.onclick=()=>edit(c);container.append(b);
+   const query=normalized(search.trim());
+   const visible=churches.filter(({church,reasons})=>
+    (!onlyReview||reasons.length)&&normalized(church.name).includes(query));
+   const container=root.querySelector('#churchList');
+   container.replaceChildren();
+   root.querySelector('.mass-result-count').textContent=visible.length
+    ?visible.length+' of '+churches.length+' churches'
+    :churches.length?'No churches match these filters.':'No churches added yet.';
+   for(const {church,reasons} of visible){
+    const row=document.createElement('li');
+    const name=document.createElement('strong');
+    name.textContent=church.name;
+    const detail=document.createElement('small');
+    detail.textContent=reasons.join(' · ');
+    const description=document.createElement('div');
+    description.append(name,detail);
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='mass-secondary';
+    button.textContent='Edit schedule';
+    button.setAttribute('aria-label','Edit schedule for '+church.name);
+    button.onclick=()=>edit(church);
+    row.append(description,button);
+    container.append(row);
    }
   }
-  filter.checked=onlyReview;filter.onchange=()=>{onlyReview=filter.checked;draw()};draw();
-  publish.disabled=data.revision===data.published;status.textContent=publish.disabled?'Published':'Unpublished changes';
-  publish.onclick=async()=>{publish.disabled=true;try{await call('/publish','POST',{});await list()}catch(e){status.textContent=e.message;publish.disabled=false}};
+  filter.checked=onlyReview;
+  input.value=search;
+  filter.onchange=()=>{onlyReview=filter.checked;draw()};
+  input.oninput=()=>{search=input.value;draw()};
+  draw();
+  publish.disabled=data.revision===data.published;
+  status.textContent=message||(publish.disabled?'Up to date':'Saved · Awaiting publication');
+  publish.onclick=async()=>{
+   publish.disabled=true;
+   status.textContent='Publishing Mass times…';
+   try{await call('/publish','POST',{});await list()}
+   catch(e){status.textContent=e.message;publish.disabled=false}
+  };
   root.querySelector('#newChurch').onclick=()=>edit({name:'',times:{},exceptions:{},review:true});
   const research=root.querySelector('#massResearch div');
   for(const finding of pending){
@@ -35,8 +114,23 @@ export async function massDesk(root,page,token,back){
  }
  function edit(c){
   const field=(title,key,value,type='text')=>'<label>'+title+'<input name="'+key+'" type="'+type+'" '+(type==='number'?'step="any"':'')+' value="'+esc(String(value??''))+'"></label>';
-  root.innerHTML='<h1>'+esc(c.name||'Add church')+'</h1><form class="mass-edit-form">'+field('Church name','name',c.name)+field('Address','address',c.address)+field('Latitude','lat',c.lat,'number')+field('Longitude','lon',c.lon,'number')+'<p>Leave language unrecorded when it is not known. Set it for each Mass separately.</p><fieldset><legend>Special dates</legend><p>A date override replaces every regular Mass for that day. A date with no times means no Masses. Languages on special dates are set separately.</p><div id="specialMassDates"></div><button id="addSpecialMassDate" type="button">Add special date</button></fieldset>'+field('Church notice','notice',c.notice)+'<label><input name="review" type="checkbox" '+(c.review?'checked':'')+'> Needs review</label><p role="alert"></p><button id="saveMass" type="submit">Save</button> <button type="button" id="cancelMass">Cancel</button> '+(c.id?'<button type="button" id="deleteMass">Delete church</button>':'')+'</form>';
+  root.innerHTML='<h1>'+esc(c.name||'Add church')+'</h1><form class="mass-edit-form">'+field('Church name','name',c.name)+field('Address','address',c.address)+field('Latitude','lat',c.lat,'number')+field('Longitude','lon',c.lon,'number')+'<p>Leave language unrecorded when it is not known. Set it for each Mass separately.</p><fieldset><legend>Special dates</legend><p>A date override replaces every regular Mass for that day. A date with no times means no Masses. Languages on special dates are set separately.</p><div id="specialMassDates"></div><button id="addSpecialMassDate" type="button">Add special date</button></fieldset>'+field('Church notice','notice',c.notice)+'<label><input name="review" type="checkbox" '+(c.review?'checked':'')+'> Needs review</label><p role="alert"></p><button id="saveMass" type="submit">Save changes</button> <button type="button" id="cancelMass">Cancel</button> '+(c.id?'<button type="button" id="deleteMass">Delete church</button>':'')+'</form>';
   const form=root.querySelector('form'),error=form.querySelector('[role=alert]');form.elements.name.required=true;
+  const heading=root.querySelector('h1');
+  heading.className='mass-editor-title';
+  heading.insertAdjacentHTML('beforebegin','<button type="button" class="mass-secondary" id="massBack">← Churches</button><p class="mass-locality">'+esc(page.locality_name)+'</p>');
+  const details=document.createElement('section');
+  details.className='mass-detail-fields';
+  const specialDates=root.querySelector('#specialMassDates').closest('fieldset');
+  const actions=document.createElement('footer');
+  actions.className='mass-edit-actions';
+  for(const element of [...form.children]){
+   if(element.matches('label'))details.append(element);
+   if(element.matches('button,[role=alert]'))actions.append(element);
+   if(element.matches('p:not([role=alert])'))element.remove();
+  }
+  form.prepend(details);
+  form.append(actions);
   function addTime(container,time='',codes=[]){
    const row=document.createElement('div');row.className='mass-time-row';
    const input=document.createElement('input');input.type='time';input.step='60';input.value=time;input.required=true;input.setAttribute('aria-label','Mass start time');
@@ -57,7 +151,7 @@ export async function massDesk(root,page,token,back){
   seasonal.insertAdjacentHTML('beforeend','<div id="customSeasonMonths">'+field('Summer changeover month (1–12)','summerMonth',c.seasonRule?.summerMonth||3,'number')+field('Winter changeover month (1–12)','winterMonth',c.seasonRule?.winterMonth||10,'number')+'</div>');
   const insertion=root.querySelector('#specialMassDates').parentElement;insertion.before(seasonal);
   const mode=seasonal.querySelector('#seasonRuleMode');mode.value=c.seasonRule?.mode||'eu-dst';
-  const showRule=()=>{seasonal.querySelector('#customSeasonDates').hidden=mode.value!=='annual';seasonal.querySelector('#customSeasonMonths').hidden=mode.value!=='last-sunday'};mode.onchange=showRule;showRule();
+  const showRule=()=>{form.querySelector('#customSeasonDates').hidden=mode.value!=='annual';form.querySelector('#customSeasonMonths').hidden=mode.value!=='last-sunday'};mode.onchange=showRule;showRule();
   const seasonEditors={};
   for(const season of ['winter','summer']){
    const entry=c.schedules?.[season]||{};const group=document.createElement('fieldset');group.dataset.season=season;
@@ -65,6 +159,48 @@ export async function massDesk(root,page,token,back){
    if(entry.basis==='published-regular'){const note=document.createElement('p');note.textContent='The source publishes one regular timetable. These hours are provisionally used for this season; no separate seasonal hours were disclosed.';group.append(note)}
    const rows={};for(const day of days)rows[day]=addDay(group,day,entry.times?.[day],entry.languages?.[day]);
    seasonEditors[season]={group,rows};seasonal.append(group);
+  }
+  const changeover=document.createElement('section');
+  changeover.append(...[...seasonal.children].filter(element=>!element.matches('fieldset')));
+  const sectionPicker=document.createElement('nav');
+  sectionPicker.className='mass-section-picker';
+  sectionPicker.setAttribute('aria-label','Schedule sections');
+  const sections=[
+   ['Winter',seasonEditors.winter.group],
+   ['Summer',seasonEditors.summer.group],
+   ['Special dates',specialDates],
+   ['Church details',details],
+   ['Changeover dates',changeover]
+  ];
+  details.remove();
+  form.prepend(sectionPicker);
+  const controls=sections.map(([label,section],index)=>{
+   section.id='mass-editor-section-'+index;
+   actions.before(section);
+   const button=document.createElement('button');
+   button.type='button';
+   button.textContent=label;
+   button.setAttribute('aria-controls',section.id);
+   button.onclick=()=>showSection(section);
+   sectionPicker.append(button);
+   return {button,section};
+  });
+  seasonal.remove();
+  function showSection(active){
+   for(const {button,section} of controls){
+    section.hidden=section!==active;
+    button.setAttribute('aria-pressed',String(section===active));
+   }
+  }
+  showSection(c.id?seasonEditors.winter.group:details);
+  // Reveal the section containing the first invalid field before native focus.
+  form.addEventListener('invalid',event=>{
+   if(form.querySelector('input:invalid, select:invalid, textarea:invalid')!==event.target)return;
+   const section=controls.find(item=>item.section.contains(event.target))?.section;
+   if(section)showSection(section);
+  },true);
+  for(const button of [root.querySelector('#massBack'),root.querySelector('#cancelMass')]){
+   button.onclick=async()=>{try{await list()}catch(e){error.textContent=e.message}};
   }
   function addDate(date='',times=[],langs={},info={}){
    const group=document.createElement('section');group.className='mass-special-date';
@@ -75,7 +211,6 @@ export async function massDesk(root,page,token,back){
   }
   for(const [date,times] of Object.entries(c.exceptions||{}).sort())addDate(date,times,c.exceptionLanguages?.[date],c.exceptionInfo?.[date]);
   root.querySelector('#addSpecialMassDate').onclick=()=>addDate();
-  root.querySelector('#cancelMass').onclick=list;
   if(c.id)root.querySelector('#deleteMass').onclick=async()=>{if(confirm('Delete '+c.name+' and its Mass times?'))try{await call('/'+c.id,'DELETE',{revision:c.revision});await list()}catch(e){error.textContent=e.message}};
   const collect=container=>{
    const times=[],languages={};for(const row of container.querySelectorAll('.mass-time-row')){
@@ -98,7 +233,7 @@ export async function massDesk(root,page,token,back){
      const date=group.querySelector('.mass-override-date').value;if(!date||Object.hasOwn(exceptions,date))throw Error('Choose a different valid date for each override.');
      const result=collect(group);exceptions[date]=result.times;exceptionLanguages[date]=result.languages;exceptionInfo[date]={label:group.querySelector('.mass-occasion').value,source:group.querySelector('.mass-date-source').value,sourceUpdated:group.querySelector('.mass-date-updated').value||null,provisional:c.exceptionInfo?.[date]?.provisional??false};
     }
-    await call(c.id?'/'+c.id:'',c.id?'PATCH':'POST',{...c,name:values.name,address:values.address,notice:values.notice,lat:values.lat===''?null:Number(values.lat),lon:values.lon===''?null:Number(values.lon),review:!!values.review,checked:new Date().toISOString().slice(0,10),times,languages,exceptions,exceptionLanguages,exceptionInfo,schedules,seasonRule});await list();
+    await call(c.id?'/'+c.id:'',c.id?'PATCH':'POST',{...c,name:values.name,address:values.address,notice:values.notice,lat:values.lat===''?null:Number(values.lat),lon:values.lon===''?null:Number(values.lon),review:!!values.review,checked:new Date().toISOString().slice(0,10),times,languages,exceptions,exceptionLanguages,exceptionInfo,schedules,seasonRule});await list('Saved · Awaiting publication');
    }catch(e){error.textContent=e.message;button.disabled=false}
   };
  }
