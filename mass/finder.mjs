@@ -1,6 +1,6 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.245';
-import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes} from './schedule.mjs?v=1.1.245';
-import {estimatedDrivingMinutes,massStillVisible,reachableRecommendation} from './arrival.mjs?v=1.1.245';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.246';
+import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes} from './schedule.mjs?v=1.1.246';
+import {estimatedDrivingMinutes,massStillVisible,reachableRecommendation} from './arrival.mjs?v=1.1.246';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -173,7 +173,7 @@ function churchRow(result,recommended=false){
  const clock=result.time.slice(11);
  const isToday=date===today;
  if(!recommended){
-  const title=(isToday?'Today':date===tomorrow?'Tomorrow':massDateLabel(date))+' @ '+clock;
+  const title=(clock==='00:00'?massDateLabel(date):isToday?'Today':date===tomorrow?'Tomorrow':massDateLabel(date))+' @ '+clock+(clock==='00:00'?' (Midnight Mass)':'');
   card.append(massCardHeader(title,isToday?wallMinutes(result.time)-wallMinutes(now):null,'blue-mass-header',result.distance));
  }
  return card;
@@ -800,7 +800,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.245')
+ void import('../noticeboard/sponsors.mjs?v=1.1.246')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
@@ -808,7 +808,8 @@ async function runSearch(){
  const date=start.slice(0,10);
  const nextDay=new Date(Date.parse(date+'T00:00:00Z')+86400000).toISOString().slice(0,10);
  const midnight=wallMinutes(date+'T00:00');
- const dates=usingLiveTime||preset?.to>1440?[date,nextDay]:[date];
+ // Read tomorrow too: its 00:00 service also belongs at the end of today's list.
+ const dates=[date,nextDay];
  const currentMinute=wallMinutes(now);
  const startMinute=wallMinutes(start);
  const selectedKey=localityKey(selectedLocality);
@@ -824,8 +825,9 @@ async function runSearch(){
   }).filter(({time,minutes,languages})=>{
    if($('language').value&&!languages.includes($('language').value))return false;
    if(!massStillVisible(minutes,currentMinute))return false;
-   if(usingLiveTime&&time.slice(0,10)===nextDay)return minutes<=currentMinute+recommendationWindowMinutes;
-   if(preset)return minutes>=midnight+preset.from&&minutes<midnight+preset.to;
+   const nextMidnight=time===nextDay+'T00:00';
+   if(usingLiveTime&&time.slice(0,10)===nextDay)return nextMidnight||minutes<=currentMinute+recommendationWindowMinutes;
+   if(preset)return (nextMidnight&&mode==='anytime')||(minutes>=midnight+preset.from&&minutes<midnight+preset.to);
    return minutes>startMinute-recentMassMinutes;
   })
   .sort((a,b)=>a.waitMinutes-b.waitMinutes||a.distance-b.distance);
