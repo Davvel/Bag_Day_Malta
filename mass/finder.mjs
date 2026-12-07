@@ -1,4 +1,4 @@
-import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.229';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.230';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -60,12 +60,6 @@ const timePresets={
  anytime:{label:'Anytime',from:0,to:1440}
 };
 const recentMassMinutes=30;
-function currentTimePreset(now){
- const minute=wallMinutes(now)-wallMinutes(now.slice(0,10)+'T00:00');
- if(minute<300)return {label:'Night',from:0,to:300};
- return [timePresets.morning,timePresets.afternoon,timePresets.evening,timePresets.night]
-  .find(preset=>minute>=preset.from&&minute<preset.to);
-}
 function searchPreset(mode,from,to){
  if(mode!=='range')return timePresets[mode];
  const minutes=clock=>wallMinutes('1970-01-01T'+clock);
@@ -340,7 +334,7 @@ function updateSelectedTimeSummary(){
  const [chosen,mode,from,to]=$('when').value.split('|');
  const now=maltaNow();
  const value=chosen||now;
- const preset=chosen?searchPreset(mode,from,to):currentTimePreset(value);
+ const preset=chosen?searchPreset(mode,from,to):timePresets.anytime;
  const [date,clock]=compactSearchTime(value).replace(/ Malta time$/,'').split(' · ');
  const dayOffset=(wallMinutes(value.slice(0,10)+'T00:00')-wallMinutes(now.slice(0,10)+'T00:00'))/1440;
  const relative=!chosen?'Now':dayOffset===0?'Today':dayOffset===1?'Tomorrow':
@@ -372,7 +366,7 @@ function renderCalendar(){
    if(key<maltaNow().slice(0,10))return;
    pickerDraft.date=key;
    if(!pickerTimeExplicit){
-    const mode=key>maltaNow().slice(0,10)?'anytime':currentPresetKey(maltaNow());
+    const mode='anytime';
     document.querySelectorAll('input[name=timePreset]').forEach(input=>{input.checked=input.value===mode});
     automaticPickerMode=key===maltaNow().slice(0,10)?mode:null;
    }
@@ -383,9 +377,6 @@ function renderCalendar(){
   grid.append(button);
  }
 }
-function currentPresetKey(now){
- return Object.keys(timePresets).find(key=>timePresets[key].label===currentTimePreset(now).label);
-}
 let automaticPickerMode=null;
 function openDateTimePicker(){
  returnFocus=$('openDateTimePicker');
@@ -395,7 +386,7 @@ function openDateTimePicker(){
  initialPickerState='';
  $('rangeFrom').value=from||'09:00';$('rangeTo').value=to||'11:30';
  pickerTimeExplicit=timeSelectionExplicit;
- automaticPickerMode=$('when').value?null:currentPresetKey(value);
+ automaticPickerMode=$('when').value?null:'anytime';
  const initialMode=!pickerTimeExplicit&&value.slice(0,10)>maltaNow().slice(0,10)?'anytime':mode||automaticPickerMode||'range';
  document.querySelectorAll('input[name=timePreset]').forEach(input=>{input.checked=input.value===initialMode});
  const [date,clock]=value.split('T');
@@ -639,7 +630,7 @@ async function runSearch(){
 
  const now=maltaNow();
  const [selectedStart,mode,from,to]=($('when').value||now).split('|');
- const preset=$('when').value?searchPreset(mode,from,to):currentTimePreset(now);
+ const preset=$('when').value?searchPreset(mode,from,to):timePresets.anytime;
  lastSearchStart=selectedStart;
  syncFilterControls();
  const locality=$('place').value==='*'?savedHomeLocality():localityCentres.find(item=>item.name===$('place').value);
@@ -686,7 +677,7 @@ async function runSearch(){
  if(sequence!==searchId)return;
  showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name;
- void import('../noticeboard/sponsors.mjs?v=1.1.229')
+ void import('../noticeboard/sponsors.mjs?v=1.1.230')
   .then(({syncNoticeboardSponsors})=>{
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
