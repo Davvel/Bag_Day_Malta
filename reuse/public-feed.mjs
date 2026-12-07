@@ -1,5 +1,5 @@
-import {REUSE_CONFIG} from './config.mjs?v=1.1.249';
-import {validatePublicFeed,selectPublicItems} from './feed-data.mjs?v=1.1.249';
+import {REUSE_CONFIG} from './config.mjs?v=1.1.251';
+import {validatePublicFeed,selectPublicItems} from './feed-data.mjs?v=1.1.251';
 let cached=null,loadedAt=0,pending=null,epoch=0;
 export function invalidatePublicFeed(){cached=null;loadedAt=0;epoch++;pending=null}
 export async function loadPublicFeed({force=false}={}){

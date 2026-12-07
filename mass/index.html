@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.249"></script>
+<head><script src="../app-config.js?v=1.1.251"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -219,11 +219,22 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .time-grid button[aria-pressed=true]{border:2px solid var(--mint);background:var(--rec);color:var(--mint)}
     .time-grid button:focus-visible,.range-time-button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
     .church-meta{white-space:normal;overflow:visible;line-height:1.3}
+    .locality-picker-backdrop{position:fixed;inset:0;z-index:100;display:block;background:var(--panel);overscroll-behavior:none}
+    .locality-picker-backdrop[hidden]{display:none}
+    .locality-picker{height:100%;height:100dvh;display:flex;flex-direction:column;gap:14px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:760px;margin:auto}
+    .locality-picker .place-input-row{flex-shrink:0}
+    .locality-picker .place-choices{flex:1;min-height:0;max-height:none;overflow-y:auto}
+    .locality-picker .place-choices[hidden]{display:none}
+    #massDataNotice .offline-icon{display:inline-block;width:21px;height:21px;vertical-align:middle;margin-right:7px;color:#f05252}
+    .church-filter{display:grid;gap:5px;margin:12px 0}
+    .church-filter-row{display:flex;align-items:center;gap:8px;min-width:0}
+    .church-filter-row select{flex:1;min-width:0;text-overflow:ellipsis}
+    #churchFilterBar[hidden],#clearChurchFilter[hidden]{display:none}
   </style>
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
   </script>
-<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.249"></head>
+<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.251"></head>
 <body>
   <header class="page-header">
     <a class="home-icon" href="../" aria-label="Bag Day Home" title="Bag Day Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a>
@@ -254,7 +265,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     </div>
     <form id="filters">
       <label class="gps-switch"><input id="gpsEnabled" type="checkbox" role="switch" checked> Use my GPS location</label>
-      <div class="field" id="localityField"><label for="placeToggle">Locality</label><div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div><select id="place" hidden><option value="">Nearest locality</option><option value="*">All localities</option></select><small id="localityHint"></small></div>
+      <div class="field" id="localityField"><label for="openLocalityPicker">Locality</label><button id="openLocalityPicker" class="place-toggle" type="button" aria-haspopup="dialog" aria-controls="localityPickerBackdrop">Nearest locality</button><select id="place" hidden><option value="">Nearest locality</option><option value="*">All localities</option></select><small id="localityHint"></small></div>
       <div class="field"><label for="openDateTimePicker">Date and time in Malta</label>
         <button id="openDateTimePicker" type="button" class="date-time-control" aria-haspopup="dialog" aria-describedby="selectedTimeSummary"><span id="selectedTimeSummary" class="selected-time"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></button>
         <button id="useCurrentTime" type="button" class="current-time-button">Use current time</button><input id="when" type="hidden"></div>
@@ -323,6 +334,10 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <button id="applyPageRadius" class="widen-radius" type="submit" hidden>Apply</button>
       <button id="refreshMasses" class="widen-radius mass-refresh" type="button" aria-label="Refresh Masses" title="Refresh Masses">↻</button>
     </form>
+  <div id="churchFilterBar" class="church-filter" hidden>
+    <label for="churchFilter">Church</label>
+    <div class="church-filter-row"><select id="churchFilter" aria-label="Filter by church"><option value="">All churches</option></select><button id="clearChurchFilter" type="button" class="filter-toggle" aria-label="Clear church filter" title="Show all churches" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
+  </div>
   <section id="recommendation" hidden aria-labelledby="startingSoonTitle"></section>
   <section id="upcoming" hidden aria-label="Upcoming Masses">
     <div class="results-toolbar">
@@ -334,7 +349,14 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     <div id="results"></div>
   </section>
   
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.249"></script><script src="../js/analytics.js?v=1.1.249"></script><script src="../js/advert-policy.js?v=1.1.249"></script><script src="../js/community-adverts.js?v=1.1.249"></script><script src="../js/sponsor-carousel.js?v=1.1.249"></script><script src="../js/sponsors.js?v=1.1.249"></script><script type="module" src="finder.mjs?v=1.1.249"></script>
+  <div id="localityPickerBackdrop" class="locality-picker-backdrop" hidden>
+    <section id="localityPicker" class="locality-picker" role="dialog" aria-modal="true" aria-labelledby="localityPickerTitle">
+      <header class="filter-panel-header"><h2 id="localityPickerTitle" class="filter-panel-title">Choose a locality</h2><button id="closeLocalityPicker" class="modal-close" type="button" aria-label="Close locality picker">×</button></header>
+      <label class="screen-reader-only" for="placeToggle">Search localities</label>
+      <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
+    </section>
+  </div>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.251"></script><script src="../js/analytics.js?v=1.1.251"></script><script src="../js/advert-policy.js?v=1.1.251"></script><script src="../js/community-adverts.js?v=1.1.251"></script><script src="../js/sponsor-carousel.js?v=1.1.251"></script><script src="../js/sponsors.js?v=1.1.251"></script><script type="module" src="finder.mjs?v=1.1.251"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
