@@ -315,7 +315,7 @@ function renderEmptySearch(matchCount){
  const spoken=language?' in '+language:'';
  $('emptySearchMessage').textContent='No Masses found'+area+' on '+displayDate(start)+time+spoken+' within '+radius+' km.';
  const changes=[];
- if(radius<maximumRadius)changes.push('widening the radius');
+ if(radius<maximumRadius)changes.push('increasing the search distance');
  if(locality)changes.push('choosing All localities');
  if(language)changes.push('selecting Any language');
  changes.push('changing the date or time');
@@ -333,7 +333,7 @@ function updateContext(start,label,radius,preset,selectedLocality){
  const dateText=document.createElement('strong');
  dateText.className='search-summary-date';
  dateText.textContent=shortDate(start);
- filterLine.append(dateText,' · '+preset.label+' · Radius: '+radius+' km');
+ filterLine.append(dateText,' · '+preset.label+' · Distance: '+radius+' km');
  if($('language').value)filterLine.append(' · '+MASS_LANGUAGES[$('language').value]);
  $('context').replaceChildren(locationLine,filterLine);
 }
