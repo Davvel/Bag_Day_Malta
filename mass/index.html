@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.272"></script>
+<head><script src="../app-config.js?v=1.1.273"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -211,10 +211,17 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     :is(.radius-select,#churchFilter,#sortMode):focus{outline:none}
     :is(.radius-select,#churchFilter,#sortMode):focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
     .radius-stepper .radius-select{width:76px;min-height:44px;padding-inline:8px 22px;border:0;border-inline:1px solid var(--edge);border-radius:0;background-position:right 6px center;font-weight:700}
-    .radius-actions{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
     #pageRadius #applyPageRadius{flex:0 0 auto;min-height:44px;padding:8px;font-size:14px}
     #pageRadius .mass-refresh{flex:0 0 44px}
-    @media(max-width:315px){#pageRadius.radius-pending .mass-refresh{display:none}}
+    @media(max-width:390px){
+      .radius-stepper button{width:clamp(30px,11.25vw,44px);flex-basis:clamp(30px,11.25vw,44px)}
+      #pageRadius.radius-pending .mass-refresh{display:none}
+    }
+    @media(max-width:300px){
+      #pageRadius{gap:4px}
+      .radius-stepper .radius-select{width:68px}
+      #pageRadius #applyPageRadius{padding-inline:6px}
+    }
     .time-grid button:disabled{opacity:.25;cursor:default}
     #pageRadius .mass-refresh{width:44px;padding:0;border-color:var(--edge)}
     .range-time-button{width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--accent);border-radius:9px;background:var(--page);color:var(--ink);font:700 20px system-ui;cursor:pointer}
@@ -337,11 +344,16 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     </section>
   </div>
     <form id="pageRadius" aria-label="Search radius">
-      <div class="radius-stepper"><button data-radius-step="-1" type="button" aria-label="Decrease radius">−</button><select class="radius-select" aria-label="Search radius in kilometres" title="Choose a radius from 1 to 40 km"></select><input type="hidden" value="1"><button data-radius-step="1" type="button" aria-label="Increase radius">+</button></div>
-      <div class="radius-actions">
-        <button id="applyPageRadius" class="widen-radius" type="submit" hidden>Apply</button>
-        <button id="refreshMasses" class="widen-radius mass-refresh" type="button" aria-label="Refresh Masses" title="Refresh Masses">↻</button>
+      <div class="radius-stepper">
+        <button data-radius-jump="1" type="button" aria-label="Set radius to 1 km" title="Set radius to 1 km">«</button>
+        <button data-radius-step="-1" type="button" aria-label="Decrease radius">−</button>
+        <select class="radius-select" aria-label="Search radius in kilometres" title="Choose a radius from 1 to 40 km"></select>
+        <input type="hidden" value="1">
+        <button data-radius-step="1" type="button" aria-label="Increase radius">+</button>
+        <button data-radius-jump="40" type="button" aria-label="Set radius to 40 km" title="Set radius to 40 km">»</button>
       </div>
+      <button id="applyPageRadius" class="widen-radius" type="submit" hidden>Apply</button>
+      <button id="refreshMasses" class="widen-radius mass-refresh" type="button" aria-label="Refresh Masses" title="Refresh Masses">↻</button>
     </form>
   <div id="resultsToolbar" class="results-toolbar" hidden>
     <div id="churchFilterBar" class="church-filter" hidden><select id="churchFilter" aria-label="Filter by church"><option value="">All churches</option></select><button id="clearChurchFilter" type="button" class="filter-toggle" aria-label="Clear church filter" title="Show all churches" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
@@ -363,7 +375,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.272"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.273"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>

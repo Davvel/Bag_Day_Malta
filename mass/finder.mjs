@@ -597,8 +597,10 @@ function syncRadiusStepper(input){
  const stepper=input.closest('.radius-stepper');
  input.value=String(value);
  stepper.querySelector('.radius-select').value=String(value);
- stepper.querySelector('[data-radius-step="-1"]').disabled=value===minimumRadius;
- stepper.querySelector('[data-radius-step="1"]').disabled=value===maximumRadius;
+ for(const button of stepper.querySelectorAll('button')){
+  button.disabled=button.dataset.radiusJump!==undefined?value===Number(button.dataset.radiusJump):
+   value+Number(button.dataset.radiusStep)<minimumRadius||value+Number(button.dataset.radiusStep)>maximumRadius;
+ }
 }
 function bindRadiusStepper(input){
  const stepper=input.closest('.radius-stepper');
@@ -610,8 +612,8 @@ function bindRadiusStepper(input){
   input.dispatchEvent(new Event('input',{bubbles:true}));
  }
  select.addEventListener('change',()=>setRadius(select.value));
- for(const button of stepper.querySelectorAll('[data-radius-step]')){
-  button.addEventListener('click',()=>setRadius(Number(input.value)+Number(button.dataset.radiusStep)));
+ for(const button of stepper.querySelectorAll('button')){
+  button.addEventListener('click',()=>setRadius(button.dataset.radiusJump??Number(input.value)+Number(button.dataset.radiusStep)));
  }
  syncRadiusStepper(input);
 }
