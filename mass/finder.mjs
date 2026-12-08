@@ -1,7 +1,7 @@
 import {readCached,checkSchedules} from './cache.mjs?v=1.1.252';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes} from './schedule.mjs?v=1.1.252';
-import {estimatedDrivingMinutes,massStillVisible,reachableRecommendation,orderChurchGroups} from './arrival.mjs?v=1.1.257';
+import {massStillVisible,reachableRecommendation,orderChurchGroups} from './arrival.mjs?v=1.1.257';
 
 const $=id=>document.getElementById(id);
 const clockFormatKey='bag-day-mass-clock-format-v1';
@@ -81,13 +81,6 @@ function searchPreset(mode,from,to){
 function presetSummary(value,preset){
  return compactSearchTime(value).split(' · ')[0]+' · '+preset.label;
 }
-function relativeTime(minutes){
- if(minutes===0)return 'Starting now';
- if(minutes<0)return 'Started '+(-minutes)+' min ago';
- if(minutes<60)return 'in '+minutes+(minutes===1?' minute':' minutes');
- const hours=Math.floor(minutes/60), rest=minutes%60;
- return 'in '+hours+(rest?' hr '+rest+' min':hours===1?' hour':' hours');
-}
 function iconLink(href,label,svg,className=''){
  const link=document.createElement('a');
  link.className='icon-link '+className;
@@ -120,7 +113,7 @@ function compactSearchTime(value, includeYear=false){
  return new Intl.DateTimeFormat('en-GB',options).format(date)+' · '+value.slice(11,16)+' Malta time';
 }
 const cardDistance=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
-let show12HourTimes=readPreference(clockFormatKey)==='12h';
+let show12HourTimes=readPreference(clockFormatKey)!=='24h';
 function updateTimeToggle(button){
  const time=button.querySelector('time');
  const clock=time.dateTime.slice(11,16);
@@ -136,7 +129,7 @@ document.addEventListener('click',event=>{
  savePreference(clockFormatKey,show12HourTimes?'12h':'24h');
  for(const button of document.querySelectorAll('.church-time-toggle'))updateTimeToggle(button);
 });
-function churchRow(results,now,recommendation=null){
+function churchRow(results,now){
  const result=results[0];
  const church=result.church;
  const card=document.createElement('article');
@@ -181,15 +174,20 @@ function churchRow(results,now,recommendation=null){
   const language=document.createElement('span');
   language.className='church-time-language';
   language.textContent=languageLabel(mass.languages);
-  row.append(timeToggle,language);
   const offset=mass.minutes-current;
-  if((date===today&&offset<0)||mass===recommendation||clock==='00:00'){
+  row.append(timeToggle);
+  if(date===today&&offset<0){
+   row.classList.add('church-time-started');
+   const started=document.createElement('span');
+   started.className='started';
+   started.textContent='Started '+(-offset)+' min ago';
+   row.append(started);
+  }
+  row.append(language);
+  if(clock==='00:00'){
    const note=document.createElement('span');
-   note.className=offset<0?'church-time-note started':'church-time-note';
-   const noteText=clock==='00:00'?['Midnight Mass']:[];
-   if(offset<0||mass===recommendation)noteText.push(relativeTime(offset).replace(/^in /,'In '));
-   if(mass===recommendation)noteText.push('Est. drive: '+estimatedDrivingMinutes(mass.distance)+' min');
-   note.textContent=noteText.join(' · ');
+   note.className='church-time-note';
+   note.textContent='Midnight Mass';
    row.append(note);
   }
   times.append(row);
@@ -223,6 +221,19 @@ function clearResults(){
  $('emptySearch').hidden=true;
  syncChurchFilter();
 }
+function fitCardDistances(){
+ const buttons=[...document.querySelectorAll('.church-distance')];
+ for(const button of buttons)button.style.removeProperty('font-size');
+ const sizes=buttons.map(button=>{
+  if(!button.clientWidth||button.scrollWidth<=button.clientWidth)return null;
+  const normalSize=parseFloat(getComputedStyle(button).fontSize);
+  return Math.max(12,Math.floor(normalSize*button.clientWidth/button.scrollWidth*10)/10);
+ });
+ buttons.forEach((button,index)=>{
+  if(sizes[index]!==null)button.style.fontSize=sizes[index]+'px';
+ });
+}
+window.addEventListener('resize',fitCardDistances);
 // Build choices from the full result set, never from the church-filtered subset.
 function syncChurchFilter(){
  const churchesById=new Map(displayedMatches.map(row=>[row.church.id,row.church]));
@@ -265,7 +276,7 @@ function renderChurchResults(){
   header.textContent='Starting Soon';
   panel.append(header);
   if(recommendation){
-   panel.append(churchRow([recommendation],now,recommendation));
+   panel.append(churchRow([recommendation],now));
   }else{
    const message=document.createElement('p');
    message.textContent='No Mass found to start in 45 minutes.';
@@ -274,7 +285,7 @@ function renderChurchResults(){
  }
  const remaining=visibleMatches.filter(result=>result!==recommendation);
  $('sortControl').hidden=!remaining.length&&!recommendation;
- if(!remaining.length){$('upcoming').hidden=true;return}
+ if(!remaining.length){$('upcoming').hidden=true;fitCardDistances();return}
  if($('sortMode').value==='distance')remaining.sort((a,b)=>a.distance-b.distance||a.time.localeCompare(b.time));
  else remaining.sort(byTime);
  $('upcoming').setAttribute('aria-label',recommendation?'Other Masses':'Masses');
@@ -291,6 +302,7 @@ function renderChurchResults(){
   for(const result of remaining)$('results').append(churchRow([result],now));
  }
  $('upcoming').hidden=false;
+ fitCardDistances();
 }
 function renderEmptySearch(){
  const panel=$('emptySearch');
@@ -318,11 +330,7 @@ function updateContext(start,label,radius,preset,selectedLocality){
  locationLine.textContent=area+(selectedLocality?' · '+selectedLocality+' (Selected)':'');
  const filterLine=document.createElement('span');
  const dateAndTime=preset?presetSummary(start,preset):compactSearchTime(start).replace(/ Malta time$/,'');
- filterLine.textContent=dateAndTime+' · ';
- const radiusGroup=document.createElement('span');
- radiusGroup.className='search-radius';
- radiusGroup.append('Radius: '+radius+' km',distanceHelpButton());
- filterLine.append(radiusGroup);
+ filterLine.textContent=dateAndTime+' · Radius: '+radius+' km';
  if($('language').value)filterLine.append(' · '+MASS_LANGUAGES[$('language').value]);
  $('context').replaceChildren(locationLine,filterLine);
 }
@@ -348,12 +356,10 @@ let settingsSnapshot=null;
 let settingsReturnFocus=null;
 function distanceHelpButton(distanceText){
  const button=document.createElement('button');
- button.type='button';button.className='distance-info';button.textContent='ⓘ';
- if(distanceText){
-  button.className='church-distance';
-  button.textContent=distanceText;
-  button.title=distanceText;
- }else button.setAttribute('aria-label','Explain radius and distances');
+ button.type='button';
+ button.className='church-distance';
+ button.textContent=distanceText;
+ button.title=distanceText;
  button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','distanceHelp');
  button.addEventListener('click',()=>showDistanceHelp(button));
  return button;
@@ -365,10 +371,11 @@ function showDistanceHelp(trigger){
 }
 function hideDistanceHelp(){
  $('distanceHelpBackdrop').hidden=true;syncModalState();
- const trigger=helpReturnFocus?.isConnected?helpReturnFocus:$('context').querySelector('.distance-info');
+ const trigger=helpReturnFocus?.isConnected?helpReturnFocus:$('context');
  trigger?.focus();
 }
 $('closeDistanceHelp').addEventListener('click',hideDistanceHelp);
+$('openDistanceHelp').addEventListener('click',event=>showDistanceHelp(event.currentTarget));
 $('distanceHelpBackdrop').addEventListener('click',event=>{if(event.target===$('distanceHelpBackdrop'))hideDistanceHelp()});
 function syncModalState(){
  const active=!$('localityPickerBackdrop').hidden?'localityPickerBackdrop':!$('distanceHelpBackdrop').hidden?'distanceHelpBackdrop':!$('timeModalBackdrop').hidden?'timeModalBackdrop':!$('pickerBackdrop').hidden?'pickerBackdrop':!$('settingsBackdrop').hidden?'settingsBackdrop':null;
@@ -382,6 +389,7 @@ function showSettings(){
  settingsReturnFocus=document.activeElement;
  $('settingsBackdrop').hidden=false;
  $('toggleSettings').setAttribute('aria-expanded','true');
+ $('context').setAttribute('aria-expanded','true');
  $('toggleSettings').setAttribute('aria-label','Close search settings');
  $('toggleSettings').title='Close search settings';
  syncModalState();
@@ -401,6 +409,7 @@ function hideSettings(discardChanges=true){
  closeLocalityChoices();
  $('settingsBackdrop').hidden=true;
  $('toggleSettings').setAttribute('aria-expanded','false');
+ $('context').setAttribute('aria-expanded','false');
  $('toggleSettings').setAttribute('aria-label','Change date, locality or language');
  $('toggleSettings').title='Change search settings';
  settingsSnapshot=null;
@@ -637,6 +646,7 @@ function bindRadiusStepper(input){
 }
 for(const id of ['place','language'])$(id).addEventListener('change',syncFilterControls);
 $('toggleSettings').addEventListener('click',()=>showSettings());
+$('context').addEventListener('click',()=>showSettings());
 $('closeSettings').addEventListener('click',()=>hideSettings(true));
 $('cancelSettings').addEventListener('click',()=>hideSettings(true));
 $('settingsBackdrop').addEventListener('click',event=>{if(event.target===$('settingsBackdrop'))hideSettings(true)});
@@ -788,7 +798,7 @@ for(const type of ['click','focusin'])document.addEventListener(type,event=>{
  if(!$('placeChoices').hidden&&!$('localityPicker').contains(event.target)&&event.target!==$('openLocalityPicker'))closeLocalityChoices();
 });
 const pageRadius=$('pageRadius').querySelector('input');
-const radiusBackdropElements=document.querySelectorAll('.page-header,.search-overview,#massDataNotice,#status,#resultsToolbar,#recommendation,#emptySearch,#upcoming,#sponsorDock,#refreshMasses');
+const radiusBackdropElements=document.querySelectorAll('.page-header,#context,#massDataNotice,#status,#resultsToolbar,#recommendation,#emptySearch,#upcoming,#sponsorDock,#refreshMasses');
 let applyingRadius=false;
 bindRadiusStepper(pageRadius);
 function syncPageApply(){
@@ -853,11 +863,13 @@ function showLoading(){
  $('massLoadingMessage').textContent='Fetching Mass Data';
  $('massLoading').hidden=false;
  $('toggleSettings').disabled=true;
+ $('context').disabled=true;
  for(const control of $('pageRadius').querySelectorAll('button,select'))control.disabled=true;
 }
 function stopLoading(){
  $('massLoading').hidden=true;
  $('toggleSettings').disabled=false;
+ $('context').disabled=false;
  $('applyPageRadius').disabled=false;
  $('refreshMasses').disabled=false;
  $('pageRadius').querySelector('.radius-select').disabled=false;
