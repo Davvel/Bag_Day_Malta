@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.255"></script>
+<head><script src="../app-config.js?v=1.1.257"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -61,25 +61,30 @@
     .sort-control{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;font-weight:650;white-space:nowrap}
     .sort-control select{width:auto;min-height:44px;padding:6px 8px;font-size:14px}
     .church-row{margin:10px 0;border:1px solid var(--edge);border-radius:14px;background:var(--panel)}
-    .church-name{margin:0;padding:0 12px;border-bottom:1px solid var(--edge);border-radius:13px 13px 0 0;background:var(--page);font-size:clamp(16px,4.4vw,20px);line-height:1.25;overflow-wrap:anywhere}
+    .church-name{margin:0;padding:0 12px;border-bottom:1px solid color-mix(in srgb,var(--edge),transparent 40%);border-radius:13px 13px 0 0;background:color-mix(in srgb,var(--panel),var(--page) 45%);font-size:clamp(16px,4.4vw,19px);line-height:1.25;overflow-wrap:anywhere}
     .church-name:not(:has(a)){padding-block:11px}
     .church-name .website-link{display:flex;align-items:center;justify-content:space-between;gap:8px;width:auto;min-height:44px;height:auto;padding-block:8px;border:0;border-radius:0;background:transparent;color:var(--ink)}
     .church-name .website-link svg{flex:0 0 16px;width:16px;height:16px;color:var(--mint)}
     .church-name .website-link:hover span{text-decoration:underline;text-underline-offset:3px}
-    .church-times{padding:9px 12px;background:color-mix(in srgb,var(--panel),var(--accent) 8%)}
+    .church-times{padding:10px 12px 4px}
     .church-day{margin:0;padding:0;list-style:none}
     .church-day+.church-day{margin-top:6px;padding-top:6px;border-top:1px solid var(--edge)}
-    .church-time-row{display:grid;grid-template-columns:minmax(5rem,32%) max-content minmax(0,1fr);align-items:baseline;gap:1px 5px;padding-block:3px}
-    .church-time-date,.church-time-language{min-width:0;overflow-wrap:anywhere;color:var(--muted);font-size:14px}
+    .church-time-row{display:grid;grid-template-columns:5rem max-content minmax(0,1fr);align-items:baseline;gap:3px 8px;padding-block:3px}
+    @supports (grid-template-columns:subgrid){
+      .church-day{display:grid;grid-template-columns:fit-content(7rem) max-content minmax(0,1fr);column-gap:8px}
+      .church-time-row{grid-column:1/-1;grid-template-columns:subgrid}
+    }
+    .church-time-date,.church-time-language{min-width:0;overflow-wrap:anywhere;color:var(--muted);font-size:13px}
     .church-time-date{font-weight:700}
     .repeated-date{visibility:hidden}
-    .church-time-row time{white-space:nowrap;font-variant-numeric:tabular-nums}
-    .church-time-row time strong{color:var(--ink);font-size:clamp(21px,6.6vw,27px);line-height:1.12}
+    .church-time-row time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+    .church-time-row time strong{color:var(--ink);font-size:clamp(24px,6.6vw,29px);line-height:1.12}
     .church-time-note{grid-column:2/-1;justify-self:start;color:var(--muted);font-size:12px}
-    .church-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 12px}
-    .church-meta{min-width:0;margin:0;color:var(--muted);overflow-wrap:anywhere}
+    .church-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px 3px 12px}
+    .church-meta{min-width:0;margin:0;color:var(--muted);overflow-wrap:anywhere;font-size:14px}
     .church-meta small{display:block;font-size:12px}
-    .church-footer .icon-link{flex:0 0 44px}
+    .church-footer .icon-link{flex:0 0 44px;border-color:transparent;background:transparent;color:var(--mint)}
+    .church-footer .icon-link:hover{border-color:var(--edge);background:var(--page)}
     .icon-link{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--accent);border-radius:12px;background:#123d5b;color:#e8fffb;text-decoration:none}
     .icon-link svg{width:22px;height:22px}
     .icon-link.website-link{color:#baf3df}
@@ -361,7 +366,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.252"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.255"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.252"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.257"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
