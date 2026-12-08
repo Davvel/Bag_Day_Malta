@@ -1,0 +1,3 @@
+# Bag Day Malta
+
+For Mass timetable, holiday override, or church-code review work, read [the Mass schedule review skill](skills/bagday-mass-review/SKILL.md) before investigating. Its companion review log records pending issues and manual confirmations.

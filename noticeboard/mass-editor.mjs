@@ -2,6 +2,7 @@ import {esc,request} from './shared.mjs?v=1.1.252';
 import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.252';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const safeLink=url=>/^https?:\/\//i.test(url||'')?url:'';
+const hasProvisionalDate=church=>Object.keys(church.exceptions||{}).some(date=>church.exceptionInfo?.[date]?.provisional);
 export async function massDesk(root,page,token,back){
  const api='/noticeboard/'+page.page_id+'/mass';
  const call=(suffix='',method='GET',body)=>request(api+suffix,{method,token,body});
@@ -24,6 +25,7 @@ export async function massDesk(root,page,token,back){
      Object.values(church.schedules||{}).some(s=>s.enabled&&missingLanguage(s.times,s.languages))){
    reasons.push('Mass language missing');
   }
+  if(hasProvisionalDate(church))reasons.push('Special dates need review');
   if(pendingIds.has(church.id))reasons.push('Research to review');
   return reasons;
  }
@@ -168,7 +170,7 @@ export async function massDesk(root,page,token,back){
   const sections=[
    ['Winter',seasonEditors.winter.group],
    ['Summer',seasonEditors.summer.group],
-   ['Special dates',specialDates],
+   [hasProvisionalDate(c)?'Special dates (needs review)':'Special dates',specialDates],
    ['Church details',details],
    ['Changeover dates',changeover]
   ];
@@ -206,6 +208,13 @@ export async function massDesk(root,page,token,back){
    const group=document.createElement('section');group.className='mass-special-date';
    group.innerHTML='<label>Date<input class="mass-override-date" type="date" required value="'+esc(date)+'"></label><label>Occasion<input class="mass-occasion" value="'+esc(info.label||'')+'" placeholder="Christmas Day"></label><label>Source URL (optional)<input class="mass-date-source" type="url" value="'+esc(info.source||'')+'"></label><p>No times below means no Masses on this date.</p>';
    const updated=document.createElement('label');updated.textContent='Source last updated (leave blank if unknown)';const updatedInput=document.createElement('input');updatedInput.type='date';updatedInput.className='mass-date-updated';updatedInput.value=info.sourceUpdated||'';updated.append(updatedInput);group.append(updated);
+   const review=document.createElement('label');
+   const reviewInput=document.createElement('input');
+   reviewInput.type='checkbox';
+   reviewInput.className='mass-date-review';
+   reviewInput.checked=!!info.provisional;
+   review.append(reviewInput,' Needs review');
+   group.append(review);
    addDay(group,'Masses on this date',times,langs);
    const remove=document.createElement('button');remove.type='button';remove.textContent='Remove date override';remove.onclick=()=>group.remove();group.append(remove);root.querySelector('#specialMassDates').append(group);
   }
@@ -231,7 +240,7 @@ export async function massDesk(root,page,token,back){
     const seasonRule=mode.value==='eu-dst'?{mode:'eu-dst'}:mode.value==='last-sunday'?{mode:'last-sunday',summerMonth:Number(values.summerMonth),winterMonth:Number(values.winterMonth)}:{mode:'annual',summerStart:values.summerStart,winterStart:values.winterStart};
     for(const group of root.querySelectorAll('.mass-special-date')){
      const date=group.querySelector('.mass-override-date').value;if(!date||Object.hasOwn(exceptions,date))throw Error('Choose a different valid date for each override.');
-     const result=collect(group);exceptions[date]=result.times;exceptionLanguages[date]=result.languages;exceptionInfo[date]={label:group.querySelector('.mass-occasion').value,source:group.querySelector('.mass-date-source').value,sourceUpdated:group.querySelector('.mass-date-updated').value||null,provisional:c.exceptionInfo?.[date]?.provisional??false};
+     const result=collect(group);exceptions[date]=result.times;exceptionLanguages[date]=result.languages;exceptionInfo[date]={label:group.querySelector('.mass-occasion').value,source:group.querySelector('.mass-date-source').value,sourceUpdated:group.querySelector('.mass-date-updated').value||null,provisional:group.querySelector('.mass-date-review').checked};
     }
     await call(c.id?'/'+c.id:'',c.id?'PATCH':'POST',{...c,name:values.name,address:values.address,notice:values.notice,lat:values.lat===''?null:Number(values.lat),lon:values.lon===''?null:Number(values.lon),review:!!values.review,checked:new Date().toISOString().slice(0,10),times,languages,exceptions,exceptionLanguages,exceptionInfo,schedules,seasonRule});await list('Saved · Awaiting publication');
    }catch(e){error.textContent=e.message;button.disabled=false}
