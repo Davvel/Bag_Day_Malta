@@ -387,8 +387,9 @@ $('openDistanceHelp').addEventListener('click',event=>showDistanceHelp(event.cur
 $('distanceHelpBackdrop').addEventListener('click',event=>{if(event.target===$('distanceHelpBackdrop'))hideDistanceHelp()});
 function syncModalState(){
  const active=!$('localityPickerBackdrop').hidden?'localityPickerBackdrop':!$('distanceHelpBackdrop').hidden?'distanceHelpBackdrop':!$('timeModalBackdrop').hidden?'timeModalBackdrop':!$('pickerBackdrop').hidden?'pickerBackdrop':!$('settingsBackdrop').hidden?'settingsBackdrop':null;
+ const locked=document.body.classList.contains('radius-locked');
  document.body.style.overflow=active?'hidden':'';
- for(const child of document.body.children)child.inert=!!active&&child.id!==active;
+ for(const child of document.body.children)child.inert=active?child.id!==active:locked&&quickFilterBackdrop.has(child);
 }
 function showSettings(){
  if(!$('settingsBackdrop').hidden)return;
@@ -428,12 +429,14 @@ function hideSettings(discardChanges=true){
 }
 let pickerDate='';
 let pickerMonth=null;
+let pickerOpener=null;
 const pad2=value=>String(value).padStart(2,'0');
 function updatePickerPreview(){
  const today=maltaNow().slice(0,10);
  const valid=pickerDate>=today;
  $('confirmDateTime').disabled=!valid;
- $('confirmDateTime').classList.toggle('changed',valid&&pickerDate!==($('searchDate').value||today));
+ const selectedDate=(pickerOpener===$('quickCalendar')?quickDateDraft:null)||$('searchDate').value||today;
+ $('confirmDateTime').classList.toggle('changed',valid&&pickerDate!==selectedDate);
  $('pickerPreview').textContent=valid?shortDate(pickerDate,true):'Choose today or a future date.';
 }
 function updateSearchControls(){
@@ -486,8 +489,11 @@ function renderCalendar(){
   grid.append(button);
  }
 }
-function openDateTimePicker(){
- pickerDate=$('searchDate').value||maltaNow().slice(0,10);
+function openDateTimePicker(event){
+ pickerOpener=event.currentTarget;
+ const today=maltaNow().slice(0,10);
+ const date=(pickerOpener===$('quickCalendar')?quickDateDraft:null)||$('searchDate').value;
+ pickerDate=date>=today?date:today;
  const [year,month]=pickerDate.split('-').map(Number);
  pickerMonth={year,month:month-1};
  renderCalendar();
@@ -502,7 +508,7 @@ function closeDateTimePicker(){
  $('pickerBackdrop').hidden=true;
  $('settings').setAttribute('aria-modal','true');
  syncModalState();
- $('openDateTimePicker').focus();
+ pickerOpener?.focus();
 }
 function movePickerMonth(amount){
  const date=new Date(Date.UTC(pickerMonth.year,pickerMonth.month+amount,1));
@@ -510,6 +516,7 @@ function movePickerMonth(amount){
  pickerMonth={year:date.getUTCFullYear(),month:date.getUTCMonth()};renderCalendar();
 }
 $('openDateTimePicker').addEventListener('click',openDateTimePicker);
+$('quickCalendar').addEventListener('click',openDateTimePicker);
 $('previousMonth').addEventListener('click',()=>movePickerMonth(-1));
 $('nextMonth').addEventListener('click',()=>movePickerMonth(1));
 for(const option of timeOptions)option.addEventListener('change',updateSearchControls);
@@ -519,8 +526,13 @@ $('pickerBackdrop').addEventListener('click',event=>{if(event.target===$('picker
 $('confirmDateTime').addEventListener('click',()=>{
  const today=maltaNow().slice(0,10);
  if(pickerDate<today){renderCalendar();updatePickerPreview();return}
- $('searchDate').value=pickerDate===today?'':pickerDate;
- updateSearchControls();
+ if(pickerOpener===$('quickCalendar')){
+  quickDateDraft=pickerDate===($('searchDate').value||today)?null:pickerDate;
+  syncQuickFilters();
+ }else{
+  $('searchDate').value=pickerDate===today?'':pickerDate;
+  updateSearchControls();
+ }
  closeDateTimePicker();
 });
 $('useToday').addEventListener('click',()=>{$('searchDate').value='';updateSearchControls();$('openDateTimePicker').focus()});
@@ -773,24 +785,30 @@ for(const type of ['click','focusin'])document.addEventListener(type,event=>{
 });
 const pageRadius=$('pageRadius').querySelector('input');
 const quickTimeButtons=[...$('quickTimeFilters').querySelectorAll('button')];
-const radiusBackdropElements=document.querySelectorAll('.page-header,#context,#massDataNotice,#status,#resultsToolbar,#recommendation,#emptySearch,#upcoming,#sponsorDock');
+const quickFilterBackdrop=new Set(document.querySelectorAll('.page-header,#context,#massDataNotice,#status,#resultsToolbar,#recommendation,#emptySearch,#upcoming,#sponsorDock'));
 let quickTimeDraft=null;
+let quickDateDraft=null;
 let applyingFilters=false;
 bindRadiusStepper(pageRadius);
 function hasPendingQuickFilters(){
- return quickTimeDraft!==null||pageRadius.value!==$('radius').value;
+ return quickTimeDraft!==null||quickDateDraft!==null||pageRadius.value!==$('radius').value;
 }
 function syncQuickFilters(){
  const pending=hasPendingQuickFilters();
  const locked=pending||applyingFilters;
- const mode=quickTimeDraft??displayedSearch?.mode??selectedTimeMode();
+ let mode=quickTimeDraft??(applyingFilters?selectedTimeMode():displayedSearch?.mode??selectedTimeMode());
+ if(mode==='next'&&quickDateDraft&&quickDateDraft!==maltaNow().slice(0,10))mode='anytime';
  for(const button of quickTimeButtons)button.setAttribute('aria-pressed',String(button.dataset.timeMode===mode));
  $('pageRadius').classList.toggle('radius-pending',pending);
  const refreshLabel=pending?'Apply filters and refresh':'Refresh Masses';
  $('refreshMasses').setAttribute('aria-label',refreshLabel);
  $('refreshMasses').title=refreshLabel;
+ const calendarLabel='Choose date'+(quickDateDraft?' ('+shortDate(quickDateDraft)+')':'');
+ $('quickCalendar').setAttribute('aria-label',calendarLabel);
+ $('quickCalendar').title=calendarLabel;
+ $('quickCalendar').classList.toggle('date-pending',quickDateDraft!==null);
  document.body.classList.toggle('radius-locked',locked);
- for(const element of radiusBackdropElements)element.inert=locked;
+ syncModalState();
 }
 pageRadius.addEventListener('input',syncQuickFilters);
 for(const button of quickTimeButtons)button.addEventListener('click',()=>{
@@ -805,7 +823,10 @@ $('pageRadius').addEventListener('submit',async event=>{
   applyingFilters=true;
   $('radius').value=pageRadius.value;
   if(quickTimeDraft!==null)setTimeMode(quickTimeDraft);
+  if(quickDateDraft!==null)$('searchDate').value=quickDateDraft===maltaNow().slice(0,10)?'':quickDateDraft;
   quickTimeDraft=null;
+  quickDateDraft=null;
+  updateSearchControls();
   try{await search()}finally{applyingFilters=false;syncQuickFilters()}
   return;
  }
