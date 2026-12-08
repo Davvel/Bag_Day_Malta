@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.257"></script>
+<head><script src="../app-config.js?v=1.1.259"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -66,24 +66,20 @@
     .church-name .website-link{display:flex;align-items:center;justify-content:space-between;gap:8px;width:auto;min-height:44px;height:auto;padding-block:8px;border:0;border-radius:0;background:transparent;color:var(--ink)}
     .church-name .website-link svg{flex:0 0 16px;width:16px;height:16px;color:var(--mint)}
     .church-name .website-link:hover span{text-decoration:underline;text-underline-offset:3px}
-    .church-times{padding:10px 12px 4px}
+    .church-times{padding:10px 12px 8px}
+    .church-date{margin:0 0 3px;color:var(--muted);font-size:13px;font-weight:700}
+    .church-day+.church-date{margin-top:10px}
     .church-day{margin:0;padding:0;list-style:none}
-    .church-day+.church-day{margin-top:6px;padding-top:6px;border-top:1px solid var(--edge)}
-    .church-time-row{display:grid;grid-template-columns:5rem max-content minmax(0,1fr);align-items:baseline;gap:3px 8px;padding-block:3px}
-    @supports (grid-template-columns:subgrid){
-      .church-day{display:grid;grid-template-columns:fit-content(7rem) max-content minmax(0,1fr);column-gap:8px}
-      .church-time-row{grid-column:1/-1;grid-template-columns:subgrid}
-    }
-    .church-time-date,.church-time-language{min-width:0;overflow-wrap:anywhere;color:var(--muted);font-size:13px}
-    .church-time-date{font-weight:700}
-    .repeated-date{visibility:hidden}
-    .church-time-row time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
-    .church-time-row time strong{color:var(--ink);font-size:clamp(24px,6.6vw,29px);line-height:1.12}
-    .church-time-note{grid-column:2/-1;justify-self:start;color:var(--muted);font-size:12px}
-    .church-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 8px 3px 12px}
-    .church-meta{min-width:0;margin:0;color:var(--muted);overflow-wrap:anywhere;font-size:14px}
+    .church-time-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:3px 12px;padding-block:5px}
+    .church-time-row+.church-time-row{border-top:1px solid color-mix(in srgb,var(--edge),transparent 55%)}
+    .church-time-language{min-width:0;overflow-wrap:anywhere;text-align:right;color:var(--muted);font-size:14px}
+    .church-time-row time{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--ink);font-size:clamp(21px,5.8vw,25px);font-weight:750;line-height:1.15}
+    .church-time-note{grid-column:1/-1;justify-self:start;color:var(--muted);font-size:12px}
+    .church-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 5px 1px 12px;border-top:1px solid color-mix(in srgb,var(--edge),transparent 40%);border-radius:0 0 13px 13px;background:color-mix(in srgb,var(--panel),var(--accent) 10%)}
+    .church-meta{min-width:0;margin:0;color:var(--ink);overflow-wrap:anywhere;font-size:16px}
     .church-meta small{display:block;font-size:12px}
-    .church-footer .icon-link{flex:0 0 44px;border-color:transparent;background:transparent;color:var(--mint)}
+    .church-footer .icon-link{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;width:auto;min-width:44px;padding-inline:7px;border-color:transparent;background:transparent;color:var(--mint);font-size:13px;font-weight:650}
+    .church-footer .icon-link svg{width:17px;height:17px}
     .church-footer .icon-link:hover{border-color:var(--edge);background:var(--page)}
     .icon-link{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--accent);border-radius:12px;background:#123d5b;color:#e8fffb;text-decoration:none}
     .icon-link svg{width:22px;height:22px}
@@ -188,6 +184,8 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     #pageRadius button:disabled{opacity:.45;cursor:default}
       .mass-refresh{margin-inline-start:auto;min-width:44px;font-size:23px}
     #applyPageRadius[hidden]{display:none}
+    .radius-muted{opacity:.42}
+    #pageRadius.radius-pending #applyPageRadius{background:var(--mint);border-color:var(--mint);color:#102c32;font-weight:750}
     .distance-info{display:inline-grid;place-items:center;vertical-align:middle;width:36px;height:36px;padding:0;border:0;border-radius:0;background:transparent;color:var(--mint);font:700 21px/1 system-ui;cursor:pointer}
     #distanceHelpBackdrop{z-index:1000}#distanceHelp p{color:var(--muted)}
     .search-context .search-radius{display:inline-flex;align-items:center;gap:2px;white-space:nowrap;font-size:inherit;color:inherit}
@@ -366,7 +364,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.252"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.257"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.259"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>

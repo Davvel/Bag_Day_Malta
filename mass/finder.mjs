@@ -104,13 +104,7 @@ function churchWebsiteLink(church){
   return iconLink(url.href,'Open church page for '+church.name,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7M21 3 10 14"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>','website-link');
  }catch{return null}
 }
-function massDateLabel(date){
- const day=new Date(date+'T12:00:00Z');
- const n=day.getUTCDate();
- const suffix=n>=11&&n<=13?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th');
- const format=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
- return format.formatToParts(day).map(part=>part.type==='day'?n+suffix:part.value).join('');
-}
+const cardDate=new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
 function compactSearchTime(value, includeYear=false){
  const date=new Date(value.slice(0,10)+'T12:00:00Z');
  const options={weekday:'short',day:'numeric',month:'short',timeZone:'UTC'};
@@ -142,30 +136,25 @@ function churchRow(results,now,recommendation=null){
  let day='', times;
  for(const mass of results){
   const date=mass.time.slice(0,10),clock=mass.time.slice(11,16);
-  const dayLabel=date===today?'Today':date===tomorrow?'Tomorrow':massDateLabel(date);
   if(date!==day){
+   const dateHeading=document.createElement('h4');
+   dateHeading.className='church-date';
+   const dateLabel=date===today?'Today, ':date===tomorrow?'Tomorrow, ':'';
+   dateHeading.textContent=dateLabel+cardDate.format(new Date(date+'T12:00:00Z'));
    times=document.createElement('ul');
    times.className='church-day';
-   schedule.append(times);
+   schedule.append(dateHeading,times);
   }
   const row=document.createElement('li');
   row.className='church-time-row';
-  const dateText=document.createElement('span');
-  dateText.className='church-time-date';
-  dateText.textContent=dayLabel;
-  if(date===day)dateText.classList.add('repeated-date');
   day=date;
   const time=document.createElement('time');
   time.dateTime=mass.time;
-  const at=document.createElement('span');
-  at.textContent='@ ';
-  const clockText=document.createElement('strong');
-  clockText.textContent=clock;
-  time.append(at,clockText);
+  time.textContent=clock;
   const language=document.createElement('span');
   language.className='church-time-language';
   language.textContent=languageLabel(mass.languages);
-  row.append(dateText,time,language);
+  row.append(time,language);
   const offset=mass.minutes-current;
   if((date===today&&offset<0)||mass===recommendation||clock==='00:00'){
    const note=document.createElement('span');
@@ -182,14 +171,19 @@ function churchRow(results,now,recommendation=null){
  footer.className='church-footer';
  const meta=document.createElement('p');
  meta.className='church-meta';
- meta.textContent=church.locality+' · '+cardDistance.format(result.distance)+' km';
+ const locality=document.createElement('strong');
+ locality.textContent=church.locality;
+ meta.append(locality,' · '+cardDistance.format(result.distance)+' km');
  if(recommendation){
   const drive=document.createElement('small');
   drive.textContent='Est. drive: '+estimatedDrivingMinutes(result.distance)+' min';
   drive.title='Estimated from distance, without live traffic or an arrival buffer.';
   meta.append(drive);
  }
- footer.append(meta,directionsLink(church));
+ const directions=directionsLink(church);
+ directions.prepend('Directions');
+ directions.setAttribute('aria-label','Directions to '+church.name);
+ footer.append(meta,directions);
  card.append(footer);
  return card;
 }
@@ -760,9 +754,17 @@ for(const type of ['click','focusin'])document.addEventListener(type,event=>{
  if(!$('placeChoices').hidden&&!$('localityPicker').contains(event.target)&&event.target!==$('openLocalityPicker'))closeLocalityChoices();
 });
 const pageRadius=$('pageRadius').querySelector('input');
+const radiusBackdropElements=document.querySelectorAll('.page-header,.search-overview,#massDataNotice,#status,#resultsToolbar,#recommendation,#emptySearch,#upcoming,#sponsorDock,#refreshMasses');
+let applyingRadius=false;
 bindRadiusStepper(pageRadius);
 function syncPageApply(){
- $('applyPageRadius').hidden=pageRadius.value===$('radius').value||pageRadius.closest('.radius-stepper').hidden;
+ const pending=pageRadius.value!==$('radius').value&&!pageRadius.closest('.radius-stepper').hidden;
+ $('applyPageRadius').hidden=!pending;
+ $('pageRadius').classList.toggle('radius-pending',pending);
+ for(const element of radiusBackdropElements){
+  element.inert=pending||applyingRadius;
+  element.classList.toggle('radius-muted',element.inert);
+ }
 }
 pageRadius.addEventListener('input',syncPageApply);
 $('refreshMasses').addEventListener('click',async()=>{
@@ -771,10 +773,17 @@ $('refreshMasses').addEventListener('click',async()=>{
  try{await refreshSchedules();searchInProgress=false;await search()}
  catch(error){console.error('Mass refresh failed',error);$('status').textContent='Could not refresh Mass schedules. Try again.';searchInProgress=false;stopLoading()}
 });
-$('pageRadius').addEventListener('submit',event=>{
+$('pageRadius').addEventListener('submit',async event=>{
  event.preventDefault();
+ if(searchInProgress||$('applyPageRadius').hidden)return;
+ applyingRadius=true;
  $('radius').value=pageRadius.value;
- search();
+ syncPageApply();
+ try{await search()}finally{
+  applyingRadius=false;
+  syncPageApply();
+  if(document.activeElement===document.body&&$('settingsBackdrop').hidden)$('pageRadius').querySelector('.radius-select').focus();
+ }
 });
 
 $('churchFilter').addEventListener('change',()=>{selectedChurchId=$('churchFilter').value;renderChurchResults()});
@@ -814,11 +823,13 @@ function stopLoading(){
  $('pageRadius').querySelector('.radius-select').disabled=false;
  syncRadiusStepper(pageRadius);
 }
-async function search(){
+async function search({countUsage=true}={}){
  if(!schedulesLoaded||searchInProgress)return;
  searchInProgress=true;
  showLoading();
- try{await runSearch()}catch(error){
+ try{
+  if(await runSearch({preserveRadiusDraft:!countUsage})&&countUsage)window.BAG_DAY_ANALYTICS?.event('mass_search');
+ }catch(error){
   console.error('Mass finder search failed',error);
   clearResults();
   $('status').textContent='Mass results could not be displayed. Try running the search again.';
@@ -827,7 +838,7 @@ async function search(){
   stopLoading();
  }
 }
-async function runSearch(){
+async function runSearch({preserveRadiusDraft}){
  const sequence=++searchId;
 
  const now=maltaNow();
@@ -845,7 +856,7 @@ async function runSearch(){
  const selectedLocality=!all?locality?.name:null;
  const effectiveRadius=radius;
 
- pageRadius.value=String(radius);
+ if(!preserveRadiusDraft||$('applyPageRadius').hidden)pageRadius.value=String(radius);
  pageRadius.closest('.radius-stepper').hidden=false;
  syncPageApply();
  showLoading();
@@ -913,6 +924,7 @@ async function runSearch(){
  displayedMatches=matches;
  displayedSearch={start,locality:selectedLocality,language:MASS_LANGUAGES[$('language').value],radius,preset};
  renderChurchResults();
+ return true;
 }
 
 $('filters').addEventListener('submit',event=>{event.preventDefault();hideSettings(false);search()});
@@ -974,7 +986,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('../service-wor
 showLoading();
 currentEntry=await readCached();
 if(currentEntry){applySchedules(currentEntry.data);dataNotice(navigator.onLine?'':'');await search();
- void refreshSchedules().then(async changed=>{if(changed){while(searchInProgress)await new Promise(r=>setTimeout(r,100));await search();}}).catch(console.warn);
+ void refreshSchedules().then(async changed=>{if(changed){while(searchInProgress)await new Promise(r=>setTimeout(r,100));await search({countUsage:false});}}).catch(console.warn);
 }else{
  try{await refreshSchedules();await search();}catch(error){console.error(error);$('status').textContent='Church schedules could not be loaded. Connect to the internet and refresh.';stopLoading();}
 }
