@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.273"></script>
+<head><script src="../app-config.js?v=1.1.274"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -182,16 +182,14 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     @media(prefers-reduced-motion:reduce){.mass-spinner{animation:none}}
     #pageRadius button:disabled{opacity:.45;cursor:default}
       .mass-refresh{margin-inline-start:auto;min-width:44px;font-size:23px}
-    #applyPageRadius[hidden]{display:none}
     body.radius-locked::after{content:"";position:fixed;inset:0;z-index:25;background:#04101f80;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
     :root[data-theme=light] body.radius-locked::after{background:#e1ebf3ad}
     .radius-locked #pageRadius{position:relative;z-index:26}
-    .radius-locked #refreshMasses{filter:blur(3px);opacity:.28;pointer-events:none}
-    #pageRadius.radius-pending #applyPageRadius{position:relative;isolation:isolate;overflow:hidden;background:var(--mint);border-color:var(--mint);color:#102c32;font-weight:750}
-    :root[data-theme=light] #pageRadius.radius-pending #applyPageRadius{background:#0c5848;border-color:#0c5848;color:#fff}
-    #pageRadius.radius-pending #applyPageRadius::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 25%,#ffffff26 50%,transparent 75%);transform:translateX(-110%);animation:radius-apply-shimmer 2.8s ease-in-out infinite;pointer-events:none}
+    #pageRadius.radius-pending #refreshMasses{position:relative;isolation:isolate;overflow:hidden;background:var(--mint);border-color:var(--mint);color:#102c32}
+    :root[data-theme=light] #pageRadius.radius-pending #refreshMasses{background:#0c5848;border-color:#0c5848;color:#fff}
+    #pageRadius.radius-pending #refreshMasses::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 25%,#ffffff26 50%,transparent 75%);transform:translateX(-110%);animation:radius-apply-shimmer 2.8s ease-in-out infinite;pointer-events:none}
     @keyframes radius-apply-shimmer{48%,100%{transform:translateX(110%)}}
-    @media(prefers-reduced-motion:reduce){#pageRadius.radius-pending #applyPageRadius::after{animation:none}}
+    @media(prefers-reduced-motion:reduce){#pageRadius.radius-pending #refreshMasses::after{animation:none}}
     #openDistanceHelp{justify-self:start;min-height:32px;padding:0;border:0;background:none;color:var(--mint);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
     #distanceHelpBackdrop{z-index:1000}#distanceHelp p{color:var(--muted)}
     #pageRadius{align-items:center}
@@ -211,16 +209,21 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     :is(.radius-select,#churchFilter,#sortMode):focus{outline:none}
     :is(.radius-select,#churchFilter,#sortMode):focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
     .radius-stepper .radius-select{width:76px;min-height:44px;padding-inline:8px 22px;border:0;border-inline:1px solid var(--edge);border-radius:0;background-position:right 6px center;font-weight:700}
-    #pageRadius #applyPageRadius{flex:0 0 auto;min-height:44px;padding:8px;font-size:14px}
+    .quick-time-filters{display:flex;flex:none;border:1px solid var(--edge);border-radius:10px;background:var(--panel)}
+    .quick-time-filters button{display:grid;place-items:center;width:40px;height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
+    .quick-time-filters button[aria-pressed=true]{background:var(--mint);color:var(--page)}
+    :root[data-theme=light] .quick-time-filters button[aria-pressed=true]{color:#fff}
+    .quick-time-filters svg{width:20px;height:20px}
+    .quick-time-any{display:grid;place-items:center;width:24px;height:24px;border:1px solid currentColor;border-radius:50%;font:750 10px/1 system-ui}
     #pageRadius .mass-refresh{flex:0 0 44px}
-    @media(max-width:390px){
-      .radius-stepper button{width:clamp(30px,11.25vw,44px);flex-basis:clamp(30px,11.25vw,44px)}
-      #pageRadius.radius-pending .mass-refresh{display:none}
-    }
-    @media(max-width:300px){
+    @media(max-width:530px){
       #pageRadius{gap:4px}
-      .radius-stepper .radius-select{width:68px}
-      #pageRadius #applyPageRadius{padding-inline:6px}
+      .radius-stepper button,.quick-time-filters button{width:clamp(18px,calc((100vw - 138px)/8),38px);flex-basis:clamp(18px,calc((100vw - 138px)/8),38px)}
+      .radius-stepper button{font-size:clamp(15px,4.7vw,21px)}
+      .radius-stepper .radius-select{width:58px;padding-inline:4px 15px;background-position:right 3px center;background-size:9px auto;font-size:12px}
+      .quick-time-filters svg{width:clamp(13px,4.35vw,19px);height:auto}
+      .quick-time-any{width:clamp(16px,5.6vw,23px);height:clamp(16px,5.6vw,23px);font-size:clamp(7px,2.25vw,10px)}
+      #pageRadius .mass-refresh{flex-basis:32px;min-width:32px;width:32px}
     }
     .time-grid button:disabled{opacity:.25;cursor:default}
     #pageRadius .mass-refresh{width:44px;padding:0;border-color:var(--edge)}
@@ -352,8 +355,13 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
         <button data-radius-step="1" type="button" aria-label="Increase radius">+</button>
         <button data-radius-jump="40" type="button" aria-label="Set radius to 40 km" title="Set radius to 40 km">»</button>
       </div>
-      <button id="applyPageRadius" class="widen-radius" type="submit" hidden>Apply</button>
-      <button id="refreshMasses" class="widen-radius mass-refresh" type="button" aria-label="Refresh Masses" title="Refresh Masses">↻</button>
+      <div id="quickTimeFilters" class="quick-time-filters" role="group" aria-label="Quick time of day">
+        <button type="button" data-time-mode="morning" aria-label="Morning" title="Morning" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 19h18M7 16a5 5 0 0 1 10 0M12 9V4m-2 2 2-2 2 2M4.5 11l1.5 1.5m13.5-1.5L18 12.5"/></svg></button>
+        <button type="button" data-time-mode="afternoon" aria-label="Afternoon" title="Afternoon" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg></button>
+        <button type="button" data-time-mode="evening" aria-label="Evening &amp; Night" title="Evening &amp; Night" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15.1A8 8 0 0 1 8.9 4a8.6 8.6 0 1 0 11.1 11.1Z"/></svg></button>
+        <button type="button" data-time-mode="anytime" aria-label="Anytime" title="Anytime" aria-pressed="true"><span class="quick-time-any" aria-hidden="true">Any</span></button>
+      </div>
+      <button id="refreshMasses" class="widen-radius mass-refresh" type="submit" aria-label="Refresh Masses" title="Refresh Masses">↻</button>
     </form>
   <div id="resultsToolbar" class="results-toolbar" hidden>
     <div id="churchFilterBar" class="church-filter" hidden><select id="churchFilter" aria-label="Filter by church"><option value="">All churches</option></select><button id="clearChurchFilter" type="button" class="filter-toggle" aria-label="Clear church filter" title="Show all churches" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
@@ -375,7 +383,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.273"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.274"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
