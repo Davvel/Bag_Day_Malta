@@ -803,12 +803,11 @@ let applyingRadius=false;
 bindRadiusStepper(pageRadius);
 function syncPageApply(){
  const pending=pageRadius.value!==$('radius').value&&!pageRadius.closest('.radius-stepper').hidden;
+ const locked=pending||applyingRadius;
  $('applyPageRadius').hidden=!pending;
  $('pageRadius').classList.toggle('radius-pending',pending);
- for(const element of radiusBackdropElements){
-  element.inert=pending||applyingRadius;
-  element.classList.toggle('radius-muted',element.inert);
- }
+ document.body.classList.toggle('radius-locked',locked);
+ for(const element of radiusBackdropElements)element.inert=locked;
 }
 pageRadius.addEventListener('input',syncPageApply);
 $('refreshMasses').addEventListener('click',async()=>{
