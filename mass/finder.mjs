@@ -330,8 +330,10 @@ function updateContext(start,label,radius,preset,selectedLocality){
  const locationLine=document.createElement('span');
  locationLine.textContent=area+(selectedLocality?' · '+selectedLocality+' (Selected)':'');
  const filterLine=document.createElement('span');
- const dateAndTime=shortDate(start)+' · '+preset.label;
- filterLine.textContent=dateAndTime+' · Radius: '+radius+' km';
+ const dateText=document.createElement('strong');
+ dateText.className='search-summary-date';
+ dateText.textContent=shortDate(start);
+ filterLine.append(dateText,' · '+preset.label+' · Radius: '+radius+' km');
  if($('language').value)filterLine.append(' · '+MASS_LANGUAGES[$('language').value]);
  $('context').replaceChildren(locationLine,filterLine);
 }
@@ -524,16 +526,25 @@ $('pickerBackdrop').addEventListener('click',event=>{if(event.target===$('picker
 $('confirmDateTime').addEventListener('click',()=>{
  const today=maltaNow().slice(0,10);
  if(pickerDate<today){renderCalendar();updatePickerPreview();return}
+ const appliedDate=$('searchDate').value||today;
  if(pickerOpener===$('quickCalendar')){
-  quickDateDraft=pickerDate===($('searchDate').value||today)?null:pickerDate;
+  const previousDate=quickDateDraft??appliedDate;
+  quickDateDraft=pickerDate===appliedDate?null:pickerDate;
+  if(pickerDate!==previousDate)quickTimeDraft=selectedTimeMode()==='anytime'?null:'anytime';
   syncQuickFilters();
  }else{
+  if(pickerDate!==appliedDate)setTimeMode('anytime');
   $('searchDate').value=pickerDate===today?'':pickerDate;
   updateSearchControls();
  }
  closeDateTimePicker();
 });
-$('useToday').addEventListener('click',()=>{$('searchDate').value='';updateSearchControls();$('openDateTimePicker').focus()});
+$('useToday').addEventListener('click',()=>{
+ if($('searchDate').value&&$('searchDate').value!==maltaNow().slice(0,10))setTimeMode('anytime');
+ $('searchDate').value='';
+ updateSearchControls();
+ $('openDateTimePicker').focus();
+});
 let timeModalDraft=null;
 function timeModalValue(){return pad2(timeModalDraft.hour)+':'+pad2(timeModalDraft.minute)}
 function allowedModalTime(hour,minute){
@@ -612,7 +623,8 @@ function syncRadiusStepper(input){
  stepper.querySelector('.radius-select').value=String(value);
  stepper.querySelector('[data-radius-step="-1"]').disabled=value===minimumRadius;
  stepper.querySelector('[data-radius-step="1"]').disabled=value===maximumRadius;
- $('quickRadiusAll').disabled=value===maximumRadius;
+ $('quickRadiusMin').disabled=value===minimumRadius;
+ $('quickRadiusMax').disabled=value===maximumRadius;
 }
 function bindRadiusStepper(input){
  const stepper=input.closest('.radius-stepper');
@@ -624,7 +636,8 @@ function bindRadiusStepper(input){
   input.dispatchEvent(new Event('input',{bubbles:true}));
  }
  select.addEventListener('change',()=>setRadius(select.value));
- $('quickRadiusAll').addEventListener('click',()=>setRadius(maximumRadius));
+ $('quickRadiusMin').addEventListener('click',()=>setRadius(minimumRadius));
+ $('quickRadiusMax').addEventListener('click',()=>setRadius(maximumRadius));
  for(const button of stepper.querySelectorAll('[data-radius-step]')){
   button.addEventListener('click',()=>setRadius(Number(input.value)+Number(button.dataset.radiusStep)));
  }
