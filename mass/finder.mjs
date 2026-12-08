@@ -4,6 +4,14 @@ import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes} from './schedule.m
 import {estimatedDrivingMinutes,massStillVisible,reachableRecommendation,orderChurchGroups} from './arrival.mjs?v=1.1.257';
 
 const $=id=>document.getElementById(id);
+const clockFormatKey='bag-day-mass-clock-format-v1';
+const sortModeKey='bag-day-mass-sort-mode-v1';
+function readPreference(key){
+ try{return localStorage.getItem(key)}catch{return null}
+}
+function savePreference(key,value){
+ try{localStorage.setItem(key,value)}catch{}
+}
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const recommendationWindowMinutes=45;
 let churches=[];
@@ -112,7 +120,7 @@ function compactSearchTime(value, includeYear=false){
  return new Intl.DateTimeFormat('en-GB',options).format(date)+' · '+value.slice(11,16)+' Malta time';
 }
 const cardDistance=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
-let show12HourTimes=false;
+let show12HourTimes=readPreference(clockFormatKey)==='12h';
 function updateTimeToggle(button){
  const time=button.querySelector('time');
  const clock=time.dateTime.slice(11,16);
@@ -125,6 +133,7 @@ function updateTimeToggle(button){
 document.addEventListener('click',event=>{
  if(!event.target.closest('.church-time-toggle'))return;
  show12HourTimes=!show12HourTimes;
+ savePreference(clockFormatKey,show12HourTimes?'12h':'24h');
  for(const button of document.querySelectorAll('.church-time-toggle'))updateTimeToggle(button);
 });
 function churchRow(results,now,recommendation=null){
@@ -805,7 +814,13 @@ $('pageRadius').addEventListener('submit',async event=>{
 
 $('churchFilter').addEventListener('change',()=>{selectedChurchId=$('churchFilter').value;renderChurchResults()});
 $('clearChurchFilter').addEventListener('click',()=>{selectedChurchId='';renderChurchResults();$('churchFilter').focus()});
-$('sortMode').addEventListener('change',renderChurchResults);
+const sortMode=$('sortMode');
+const savedSortMode=readPreference(sortModeKey);
+sortMode.value=[...sortMode.options].some(option=>option.value===savedSortMode)?savedSortMode:'church';
+sortMode.addEventListener('change',()=>{
+ savePreference(sortModeKey,sortMode.value);
+ renderChurchResults();
+});
 document.addEventListener('keydown',event=>{
  if(event.key==='Escape'){
   if(!$('localityPickerBackdrop').hidden){event.preventDefault();closeLocalityChoices()}
