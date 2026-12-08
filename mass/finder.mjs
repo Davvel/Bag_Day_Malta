@@ -390,6 +390,7 @@ function syncModalState(){
  const locked=document.body.classList.contains('radius-locked');
  document.body.style.overflow=active?'hidden':'';
  for(const child of document.body.children)child.inert=active?child.id!==active:locked&&quickFilterBackdrop.has(child);
+ $('context').inert=locked;
 }
 function showSettings(){
  if(!$('settingsBackdrop').hidden)return;
@@ -609,10 +610,8 @@ function syncRadiusStepper(input){
  const stepper=input.closest('.radius-stepper');
  input.value=String(value);
  stepper.querySelector('.radius-select').value=String(value);
- for(const button of stepper.querySelectorAll('button')){
-  button.disabled=button.dataset.radiusJump!==undefined?value===Number(button.dataset.radiusJump):
-   value+Number(button.dataset.radiusStep)<minimumRadius||value+Number(button.dataset.radiusStep)>maximumRadius;
- }
+ stepper.querySelector('[data-radius-step="-1"]').disabled=value===minimumRadius;
+ stepper.querySelector('[data-radius-step="1"]').disabled=value===maximumRadius;
 }
 function bindRadiusStepper(input){
  const stepper=input.closest('.radius-stepper');
@@ -624,8 +623,8 @@ function bindRadiusStepper(input){
   input.dispatchEvent(new Event('input',{bubbles:true}));
  }
  select.addEventListener('change',()=>setRadius(select.value));
- for(const button of stepper.querySelectorAll('button')){
-  button.addEventListener('click',()=>setRadius(button.dataset.radiusJump??Number(input.value)+Number(button.dataset.radiusStep)));
+ for(const button of stepper.querySelectorAll('[data-radius-step]')){
+  button.addEventListener('click',()=>setRadius(Number(input.value)+Number(button.dataset.radiusStep)));
  }
  syncRadiusStepper(input);
 }
@@ -785,7 +784,7 @@ for(const type of ['click','focusin'])document.addEventListener(type,event=>{
 });
 const pageRadius=$('pageRadius').querySelector('input');
 const quickTimeButtons=[...$('quickTimeFilters').querySelectorAll('button')];
-const quickFilterBackdrop=new Set(document.querySelectorAll('.page-header,#context,#massDataNotice,#status,#resultsToolbar,#recommendation,#emptySearch,#upcoming,#sponsorDock'));
+const quickFilterBackdrop=new Set(document.querySelectorAll('.page-header,#massDataNotice,#status,#resultsToolbar,#recommendation,#emptySearch,#upcoming,#sponsorDock'));
 let quickTimeDraft=null;
 let quickDateDraft=null;
 let applyingFilters=false;
@@ -799,7 +798,7 @@ function syncQuickFilters(){
  let mode=quickTimeDraft??(applyingFilters?selectedTimeMode():displayedSearch?.mode??selectedTimeMode());
  if(mode==='next'&&quickDateDraft&&quickDateDraft!==maltaNow().slice(0,10))mode='anytime';
  for(const button of quickTimeButtons)button.setAttribute('aria-pressed',String(button.dataset.timeMode===mode));
- $('pageRadius').classList.toggle('radius-pending',pending);
+ $('refreshMasses').classList.toggle('filters-pending',pending);
  const refreshLabel=pending?'Apply filters and refresh':'Refresh Masses';
  $('refreshMasses').setAttribute('aria-label',refreshLabel);
  $('refreshMasses').title=refreshLabel;
@@ -869,12 +868,14 @@ function showLoading(){
  $('massLoading').hidden=false;
  $('toggleSettings').disabled=true;
  $('context').disabled=true;
+ $('refreshMasses').disabled=true;
  for(const control of $('pageRadius').querySelectorAll('button,select'))control.disabled=true;
 }
 function stopLoading(){
  $('massLoading').hidden=true;
  $('toggleSettings').disabled=false;
  $('context').disabled=false;
+ $('refreshMasses').disabled=false;
  for(const control of $('pageRadius').querySelectorAll('button,select'))control.disabled=false;
  syncRadiusStepper(pageRadius);
 }

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.276"></script>
+<head><script src="../app-config.js?v=1.1.277"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -18,7 +18,8 @@
     .page-heading{text-align:center}
     .page-heading h1{margin:0;color:#fff;font-size:clamp(20px,5vw,25px);font-weight:800;line-height:1.2}
     .page-heading p{margin:3px 0 0;color:#d0e4ea;font-size:14px;font-weight:600}
-    .search-context{width:100%;margin:0 0 4px;color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+    .search-criteria{display:flex;align-items:center;gap:8px;margin:0 0 4px;padding:4px 5px 4px 9px;border:1px solid var(--accent);border-radius:8px;background:var(--panel)}
+    .search-context{flex:1;min-width:0;margin:0;padding:2px 0;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
     .search-context:disabled{cursor:default}
     .filter-toggle{flex:0 0 44px;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--accent);border-radius:13px;background:var(--panel);color:var(--mint);cursor:pointer}
     .filter-toggle svg{width:23px;height:23px}
@@ -133,7 +134,6 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     #rangeError{margin:0;color:var(--muted);font-size:13px}
     .preset-options input:focus-visible+span{outline:2px solid #f5cf66;outline-offset:1px}
     .time-choice-row[hidden]{display:none}
-      #context{background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:6px 9px}
     #recommendation{padding:14px;border:1px solid var(--rec-edge);border-radius:16px;background:var(--rec)}
     #recommendation .church-row{margin:8px 0 0}
     .widen-radius,.modal-actions .reset-action{min-height:44px;padding:8px 13px;border:1px solid var(--mint);border-radius:10px;background:var(--page);color:var(--mint);font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
@@ -184,12 +184,13 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       .mass-refresh{margin-inline-start:auto;min-width:44px;font-size:23px}
     body.radius-locked::after{content:"";position:fixed;inset:0;z-index:25;background:#04101f80;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
     :root[data-theme=light] body.radius-locked::after{background:#e1ebf3ad}
-    .radius-locked #pageRadius{position:relative;z-index:26}
-    #pageRadius.radius-pending #refreshMasses{position:relative;isolation:isolate;overflow:hidden;background:var(--mint);border-color:var(--mint);color:#102c32}
-    :root[data-theme=light] #pageRadius.radius-pending #refreshMasses{background:#0c5848;border-color:#0c5848;color:#fff}
-    #pageRadius.radius-pending #refreshMasses::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 25%,#ffffff26 50%,transparent 75%);transform:translateX(-110%);animation:radius-apply-shimmer 2.8s ease-in-out infinite;pointer-events:none}
+    .radius-locked :is(#pageRadius,.search-criteria){position:relative;z-index:26}
+    .radius-locked #context{opacity:.55}
+    #refreshMasses.filters-pending{position:relative;isolation:isolate;overflow:hidden;background:var(--mint);border-color:var(--mint);color:#102c32}
+    :root[data-theme=light] #refreshMasses.filters-pending{background:#0c5848;border-color:#0c5848;color:#fff}
+    #refreshMasses.filters-pending::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 25%,#ffffff26 50%,transparent 75%);transform:translateX(-110%);animation:radius-apply-shimmer 2.8s ease-in-out infinite;pointer-events:none}
     @keyframes radius-apply-shimmer{48%,100%{transform:translateX(110%)}}
-    @media(prefers-reduced-motion:reduce){#pageRadius.radius-pending #refreshMasses::after{animation:none}}
+    @media(prefers-reduced-motion:reduce){#refreshMasses.filters-pending::after{animation:none}}
     #openDistanceHelp{justify-self:start;min-height:32px;padding:0;border:0;background:none;color:var(--mint);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer}
     #distanceHelpBackdrop{z-index:1000}#distanceHelp p{color:var(--muted)}
     #pageRadius{align-items:center}
@@ -200,8 +201,10 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .picker-actions .ok-button{border-color:var(--edge);background:var(--page);color:var(--ink)}
     .picker-actions .ok-button.changed{border:2px solid var(--mint);background:var(--mint);color:var(--page);box-shadow:0 0 0 3px #37b7c830;font-weight:800}
     .picker-actions .ok-button:disabled{opacity:.4;box-shadow:none}
-    #pageRadius{display:flex;align-items:center;gap:8px;min-width:0;padding-top:0}
+    #pageRadius{display:flex;align-items:start;gap:10px;min-width:0;padding-top:0}
     #pageRadius[hidden]{display:none}
+    .quick-filter-group{display:grid;gap:3px;min-width:0}
+    .quick-filter-label{padding-inline-start:2px;color:var(--muted);font-size:11px;font-weight:700;line-height:1.2}
     .radius-stepper{display:flex;align-items:center;flex:none;border:1px solid var(--edge);border-radius:10px;background:var(--panel);overflow:hidden}
     .radius-stepper button{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:0;background:transparent;color:var(--ink);font:700 21px/1 system-ui;cursor:pointer}
     .radius-stepper :focus-visible{outline-offset:-3px}
@@ -215,30 +218,18 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     :root[data-theme=light] .quick-time-filters button[aria-pressed=true]{color:#fff}
     .quick-time-filters svg{width:20px;height:20px}
     .quick-time-any{display:grid;place-items:center;width:24px;height:24px;border:1px solid currentColor;border-radius:50%;font:750 10px/1 system-ui}
-    #quickCalendar{margin-inline-start:4px;border-color:var(--edge)}
+    #quickCalendar{height:46px;border-color:var(--edge)}
     #quickCalendar.date-pending{border-color:var(--mint);background:var(--rec)}
-    #pageRadius .mass-refresh{flex:0 0 44px}
-    @media(max-width:580px){
-      #pageRadius{gap:4px}
-      .radius-stepper button,.quick-time-filters button{width:clamp(18px,calc((100vw - 174px)/8),37px);flex-basis:clamp(18px,calc((100vw - 174px)/8),37px)}
-      .radius-stepper button{font-size:clamp(15px,4.7vw,21px)}
-      .radius-stepper .radius-select{width:58px;padding-inline:4px 15px;background-position:right 3px center;background-size:9px auto;font-size:12px}
-      .quick-time-filters svg{width:clamp(13px,4.35vw,19px);height:auto}
-      .quick-time-any{width:clamp(16px,5.6vw,23px);height:clamp(16px,5.6vw,23px);font-size:clamp(7px,2.25vw,10px)}
-      #quickCalendar{flex-basis:32px;width:32px}
-      #quickCalendar svg{width:18px;height:18px}
-      #pageRadius .mass-refresh{flex-basis:32px;min-width:32px;width:32px}
-    }
     .time-grid button:disabled{opacity:.25;cursor:default}
-    #pageRadius .mass-refresh{width:44px;padding:0;border-color:var(--edge)}
-    @media(max-width:480px){
-      .radius-stepper [data-radius-jump]{display:none}
-      .radius-stepper button,.quick-time-filters button{width:clamp(18px,calc((100vw - 175px)/6),38px);flex-basis:clamp(18px,calc((100vw - 175px)/6),38px)}
-      .radius-stepper .radius-select{width:64px;font-size:13px}
-      .quick-time-filters svg{width:clamp(15px,5.25vw,20px)}
-      .quick-time-any{width:clamp(16px,6.25vw,20px);height:clamp(16px,6.25vw,20px);font-size:8px}
-      #quickCalendar{flex-basis:24px;width:24px}
-      #pageRadius .mass-refresh{flex-basis:32px;min-width:32px;width:32px}
+    #refreshMasses{flex:0 0 44px;width:44px;padding:0;border-color:var(--edge)}
+    @media(max-width:430px){
+      #pageRadius{gap:8px}
+      .radius-stepper button,.quick-time-filters button{width:clamp(21px,calc((100vw - 150px)/6),40px);flex-basis:clamp(21px,calc((100vw - 150px)/6),40px)}
+      .radius-stepper .radius-select{width:64px;padding-inline:5px 15px;background-position:right 3px center;background-size:9px auto;font-size:13px}
+      .quick-time-filters svg{width:clamp(15px,5.25vw,20px);height:auto}
+      .quick-time-any{width:20px;height:20px;font-size:8px}
+      #quickCalendar{width:clamp(28px,10vw,44px)}
+      #quickCalendar svg{width:18px;height:18px}
     }
     .range-time-button{width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--accent);border-radius:9px;background:var(--page);color:var(--ink);font:700 20px system-ui;cursor:pointer}
     #timeModalBackdrop{z-index:80;background:#020b14ed;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -273,7 +264,10 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     <div class="page-heading"><h1>Find a Mass</h1></div>
     <button id="toggleSettings" class="filter-toggle" type="button" aria-label="Change date, locality or language" aria-haspopup="dialog" aria-controls="settings" aria-expanded="false" title="Change search settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3m5 0h8"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   </header>
-  <button id="context" class="search-context" type="button" aria-haspopup="dialog" aria-controls="settings" aria-expanded="false" title="Change search settings">Preparing your search…</button>
+  <div class="search-criteria">
+    <button id="context" class="search-context" type="button" aria-haspopup="dialog" aria-controls="settings" aria-expanded="false" title="Change search settings">Preparing your search…</button>
+    <button id="refreshMasses" class="widen-radius mass-refresh" type="submit" form="pageRadius" aria-label="Refresh Masses" title="Refresh Masses">↻</button>
+  </div>
   <div id="distanceHelpBackdrop" class="search-modal-backdrop" hidden>
     <section id="distanceHelp" class="filter-panel" role="dialog" aria-modal="true" aria-labelledby="distanceHelpTitle" tabindex="-1">
       <div class="filter-panel-header"><h2 id="distanceHelpTitle" class="filter-panel-title">Radius and distances</h2><button id="closeDistanceHelp" class="modal-close" type="button" aria-label="Close distance explanation"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div>
@@ -359,23 +353,29 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       </div>
     </section>
   </div>
-    <form id="pageRadius" aria-label="Search radius">
-      <div class="radius-stepper">
-        <button data-radius-jump="1" type="button" aria-label="Set radius to 1 km" title="Set radius to 1 km">«</button>
+    <form id="pageRadius" aria-label="Quick search filters">
+      <div class="quick-filter-group">
+        <span id="quickRadiusLabel" class="quick-filter-label">Radius</span>
+        <div class="radius-stepper" role="group" aria-labelledby="quickRadiusLabel">
         <button data-radius-step="-1" type="button" aria-label="Decrease radius">−</button>
         <select class="radius-select" aria-label="Search radius in kilometres" title="Choose a radius from 1 to 40 km"></select>
         <input type="hidden" value="1">
         <button data-radius-step="1" type="button" aria-label="Increase radius">+</button>
-        <button data-radius-jump="40" type="button" aria-label="Set radius to 40 km" title="Set radius to 40 km">»</button>
+        </div>
       </div>
-      <div id="quickTimeFilters" class="quick-time-filters" role="group" aria-label="Quick time of day">
+      <div class="quick-filter-group">
+        <span id="quickTimeLabel" class="quick-filter-label">Time of day</span>
+        <div id="quickTimeFilters" class="quick-time-filters" role="group" aria-labelledby="quickTimeLabel">
         <button type="button" data-time-mode="morning" aria-label="Morning" title="Morning" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2 17h20M6 17a6 6 0 0 1 12 0M12 4v3M4 8l2 2m14-2-2 2M6 21h12"/></svg></button>
         <button type="button" data-time-mode="afternoon" aria-label="Afternoon" title="Afternoon" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg></button>
         <button type="button" data-time-mode="evening" aria-label="Evening &amp; Night" title="Evening &amp; Night" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15.1A8 8 0 0 1 8.9 4a8.6 8.6 0 1 0 11.1 11.1Z"/></svg></button>
         <button type="button" data-time-mode="anytime" aria-label="Anytime" title="Anytime" aria-pressed="true"><span class="quick-time-any" aria-hidden="true">Any</span></button>
+        </div>
       </div>
-      <button id="quickCalendar" class="filter-toggle" type="button" aria-label="Choose date" title="Choose date" aria-haspopup="dialog" aria-controls="pickerBackdrop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></button>
-      <button id="refreshMasses" class="widen-radius mass-refresh" type="submit" aria-label="Refresh Masses" title="Refresh Masses">↻</button>
+      <div class="quick-filter-group">
+        <span class="quick-filter-label">Date</span>
+        <button id="quickCalendar" class="filter-toggle" type="button" aria-label="Choose date" title="Choose date" aria-haspopup="dialog" aria-controls="pickerBackdrop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></button>
+      </div>
     </form>
   <div id="resultsToolbar" class="results-toolbar" hidden>
     <div id="churchFilterBar" class="church-filter" hidden><select id="churchFilter" aria-label="Filter by church"><option value="">All churches</option></select><button id="clearChurchFilter" type="button" class="filter-toggle" aria-label="Clear church filter" title="Show all churches" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
@@ -397,7 +397,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.276"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.277"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
