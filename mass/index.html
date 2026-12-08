@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.277"></script>
+<head><script src="../app-config.js?v=1.1.278"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -221,7 +221,14 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     #quickCalendar{height:46px;border-color:var(--edge)}
     #quickCalendar.date-pending{border-color:var(--mint);background:var(--rec)}
     .time-grid button:disabled{opacity:.25;cursor:default}
-    #refreshMasses{flex:0 0 44px;width:44px;padding:0;border-color:var(--edge)}
+    .refresh-action{position:relative;flex:none}
+    #refreshMasses{display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;padding:0;border-color:var(--edge)}
+    #refreshMasses.filters-pending{padding-inline:10px}
+    #applyFiltersLabel{font-size:14px}
+    #applyHint{position:absolute;inset-inline-end:calc(100% + 5px);top:50%;width:27px;height:27px;transform:translateY(-50%) rotate(90deg);color:#fff;filter:drop-shadow(0 1px 3px #071522a0);pointer-events:none;animation:apply-hint-tap .55s ease-out}
+    #applyHint svg{display:block;width:100%;height:100%}
+    @keyframes apply-hint-tap{50%{transform:translate(5px,-50%) rotate(90deg)}}
+    @media(prefers-reduced-motion:reduce){#applyHint{animation:none}}
     @media(max-width:430px){
       #pageRadius{gap:8px}
       .radius-stepper button,.quick-time-filters button{width:clamp(21px,calc((100vw - 150px)/6),40px);flex-basis:clamp(21px,calc((100vw - 150px)/6),40px)}
@@ -266,7 +273,10 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   </header>
   <div class="search-criteria">
     <button id="context" class="search-context" type="button" aria-haspopup="dialog" aria-controls="settings" aria-expanded="false" title="Change search settings">Preparing your search…</button>
-    <button id="refreshMasses" class="widen-radius mass-refresh" type="submit" form="pageRadius" aria-label="Refresh Masses" title="Refresh Masses">↻</button>
+    <div class="refresh-action">
+      <button id="refreshMasses" class="widen-radius mass-refresh" type="submit" form="pageRadius" aria-label="Refresh Masses" title="Refresh Masses"><span id="applyFiltersLabel" hidden>Apply</span><span aria-hidden="true">↻</span></button>
+      <span id="applyHint" aria-hidden="true" hidden><svg viewBox="0 0 24 24" fill="currentColor" stroke="#17334a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5a1.5 1.5 0 0 1 3 0v5h5a3 3 0 0 1 3 3v2a6 6 0 0 1-6 6h-1c-2 0-3.5-.9-4.6-2.4L4.6 15a1.5 1.5 0 0 1 2.2-2l1.2 1z"/></svg></span>
+    </div>
   </div>
   <div id="distanceHelpBackdrop" class="search-modal-backdrop" hidden>
     <section id="distanceHelp" class="filter-panel" role="dialog" aria-modal="true" aria-labelledby="distanceHelpTitle" tabindex="-1">
@@ -397,7 +407,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.277"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.278"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>

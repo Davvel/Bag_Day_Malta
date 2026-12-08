@@ -788,6 +788,8 @@ const quickFilterBackdrop=new Set(document.querySelectorAll('.page-header,#massD
 let quickTimeDraft=null;
 let quickDateDraft=null;
 let applyingFilters=false;
+let applyHintTimer;
+let applyHintDraft='';
 bindRadiusStepper(pageRadius);
 function hasPendingQuickFilters(){
  return quickTimeDraft!==null||quickDateDraft!==null||pageRadius.value!==$('radius').value;
@@ -799,6 +801,14 @@ function syncQuickFilters(){
  if(mode==='next'&&quickDateDraft&&quickDateDraft!==maltaNow().slice(0,10))mode='anytime';
  for(const button of quickTimeButtons)button.setAttribute('aria-pressed',String(button.dataset.timeMode===mode));
  $('refreshMasses').classList.toggle('filters-pending',pending);
+ $('applyFiltersLabel').hidden=!pending;
+ const draft=pending?JSON.stringify([pageRadius.value,quickTimeDraft,quickDateDraft]):'';
+ if(draft!==applyHintDraft){
+  applyHintDraft=draft;
+  clearTimeout(applyHintTimer);
+  $('applyHint').hidden=true;
+  if(pending)applyHintTimer=setTimeout(()=>{$('applyHint').hidden=false},3000);
+ }
  const refreshLabel=pending?'Apply filters and refresh':'Refresh Masses';
  $('refreshMasses').setAttribute('aria-label',refreshLabel);
  $('refreshMasses').title=refreshLabel;
