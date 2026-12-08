@@ -12,7 +12,7 @@
   const visible=!dashboard.hidden&&[...dock.children].some(n=>!n.hidden&&n.childElementCount);
   if(dock.hidden===visible)dock.hidden=!visible;
   const dockHeight=visible?Math.ceil(dock.getBoundingClientRect().height):0;
-  app.style.setProperty('--home-dock-height',dockHeight+'px');
+  app.parentElement.style.setProperty('--home-dock-height',dockHeight+'px');
   if(dashboard.hidden)return;
   const viewport=window.visualViewport;
   // Native magnification keeps its natural, pannable document layout.

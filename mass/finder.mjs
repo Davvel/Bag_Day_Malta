@@ -188,6 +188,7 @@ function churchRow(results,now,recommendation=null){
    note.className=offset<0?'church-time-note started':'church-time-note';
    const noteText=clock==='00:00'?['Midnight Mass']:[];
    if(offset<0||mass===recommendation)noteText.push(relativeTime(offset).replace(/^in /,'In '));
+   if(mass===recommendation)noteText.push('Est. drive: '+estimatedDrivingMinutes(mass.distance)+' min');
    note.textContent=noteText.join(' · ');
    row.append(note);
   }
@@ -199,16 +200,17 @@ function churchRow(results,now,recommendation=null){
  meta.className='church-meta';
  const locality=document.createElement('strong');
  locality.textContent=church.locality;
+ locality.title=church.locality;
  const distanceText=cardDistance.format(result.distance)+' km from '+displayedSearch.distanceOrigin;
- meta.append(locality,distanceHelpButton(distanceText));
- if(recommendation){
-  const drive=document.createElement('small');
-  drive.textContent='Est. drive: '+estimatedDrivingMinutes(result.distance)+' min';
-  drive.title='Estimated from distance, without live traffic or an arrival buffer.';
-  meta.append(drive);
- }
+ const separator=document.createElement('span');
+ separator.textContent='·';
+ separator.setAttribute('aria-hidden','true');
+ meta.append(locality,separator,distanceHelpButton(distanceText));
  const directions=directionsLink(church);
- directions.prepend('Directions');
+ const directionsLabel=document.createElement('span');
+ directionsLabel.className='church-directions-label';
+ directionsLabel.textContent='Directions';
+ directions.prepend(directionsLabel);
  directions.setAttribute('aria-label','Directions to '+church.name);
  locationStrip.append(meta,directions);
  card.append(title,locationStrip,schedule);
@@ -350,6 +352,7 @@ function distanceHelpButton(distanceText){
  if(distanceText){
   button.className='church-distance';
   button.textContent=distanceText;
+  button.title=distanceText;
  }else button.setAttribute('aria-label','Explain radius and distances');
  button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','distanceHelp');
  button.addEventListener('click',()=>showDistanceHelp(button));
@@ -959,7 +962,7 @@ async function runSearch({preserveRadiusDraft}){
    return minutes>startMinute-recentMassMinutes;
   });
  displayedMatches=matches;
- const distanceOrigin=usingGps?'your current GPS location':home.name+' (Home Base)';
+ const distanceOrigin=usingGps?'you':home.name;
  displayedSearch={start,locality:selectedLocality,language:MASS_LANGUAGES[$('language').value],radius,preset,distanceOrigin};
  renderChurchResults();
  return true;
