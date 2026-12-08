@@ -199,7 +199,8 @@ function churchRow(results,now,recommendation=null){
  meta.className='church-meta';
  const locality=document.createElement('strong');
  locality.textContent=church.locality;
- meta.append(locality,' · '+cardDistance.format(result.distance)+' km');
+ const distanceText=cardDistance.format(result.distance)+' km from '+displayedSearch.distanceOrigin;
+ meta.append(locality,distanceHelpButton(distanceText));
  if(recommendation){
   const drive=document.createElement('small');
   drive.textContent='Est. drive: '+estimatedDrivingMinutes(result.distance)+' min';
@@ -210,7 +211,7 @@ function churchRow(results,now,recommendation=null){
  directions.prepend('Directions');
  directions.setAttribute('aria-label','Directions to '+church.name);
  locationStrip.append(meta,directions);
- card.append(locationStrip,title,schedule);
+ card.append(title,locationStrip,schedule);
  return card;
 }
 function clearResults(){
@@ -343,10 +344,13 @@ function syncFilterControls(){
 }
 let settingsSnapshot=null;
 let settingsReturnFocus=null;
-function distanceHelpButton(){
+function distanceHelpButton(distanceText){
  const button=document.createElement('button');
  button.type='button';button.className='distance-info';button.textContent='ⓘ';
- button.setAttribute('aria-label','Explain radius and distances');
+ if(distanceText){
+  button.className='church-distance';
+  button.textContent=distanceText;
+ }else button.setAttribute('aria-label','Explain radius and distances');
  button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','distanceHelp');
  button.addEventListener('click',()=>showDistanceHelp(button));
  return button;
@@ -358,7 +362,8 @@ function showDistanceHelp(trigger){
 }
 function hideDistanceHelp(){
  $('distanceHelpBackdrop').hidden=true;syncModalState();
- if(helpReturnFocus?.isConnected)helpReturnFocus.focus();
+ const trigger=helpReturnFocus?.isConnected?helpReturnFocus:$('context').querySelector('.distance-info');
+ trigger?.focus();
 }
 $('closeDistanceHelp').addEventListener('click',hideDistanceHelp);
 $('distanceHelpBackdrop').addEventListener('click',event=>{if(event.target===$('distanceHelpBackdrop'))hideDistanceHelp()});
@@ -954,7 +959,8 @@ async function runSearch({preserveRadiusDraft}){
    return minutes>startMinute-recentMassMinutes;
   });
  displayedMatches=matches;
- displayedSearch={start,locality:selectedLocality,language:MASS_LANGUAGES[$('language').value],radius,preset};
+ const distanceOrigin=usingGps?'your current GPS location':home.name+' (Home Base)';
+ displayedSearch={start,locality:selectedLocality,language:MASS_LANGUAGES[$('language').value],radius,preset,distanceOrigin};
  renderChurchResults();
  return true;
 }
