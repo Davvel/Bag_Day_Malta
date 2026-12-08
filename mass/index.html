@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.268"></script>
+<head><script src="../app-config.js?v=1.1.271"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -129,13 +129,16 @@
   .search-context{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;overflow-wrap:anywhere;line-height:1.4}.search-context>span{display:block;min-width:0}.search-context>span+span{font-size:.9em;color:var(--muted)}.started{display:inline-block;background:#ffe27a;color:#811919;border-radius:5px;padding:2px 6px}
 body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
 .noticeboard-sponsor-dock{position:fixed;z-index:10;bottom:0;left:0;right:0;padding:7px max(16px,calc((100% - 618px)/2)) max(8px,env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--edge)}
-    .time-presets{margin:14px 0 0;padding:0;border:0;min-width:0}
+    .time-presets{margin:0;padding:0;border:0;min-width:0}
     .time-presets legend{margin-bottom:6px;color:var(--muted);font-weight:650;font-size:14px}
     .preset-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-    .preset-options label{position:relative;font-size:clamp(11px,3.8vw,14px)}
-    .preset-options input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
-    .preset-options span{display:grid;place-items:center;min-height:44px;border:1px solid var(--edge);border-radius:8px;background:var(--page);white-space:nowrap}
+    .preset-options label{position:relative;font-size:clamp(11px,3.8vw,14px);cursor:pointer}
+    .preset-options input{position:absolute;inset:0;opacity:0;margin:0;pointer-events:none}
+    .preset-options span{display:grid;place-items:center;min-height:44px;padding:4px;border:1px solid var(--edge);border-radius:8px;background:var(--page);text-align:center}
     .preset-options input:checked+span{background:var(--mint);color:var(--page)}
+    .preset-options label:has(input:disabled){cursor:default}
+    .preset-options input:disabled+span{opacity:.5}
+    #rangeError{margin:0;color:var(--muted);font-size:13px}
     .preset-options input:focus-visible+span{outline:2px solid #f5cf66;outline-offset:1px}
     .time-choice-row[hidden]{display:none}
       #context{background:var(--panel);border:1px solid var(--accent);border-radius:8px;padding:6px 9px}
@@ -146,7 +149,8 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .church-site-action,.church-map-action{grid-column:2;justify-self:end}
     .church-site-action{grid-row:1}.church-map-action{grid-row:2}
     .mass-time{grid-column:1/-1;grid-row:3;white-space:nowrap;overflow-x:auto;font-size:clamp(13px,3.8vw,16px)}
-    #recommendation > h2{white-space:nowrap;font-size:clamp(14px,4.4vw,18px)}
+    .recommendation-header h2{margin:0;white-space:nowrap;font-size:clamp(14px,4.4vw,18px)}
+    .recommendation-countdown{margin-inline-start:auto;text-align:right;font-size:clamp(12px,3.8vw,15px);font-weight:650;font-variant-numeric:tabular-nums}
     .inline-radius{display:flex;align-items:end;gap:8px;margin-top:8px}
     .inline-radius[hidden]{display:none}
     .inline-radius input{width:7rem}
@@ -280,9 +284,25 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     <form id="filters">
       <label class="gps-switch"><input id="gpsEnabled" type="checkbox" role="switch" checked> Use my GPS location</label>
       <div class="field" id="localityField"><label for="openLocalityPicker">Locality</label><button id="openLocalityPicker" class="place-toggle" type="button" aria-haspopup="dialog" aria-controls="localityPickerBackdrop">Nearest locality</button><select id="place" hidden><option value="">Nearest locality</option><option value="*">All localities</option></select><small id="localityHint"></small></div>
-      <div class="field"><label for="openDateTimePicker">Date and time in Malta</label>
-        <button id="openDateTimePicker" type="button" class="date-time-control" aria-haspopup="dialog" aria-describedby="selectedTimeSummary"><span id="selectedTimeSummary" class="selected-time"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></button>
-        <button id="useCurrentTime" type="button" class="current-time-button">Use current time</button><input id="when" type="hidden"></div>
+      <div class="field"><label for="openDateTimePicker">Date in Malta</label>
+        <button id="openDateTimePicker" type="button" class="date-time-control" aria-haspopup="dialog"><span id="selectedTimeSummary" class="selected-time"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/><path d="m9 16 2 2 4-4"/></svg></button>
+        <button id="useToday" type="button" class="current-time-button" hidden>Use today</button><input id="searchDate" type="hidden"></div>
+      <fieldset class="time-presets">
+        <legend>Time of day</legend>
+        <div class="preset-options">
+          <label><input type="radio" name="timePreset" value="morning"><span>Morning</span></label>
+          <label><input type="radio" name="timePreset" value="afternoon"><span>Afternoon</span></label>
+          <label><input type="radio" name="timePreset" value="evening"><span>Evening &amp; Night</span></label>
+          <label><input type="radio" name="timePreset" value="anytime" checked><span>Anytime</span></label>
+          <label><input id="next45Preset" type="radio" name="timePreset" value="next"><span>Next 45 min</span></label>
+          <label><input type="radio" name="timePreset" value="range"><span>From–To</span></label>
+        </div>
+      </fieldset>
+      <div id="rangeFields" class="time-choice-row" hidden>
+        <div><label for="rangeFromButton">From</label><button id="rangeFromButton" class="range-time-button" type="button" aria-haspopup="dialog" aria-controls="timeModal" aria-label="Set start time">09:00</button><input id="rangeFrom" type="hidden" value="09:00"></div>
+        <div><label for="rangeToButton">To</label><button id="rangeToButton" class="range-time-button" type="button" aria-haspopup="dialog" aria-controls="timeModal" aria-label="Set end time" aria-describedby="rangeError">11:30</button><input id="rangeTo" type="hidden" value="11:30"></div>
+      </div>
+      <p id="rangeError" role="status" hidden>Choose an end time after the start time.</p>
       <input id="radius" type="hidden" value="1">
       <select id="language" aria-label="Mass language"><option value="">Any language</option></select>
       <button id="openDistanceHelp" type="button" aria-haspopup="dialog" aria-controls="distanceHelp">Radius and distances</button>
@@ -291,7 +311,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
         <button id="resetSearch" class="reset-action" type="button"><span aria-hidden="true">↻</span> Reset</button>
         <div class="modal-action-group">
           <button id="cancelSettings" type="button">Cancel</button>
-          <button class="apply-action" type="submit">OK</button>
+          <button id="applySearch" class="apply-action" type="submit">OK</button>
         </div>
       </div>
     </form>
@@ -299,7 +319,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   </div>
   <div id="pickerBackdrop" class="picker-backdrop" hidden>
     <section class="date-time-picker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle" tabindex="-1">
-      <h2 id="pickerTitle" class="picker-heading">Choose date and time</h2>
+      <h2 id="pickerTitle" class="picker-heading">Choose a date</h2>
       <div class="month-navigation">
         <button id="previousMonth" type="button" aria-label="Previous month">‹</button>
         <h3 id="pickerMonth"></h3>
@@ -307,22 +327,6 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       </div>
       <div class="weekday-labels" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
       <div id="calendarGrid" class="calendar-grid" role="group" aria-label="Choose a date"></div>
-      <fieldset class="time-presets">
-        <legend>Time of day</legend>
-        <div class="preset-options">
-          
-          <label><input type="radio" name="timePreset" value="morning" ><span>Morning</span></label>
-          <label><input type="radio" name="timePreset" value="afternoon" ><span>Afternoon</span></label>
-          <label><input type="radio" name="timePreset" value="evening" ><span>Evening</span></label>
-          <label><input type="radio" name="timePreset" value="night" ><span>Night</span></label>
-          <label><input type="radio" name="timePreset" value="anytime" ><span>Anytime</span></label>
-          <label><input type="radio" name="timePreset" value="range"><span>From–To</span></label>
-        </div>
-      </fieldset>
-      <div id="rangeFields" class="time-choice-row" hidden>
-        <div><label for="rangeFromButton">From</label><button id="rangeFromButton" class="range-time-button" type="button" aria-haspopup="dialog" aria-controls="timeModal" aria-label="Set start time">09:00</button><input id="rangeFrom" type="hidden" value="09:00"></div>
-        <div><label for="rangeToButton">To</label><button id="rangeToButton" class="range-time-button" type="button" aria-haspopup="dialog" aria-controls="timeModal" aria-label="Set end time">11:30</button><input id="rangeTo" type="hidden" value="11:30"></div>
-      </div>
       <p id="pickerPreview" class="picker-preview" aria-live="polite"></p>
       <div class="picker-actions">
         <button id="cancelDateTime" type="button">Cancel</button>
@@ -374,7 +378,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.268"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.271"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>

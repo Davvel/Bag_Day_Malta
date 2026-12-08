@@ -21,7 +21,6 @@ let displayedMatches=[];
 let displayedSearch=null;
 let selectedChurchId='';
 let displayedRecommendation=null;
-let timeSelectionExplicit=false;
 
 function maltaNow(){
  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Malta',dateStyle:'short',timeStyle:'short'}).format(new Date()).replace(' ','T');
@@ -68,18 +67,14 @@ function dayTimes(church,date){
 const timePresets={
  morning:{label:'Morning',from:300,to:720},
  afternoon:{label:'Afternoon',from:720,to:990},
- evening:{label:'Evening',from:990,to:1200},
- night:{label:'Night',from:1200,to:1740},
+ evening:{label:'Evening & Night',from:990,to:1740},
+ next:{label:'Next 45 min'},
  anytime:{label:'Anytime',from:0,to:1440}
 };
-const recentMassMinutes=5;
 function searchPreset(mode,from,to){
  if(mode!=='range')return timePresets[mode];
  const minutes=clock=>wallMinutes('1970-01-01T'+clock);
  return {label:from+'–'+to,from:minutes(from),to:minutes(to)+1};
-}
-function presetSummary(value,preset){
- return compactSearchTime(value).split(' · ')[0]+' · '+preset.label;
 }
 function iconLink(href,label,svg,className=''){
  const link=document.createElement('a');
@@ -106,11 +101,11 @@ function churchWebsiteLink(church){
  }catch{return null}
 }
 const cardDate=new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
-function compactSearchTime(value, includeYear=false){
- const date=new Date(value.slice(0,10)+'T12:00:00Z');
+function shortDate(value, includeYear=false){
+ const date=new Date(value+'T12:00:00Z');
  const options={weekday:'short',day:'numeric',month:'short',timeZone:'UTC'};
  if(includeYear||value.slice(0,4)!==maltaNow().slice(0,4))options.year='numeric';
- return new Intl.DateTimeFormat('en-GB',options).format(date)+' · '+value.slice(11,16)+' Malta time';
+ return new Intl.DateTimeFormat('en-GB',options).format(date);
 }
 const cardDistance=new Intl.NumberFormat('en-GB',{maximumFractionDigits:2});
 let show12HourTimes=readPreference(clockFormatKey)!=='24h';
@@ -235,8 +230,8 @@ function fitCardDistances(){
 }
 window.addEventListener('resize',fitCardDistances);
 // Build choices from the full result set, never from the church-filtered subset.
-function syncChurchFilter(){
- const churchesById=new Map(displayedMatches.map(row=>[row.church.id,row.church]));
+function syncChurchFilter(matches=[]){
+ const churchesById=new Map(matches.map(row=>[row.church.id,row.church]));
  if(!churchesById.has(selectedChurchId))selectedChurchId='';
  const choices=[...churchesById.values()].sort((a,b)=>a.name.localeCompare(b.name)||a.locality.localeCompare(b.locality));
  const names=new Map();
@@ -254,28 +249,36 @@ function renderChurchResults(){
  if(!displayedSearch)return;
  const currentMinute=currentWallMinutes();
  const now=maltaNow();
- const selectedDate=displayedSearch.start.slice(0,10);
- const recommendIfSoon=selectedDate===now.slice(0,10);
+ const selectedDate=displayedSearch.start;
+ const recommendIfSoon=displayedSearch.next||selectedDate===now.slice(0,10);
  displayedMatches=displayedMatches.filter(row=>massStillVisible(row.minutes,currentMinute));
- displayedRecommendation=recommendIfSoon?reachableRecommendation(displayedMatches,currentMinute,recommendationWindowMinutes):null;
- syncChurchFilter();
- const visibleMatches=selectedChurchId?displayedMatches.filter(row=>row.church.id===selectedChurchId):displayedMatches;
+ const matches=displayedSearch.next?displayedMatches.filter(row=>row.minutes>currentMinute&&row.minutes-currentMinute<=recommendationWindowMinutes):displayedMatches;
+ displayedRecommendation=recommendIfSoon?reachableRecommendation(matches,currentMinute,recommendationWindowMinutes):null;
+ syncChurchFilter(matches);
+ const visibleMatches=selectedChurchId?matches.filter(row=>row.church.id===selectedChurchId):matches;
  const recommendation=selectedChurchId?(recommendIfSoon?reachableRecommendation(visibleMatches,currentMinute,recommendationWindowMinutes):null):displayedRecommendation;
  const byChurch=$('sortMode').value==='church';
  const byTime=(a,b)=>a.time.localeCompare(b.time)||a.distance-b.distance;
  $('status').textContent='';
- renderEmptySearch();
+ renderEmptySearch(matches.length);
  const panel=$('recommendation');
  panel.replaceChildren();
  $('results').replaceChildren();
  panel.hidden=!recommendIfSoon;
  if(recommendIfSoon){
-  const header=document.createElement('h2');
+  const header=document.createElement('header');
   header.className='recommendation-header';
-  header.id='startingSoonTitle';
-  header.textContent='Starting Soon';
+  const title=document.createElement('h2');
+  title.id='startingSoonTitle';
+  title.textContent='Starting Soon';
+  header.append(title);
   panel.append(header);
   if(recommendation){
+   const minutes=Math.ceil(recommendation.minutes-currentMinute);
+   const countdown=document.createElement('span');
+   countdown.className='recommendation-countdown';
+   countdown.textContent='In '+minutes+(minutes===1?' minute':' minutes');
+   header.append(countdown);
    panel.append(churchRow([recommendation],now));
   }else{
    const message=document.createElement('p');
@@ -304,13 +307,13 @@ function renderChurchResults(){
  $('upcoming').hidden=false;
  fitCardDistances();
 }
-function renderEmptySearch(){
+function renderEmptySearch(matchCount){
  const panel=$('emptySearch');
- panel.hidden=!!displayedMatches.length;
+ panel.hidden=!!matchCount;
  if(panel.hidden)return;
  const {start,locality,language,radius,preset}=displayedSearch;
  const area=locality?' in '+locality:'';
- const time=preset?.label==='Anytime'?'':preset?' ('+preset.label+')':' at or after '+start.slice(11,16);
+ const time=preset.label==='Anytime'?'':' ('+preset.label+')';
  const spoken=language?' in '+language:'';
  $('emptySearchMessage').textContent='No Masses found'+area+' on '+displayDate(start)+time+spoken+' within '+radius+' km.';
  const changes=[];
@@ -329,14 +332,19 @@ function updateContext(start,label,radius,preset,selectedLocality){
  const locationLine=document.createElement('span');
  locationLine.textContent=area+(selectedLocality?' · '+selectedLocality+' (Selected)':'');
  const filterLine=document.createElement('span');
- const dateAndTime=preset?presetSummary(start,preset):compactSearchTime(start).replace(/ Malta time$/,'');
+ const dateAndTime=shortDate(start)+' · '+preset.label;
  filterLine.textContent=dateAndTime+' · Radius: '+radius+' km';
  if($('language').value)filterLine.append(' · '+MASS_LANGUAGES[$('language').value]);
  $('context').replaceChildren(locationLine,filterLine);
 }
 
-let lastSearchStart='';
-function filterValues(){return {gps:$('gpsEnabled').checked,place:$('place').value,when:$('when').value,radius:$('radius').value,language:$('language').value,timeExplicit:timeSelectionExplicit}}
+const timeOptions=[...document.querySelectorAll('input[name=timePreset]')];
+function selectedTimeMode(){return timeOptions.find(option=>option.checked).value}
+function setTimeMode(mode){timeOptions.find(option=>option.value===mode).checked=true}
+function filterValues(){
+ return {gps:$('gpsEnabled').checked,place:$('place').value,date:$('searchDate').value,radius:$('radius').value,language:$('language').value,
+  mode:selectedTimeMode(),from:$('rangeFrom').value,to:$('rangeTo').value};
+}
 function syncFilterControls(){
  const all=$('place').value==='*';
  if(!$('gpsEnabled').checked&&!$('place').value){
@@ -344,7 +352,7 @@ function syncFilterControls(){
   $('radius').value=String(maximumRadius);
  }
  $('place').options[0].disabled=false;
- $('resetSearch').classList.toggle('changed',!$('gpsEnabled').checked||!!$('place').value||!!$('when').value||$('radius').value!=='1'||!!$('language').value);
+ $('resetSearch').classList.toggle('changed',!$('gpsEnabled').checked||!!$('place').value||!!$('searchDate').value||selectedTimeMode()!=='anytime'||$('radius').value!=='1'||!!$('language').value);
 
  const selectedWithGps=$('gpsEnabled').checked&&!!$('place').value&&!all;
  $('placeToggle').value=$('place').selectedOptions[0]?.textContent||'';
@@ -384,7 +392,7 @@ function syncModalState(){
 }
 function showSettings(){
  if(!$('settingsBackdrop').hidden)return;
- updateSelectedTimeSummary();
+ updateSearchControls();
  settingsSnapshot=filterValues();
  settingsReturnFocus=document.activeElement;
  $('settingsBackdrop').hidden=false;
@@ -400,11 +408,13 @@ function hideSettings(discardChanges=true){
  if(discardChanges&&settingsSnapshot){
   $('gpsEnabled').checked=settingsSnapshot.gps;
   $('place').value=settingsSnapshot.place;
-  $('when').value=settingsSnapshot.when;
-  timeSelectionExplicit=settingsSnapshot.timeExplicit;
+  $('searchDate').value=settingsSnapshot.date;
+  setTimeMode(settingsSnapshot.mode);
+  $('rangeFrom').value=settingsSnapshot.from;
+  $('rangeTo').value=settingsSnapshot.to;
   $('radius').value=settingsSnapshot.radius;
   $('language').value=settingsSnapshot.language;
-  updateSelectedTimeSummary();
+  updateSearchControls();
  }
  closeLocalityChoices();
  $('settingsBackdrop').hidden=true;
@@ -416,45 +426,35 @@ function hideSettings(discardChanges=true){
  syncModalState();
  (settingsReturnFocus?.isConnected?settingsReturnFocus:$('toggleSettings')).focus();
 }
-let pickerDraft=null;
+let pickerDate='';
 let pickerMonth=null;
-let returnFocus=null;
-let initialPickerState='';
-let pickerTimeExplicit=false;
-function pickerState(){
- const mode=document.querySelector('input[name=timePreset]:checked').value;
- return JSON.stringify([pickerDraft.date,mode,...(mode==='range'?[$('rangeFrom').value,$('rangeTo').value]:[])]);
-}
 const pad2=value=>String(value).padStart(2,'0');
-function pickerValue(){return pickerDraft.date+'T'+pad2(pickerDraft.hour)+':'+pad2(pickerDraft.minute)}
 function updatePickerPreview(){
- const value=pickerValue();
- const mode=document.querySelector('input[name=timePreset]:checked').value;
- const range=mode==='range';
+ const today=maltaNow().slice(0,10);
+ const valid=pickerDate>=today;
+ $('confirmDateTime').disabled=!valid;
+ $('confirmDateTime').classList.toggle('changed',valid&&pickerDate!==($('searchDate').value||today));
+ $('pickerPreview').textContent=valid?shortDate(pickerDate,true):'Choose today or a future date.';
+}
+function updateSearchControls(){
+ const today=maltaNow().slice(0,10);
+ if($('searchDate').value<today)$('searchDate').value='';
+ const date=$('searchDate').value||today;
+ const dayOffset=(wallMinutes(date+'T00:00')-wallMinutes(today+'T00:00'))/1440;
+ const relative=dayOffset===0?'Today':dayOffset===1?'Tomorrow':dayOffset+' days from today';
+ $('selectedTimeSummary').textContent=shortDate(date)+' ('+relative+')';
+ $('useToday').hidden=date===today;
+ $('next45Preset').disabled=date!==today;
+ if(date!==today&&selectedTimeMode()==='next')setTimeMode('anytime');
+ const range=selectedTimeMode()==='range';
  const from=$('rangeFrom').value,to=$('rangeTo').value;
- const validDate=pickerDraft.date>=maltaNow().slice(0,10);
- const valid=validDate&&(!range||(from&&to&&from<to));
+ const invalidRange=range&&(!from||!to||from>=to);
  $('rangeFields').hidden=!range;
  $('rangeFromButton').textContent=from;
  $('rangeToButton').textContent=to;
- $('confirmDateTime').disabled=!valid;
- $('confirmDateTime').classList.toggle('changed',!!initialPickerState&&pickerState()!==initialPickerState&&!!valid);
- $('rangeToButton').setAttribute('aria-invalid',String(!valid));
- const preset=valid?searchPreset(mode,from,to):null;
-
- $('pickerPreview').textContent=!validDate?'Choose today or a future date.':!valid?'Choose an end time after the start time.':preset?presetSummary(value,preset):compactSearchTime(value,true).replace(/ Malta time$/,'');
-}
-function updateSelectedTimeSummary(){
- const [chosen,mode,from,to]=$('when').value.split('|');
- const now=maltaNow();
- const value=chosen||now;
- const preset=chosen?searchPreset(mode,from,to):timePresets.anytime;
- const [date,clock]=compactSearchTime(value).replace(/ Malta time$/,'').split(' · ');
- const dayOffset=(wallMinutes(value.slice(0,10)+'T00:00')-wallMinutes(now.slice(0,10)+'T00:00'))/1440;
- const relative=!chosen?'Now':dayOffset===0?'Today':dayOffset===1?'Tomorrow':
-  dayOffset>1?dayOffset+' days from today':(-dayOffset)+(dayOffset===-1?' day ago':' days ago');
- $('selectedTimeSummary').textContent=date+' ('+relative+') · '+(preset?.label||clock);
- $('useCurrentTime').hidden=!chosen;
+ $('rangeToButton').setAttribute('aria-invalid',String(invalidRange));
+ $('rangeError').hidden=!invalidRange;
+ $('applySearch').disabled=invalidRange;
  syncFilterControls();
 }
 function renderCalendar(){
@@ -464,7 +464,7 @@ function renderCalendar(){
  $('previousMonth').disabled=pickerMonth.year+'-'+pad2(pickerMonth.month+1)<=todayMonth;
  const grid=$('calendarGrid');grid.replaceChildren();
  const offset=(first.getUTCDay()+6)%7;
- const chosen=pickerDraft.date;
+ const chosen=pickerDate;
  const today=maltaNow().slice(0,10);
  for(let index=0;index<42;index++){
   const date=new Date(Date.UTC(pickerMonth.year,pickerMonth.month,1-offset+index));
@@ -478,12 +478,7 @@ function renderCalendar(){
   button.disabled=key<today;
   button.addEventListener('click',()=>{
    if(key<maltaNow().slice(0,10))return;
-   pickerDraft.date=key;
-   if(!pickerTimeExplicit){
-    const mode='anytime';
-    document.querySelectorAll('input[name=timePreset]').forEach(input=>{input.checked=input.value===mode});
-    automaticPickerMode=key===maltaNow().slice(0,10)?mode:null;
-   }
+   pickerDate=key;
    pickerMonth={year:date.getUTCFullYear(),month:date.getUTCMonth()};
    renderCalendar();updatePickerPreview();
    grid.querySelector('[aria-pressed="true"]')?.focus();
@@ -491,25 +486,11 @@ function renderCalendar(){
   grid.append(button);
  }
 }
-let automaticPickerMode=null;
 function openDateTimePicker(){
- returnFocus=$('openDateTimePicker');
- const [savedValue,savedMode,from,to]=($('when').value||maltaNow()).split('|');
- const value=savedValue.slice(0,10)<maltaNow().slice(0,10)?maltaNow():savedValue;
- const mode=savedMode==='exact'?'range':savedMode;
- initialPickerState='';
- $('rangeFrom').value=from||'09:00';$('rangeTo').value=to||'11:30';
- pickerTimeExplicit=timeSelectionExplicit;
- automaticPickerMode=$('when').value?null:'anytime';
- const initialMode=!pickerTimeExplicit&&value.slice(0,10)>maltaNow().slice(0,10)?'anytime':mode||automaticPickerMode||'range';
- document.querySelectorAll('input[name=timePreset]').forEach(input=>{input.checked=input.value===initialMode});
- const [date,clock]=value.split('T');
- const [year,month]=date.split('-').map(Number);
- const [hour,minute]=clock.slice(0,5).split(':').map(Number);
- pickerDraft={date,hour,minute:Math.floor(minute/10)*10};
+ pickerDate=$('searchDate').value||maltaNow().slice(0,10);
+ const [year,month]=pickerDate.split('-').map(Number);
  pickerMonth={year,month:month-1};
  renderCalendar();
- initialPickerState=pickerState();
  updatePickerPreview();
  $('pickerBackdrop').hidden=false;
  $('settings').setAttribute('aria-modal','false');
@@ -521,7 +502,7 @@ function closeDateTimePicker(){
  $('pickerBackdrop').hidden=true;
  $('settings').setAttribute('aria-modal','true');
  syncModalState();
- returnFocus?.focus();
+ $('openDateTimePicker').focus();
 }
 function movePickerMonth(amount){
  const date=new Date(Date.UTC(pickerMonth.year,pickerMonth.month+amount,1));
@@ -531,26 +512,18 @@ function movePickerMonth(amount){
 $('openDateTimePicker').addEventListener('click',openDateTimePicker);
 $('previousMonth').addEventListener('click',()=>movePickerMonth(-1));
 $('nextMonth').addEventListener('click',()=>movePickerMonth(1));
-document.querySelectorAll('input[name=timePreset]').forEach(input=>{
- for(const event of ['change','click'])input.addEventListener(event,()=>{pickerTimeExplicit=true;automaticPickerMode=null;updatePickerPreview()});
-});
-for(const id of ['rangeFrom','rangeTo'])for(const event of ['input','change'])$(id).addEventListener(event,()=>{pickerTimeExplicit=true;automaticPickerMode=null;updatePickerPreview()});
+for(const option of timeOptions)option.addEventListener('change',updateSearchControls);
+for(const id of ['rangeFrom','rangeTo'])$(id).addEventListener('input',updateSearchControls);
 $('cancelDateTime').addEventListener('click',closeDateTimePicker);
 $('pickerBackdrop').addEventListener('click',event=>{if(event.target===$('pickerBackdrop'))closeDateTimePicker()});
 $('confirmDateTime').addEventListener('click',()=>{
- const mode=document.querySelector('input[name=timePreset]:checked').value;
- const now=maltaNow();
- const from=$('rangeFrom').value,to=$('rangeTo').value;
- if(mode==='range'&&(!from||!to||from>=to)){$('rangeToButton').focus();return}
- if(pickerDraft.date<now.slice(0,10)){renderCalendar();updatePickerPreview();return}
- timeSelectionExplicit=pickerTimeExplicit;
- const keepAutomatic=!pickerTimeExplicit&&mode===automaticPickerMode&&pickerDraft.date===now.slice(0,10);
- $('when').value=keepAutomatic?'':pickerValue()+'|'+mode+(mode==='range'?'|'+from+'|'+to:'');
- updateSelectedTimeSummary();
+ const today=maltaNow().slice(0,10);
+ if(pickerDate<today){renderCalendar();updatePickerPreview();return}
+ $('searchDate').value=pickerDate===today?'':pickerDate;
+ updateSearchControls();
  closeDateTimePicker();
- $('filters').requestSubmit();
 });
-$('useCurrentTime').addEventListener('click',()=>{timeSelectionExplicit=false;$('when').value='';updateSelectedTimeSummary()});
+$('useToday').addEventListener('click',()=>{$('searchDate').value='';updateSearchControls();$('openDateTimePicker').focus()});
 let timeModalDraft=null;
 function timeModalValue(){return pad2(timeModalDraft.hour)+':'+pad2(timeModalDraft.minute)}
 function allowedModalTime(hour,minute){
@@ -579,13 +552,13 @@ function openTimeModal(target){
  $('timeModalTitle').textContent=target==='rangeFrom'?'Set start time':'Set end time';
  updateTimeModal();
  $('timeModalBackdrop').hidden=false;
- document.querySelector('.date-time-picker').setAttribute('aria-modal','false');
+ $('settings').setAttribute('aria-modal','false');
  syncModalState();
  $('timeHours').querySelector('[aria-pressed="true"]')?.focus();
 }
 function closeTimeModal(){
  $('timeModalBackdrop').hidden=true;
- document.querySelector('.date-time-picker').setAttribute('aria-modal','true');
+ $('settings').setAttribute('aria-modal','true');
  syncModalState();
  $(timeModalDraft.target+'Button').focus();
 }
@@ -651,9 +624,10 @@ $('closeSettings').addEventListener('click',()=>hideSettings(true));
 $('cancelSettings').addEventListener('click',()=>hideSettings(true));
 $('settingsBackdrop').addEventListener('click',event=>{if(event.target===$('settingsBackdrop'))hideSettings(true)});
 $('resetSearch').addEventListener('click',()=>{
- timeSelectionExplicit=false;
- $('gpsEnabled').checked=true;$('place').value='';$('when').value='';$('radius').value='1';$('language').value='';
- updateSelectedTimeSummary();hideSettings(false);search();
+ $('gpsEnabled').checked=true;$('place').value='';$('searchDate').value='';$('radius').value='1';$('language').value='';
+ setTimeMode('anytime');
+ $('rangeFrom').value='09:00';$('rangeTo').value='11:30';
+ updateSearchControls();hideSettings(false);search();
 });
 $('gpsEnabled').addEventListener('change',()=>{
  if(!$('gpsEnabled').checked){
@@ -856,7 +830,7 @@ document.addEventListener('keydown',event=>{
  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
 });
-updateSelectedTimeSummary();
+updateSearchControls();
 let searchInProgress=false;
 function showLoading(){
  $('massLoadingMessage').textContent='Fetching Mass Data';
@@ -893,16 +867,15 @@ async function runSearch({preserveRadiusDraft}){
  const sequence=++searchId;
 
  const now=maltaNow();
- const [selectedStart,mode,from,to]=($('when').value||now).split('|');
- const preset=$('when').value?searchPreset(mode,from,to):timePresets.anytime;
- lastSearchStart=selectedStart;
  syncFilterControls();
+ const start=$('searchDate').value||now.slice(0,10);
+ const mode=selectedTimeMode();
+ const preset=searchPreset(mode,$('rangeFrom').value,$('rangeTo').value);
+ const next=mode==='next';
  const home=savedHomeLocality();
  const locality=localityCentres.find(item=>item.name===$('place').value);
  const usingGps=$('gpsEnabled').checked;
  const all=$('place').value==='*';
- const usingLiveTime=!$('when').value;
- const start=lastSearchStart;
  const radius=Number($('radius').value);
  const selectedLocality=!all?locality?.name:null;
  const effectiveRadius=radius;
@@ -914,7 +887,7 @@ async function runSearch({preserveRadiusDraft}){
 
 
 
- $('context').classList.toggle('custom-search',all||!usingGps||!usingLiveTime||!!selectedLocality);
+ $('context').classList.toggle('custom-search',all||!usingGps||!!$('searchDate').value||mode!=='anytime'||!!selectedLocality);
  updateContext(start,usingGps?(all?'All localities':'Your GPS location'):home?(selectedLocality||'All localities')+' · from '+home.name:'Location unavailable',effectiveRadius,preset,usingGps?selectedLocality:null);
  let latitude,longitude;
  if(!usingGps){
@@ -947,13 +920,12 @@ async function runSearch({preserveRadiusDraft}){
    if(sequence===searchId)syncNoticeboardSponsors(sponsorLocality);
   })
   .catch(error=>console.warn('Mass finder sponsor banner failed',error));
- const date=start.slice(0,10);
+ const date=start;
  const nextDay=new Date(Date.parse(date+'T00:00:00Z')+86400000).toISOString().slice(0,10);
  const midnight=wallMinutes(date+'T00:00');
  // Read tomorrow too: its 00:00 service also belongs at the end of today's list.
  const dates=[date,nextDay];
- const currentMinute=wallMinutes(now);
- const startMinute=wallMinutes(start);
+ const currentMinute=currentWallMinutes();
  const selectedKey=localityKey(selectedLocality);
  const matches=churches.filter(church=>church&&Number.isFinite(church.lat)&&Number.isFinite(church.lon))
   .flatMap(church=>{
@@ -967,19 +939,24 @@ async function runSearch({preserveRadiusDraft}){
   }).filter(({time,minutes,languages})=>{
    if($('language').value&&!languages.includes($('language').value))return false;
    if(!massStillVisible(minutes,currentMinute))return false;
+   if(next)return true; // Keep candidates available as the 45-minute window moves.
    const nextMidnight=time===nextDay+'T00:00';
-   if(usingLiveTime&&time.slice(0,10)===nextDay)return nextMidnight;
-   if(preset)return (nextMidnight&&mode==='anytime')||(minutes>=midnight+preset.from&&minutes<midnight+preset.to);
-   return minutes>startMinute-recentMassMinutes;
+   return (nextMidnight&&mode==='anytime')||(minutes>=midnight+preset.from&&minutes<midnight+preset.to);
   });
  displayedMatches=matches;
  const distanceOrigin=usingGps?'you':home.name;
- displayedSearch={start,locality:selectedLocality,language:MASS_LANGUAGES[$('language').value],radius,preset,distanceOrigin};
+ displayedSearch={start,locality:selectedLocality,language:MASS_LANGUAGES[$('language').value],radius,preset,distanceOrigin,next};
  renderChurchResults();
  return true;
 }
 
-$('filters').addEventListener('submit',event=>{event.preventDefault();hideSettings(false);search()});
+$('filters').addEventListener('submit',event=>{
+ event.preventDefault();
+ updateSearchControls();
+ if($('applySearch').disabled)return;
+ hideSettings(false);
+ search();
+});
 function applySchedules(data){
  churches=data.churches;
  const place=$('place').value,language=$('language').value;
@@ -1049,7 +1026,7 @@ function updateTimeEligibility(){
  const current=currentWallMinutes();
  const minute=Math.floor(current);
  const hasExpired=displayedMatches.some(row=>!massStillVisible(row.minutes,current));
- const isToday=displayedSearch?.start.slice(0,10)===maltaNow().slice(0,10);
+ const isToday=displayedSearch?.next||displayedSearch?.start===maltaNow().slice(0,10);
  const recommendationChanged=isToday&&reachableRecommendation(displayedMatches,current,recommendationWindowMinutes)!==displayedRecommendation;
  if(minute===lastEligibilityMinute&&!hasExpired&&!recommendationChanged)return;
  lastEligibilityMinute=minute;
