@@ -772,35 +772,46 @@ for(const type of ['click','focusin'])document.addEventListener(type,event=>{
  if(!$('placeChoices').hidden&&!$('localityPicker').contains(event.target)&&event.target!==$('openLocalityPicker'))closeLocalityChoices();
 });
 const pageRadius=$('pageRadius').querySelector('input');
-const radiusBackdropElements=document.querySelectorAll('.page-header,#context,#massDataNotice,#status,#resultsToolbar,#recommendation,#emptySearch,#upcoming,#sponsorDock,#refreshMasses');
-let applyingRadius=false;
+const quickTimeButtons=[...$('quickTimeFilters').querySelectorAll('button')];
+const radiusBackdropElements=document.querySelectorAll('.page-header,#context,#massDataNotice,#status,#resultsToolbar,#recommendation,#emptySearch,#upcoming,#sponsorDock');
+let quickTimeDraft=null;
+let applyingFilters=false;
 bindRadiusStepper(pageRadius);
-function syncPageApply(){
- const pending=pageRadius.value!==$('radius').value&&!pageRadius.closest('.radius-stepper').hidden;
- const locked=pending||applyingRadius;
- $('applyPageRadius').hidden=!pending;
+function hasPendingQuickFilters(){
+ return quickTimeDraft!==null||pageRadius.value!==$('radius').value;
+}
+function syncQuickFilters(){
+ const pending=hasPendingQuickFilters();
+ const locked=pending||applyingFilters;
+ const mode=quickTimeDraft??displayedSearch?.mode??selectedTimeMode();
+ for(const button of quickTimeButtons)button.setAttribute('aria-pressed',String(button.dataset.timeMode===mode));
  $('pageRadius').classList.toggle('radius-pending',pending);
+ const refreshLabel=pending?'Apply filters and refresh':'Refresh Masses';
+ $('refreshMasses').setAttribute('aria-label',refreshLabel);
+ $('refreshMasses').title=refreshLabel;
  document.body.classList.toggle('radius-locked',locked);
  for(const element of radiusBackdropElements)element.inert=locked;
 }
-pageRadius.addEventListener('input',syncPageApply);
-$('refreshMasses').addEventListener('click',async()=>{
- if(searchInProgress)return;
- searchInProgress=true;showLoading();
- try{await refreshSchedules();searchInProgress=false;await search()}
- catch(error){console.error('Mass refresh failed',error);$('status').textContent='Could not refresh Mass schedules. Try again.';searchInProgress=false;stopLoading()}
+pageRadius.addEventListener('input',syncQuickFilters);
+for(const button of quickTimeButtons)button.addEventListener('click',()=>{
+ const mode=button.dataset.timeMode;
+ quickTimeDraft=mode===(displayedSearch?.mode??selectedTimeMode())?null:mode;
+ syncQuickFilters();
 });
 $('pageRadius').addEventListener('submit',async event=>{
  event.preventDefault();
- if(searchInProgress||$('applyPageRadius').hidden)return;
- applyingRadius=true;
- $('radius').value=pageRadius.value;
- syncPageApply();
- try{await search()}finally{
-  applyingRadius=false;
-  syncPageApply();
-  if(document.activeElement===document.body&&$('settingsBackdrop').hidden)$('pageRadius').querySelector('.radius-select').focus();
+ if(searchInProgress)return;
+ if(hasPendingQuickFilters()){
+  applyingFilters=true;
+  $('radius').value=pageRadius.value;
+  if(quickTimeDraft!==null)setTimeMode(quickTimeDraft);
+  quickTimeDraft=null;
+  try{await search()}finally{applyingFilters=false;syncQuickFilters()}
+  return;
  }
+ searchInProgress=true;showLoading();
+ try{await refreshSchedules();searchInProgress=false;await search()}
+ catch(error){console.error('Mass refresh failed',error);$('status').textContent='Could not refresh Mass schedules. Try again.';searchInProgress=false;stopLoading()}
 });
 
 $('churchFilter').addEventListener('change',()=>{selectedChurchId=$('churchFilter').value;renderChurchResults()});
@@ -843,9 +854,7 @@ function stopLoading(){
  $('massLoading').hidden=true;
  $('toggleSettings').disabled=false;
  $('context').disabled=false;
- $('applyPageRadius').disabled=false;
- $('refreshMasses').disabled=false;
- $('pageRadius').querySelector('.radius-select').disabled=false;
+ for(const control of $('pageRadius').querySelectorAll('button,select'))control.disabled=false;
  syncRadiusStepper(pageRadius);
 }
 async function search({countUsage=true}={}){
@@ -880,9 +889,9 @@ async function runSearch({preserveRadiusDraft}){
  const selectedLocality=!all?locality?.name:null;
  const effectiveRadius=radius;
 
- if(!preserveRadiusDraft||$('applyPageRadius').hidden)pageRadius.value=String(radius);
+ if(!preserveRadiusDraft||!hasPendingQuickFilters())pageRadius.value=String(radius);
  pageRadius.closest('.radius-stepper').hidden=false;
- syncPageApply();
+ syncQuickFilters();
  showLoading();
 
 
@@ -945,7 +954,8 @@ async function runSearch({preserveRadiusDraft}){
   });
  displayedMatches=matches;
  const distanceOrigin=usingGps?'you':home.name;
- displayedSearch={start,locality:selectedLocality,language:MASS_LANGUAGES[$('language').value],radius,preset,distanceOrigin,next};
+ displayedSearch={start,locality:selectedLocality,language:MASS_LANGUAGES[$('language').value],radius,preset,distanceOrigin,next,mode};
+ syncQuickFilters();
  renderChurchResults();
  return true;
 }
