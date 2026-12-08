@@ -1,7 +1,7 @@
 import {readCached,checkSchedules} from './cache.mjs?v=1.1.252';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes} from './schedule.mjs?v=1.1.252';
-import {estimatedDrivingMinutes,massStillVisible,reachableRecommendation} from './arrival.mjs?v=1.1.252';
+import {estimatedDrivingMinutes,massStillVisible,reachableRecommendation,orderChurchGroups} from './arrival.mjs?v=1.1.254';
 
 const $=id=>document.getElementById(id);
 const days=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -231,7 +231,6 @@ function renderChurchResults(){
  const recommendation=selectedChurchId?(recommendIfSoon?reachableRecommendation(visibleMatches,currentMinute,recommendationWindowMinutes):null):displayedRecommendation;
  const byChurch=$('sortMode').value==='church';
  const byTime=(a,b)=>a.time.localeCompare(b.time)||a.distance-b.distance;
- const recommendationRows=!recommendation?[]:byChurch?visibleMatches.filter(row=>row.church.id===recommendation.church.id).sort(byTime):[recommendation];
  $('status').textContent='';
  renderEmptySearch();
  const panel=$('recommendation');
@@ -245,15 +244,14 @@ function renderChurchResults(){
   header.textContent='Starting Soon';
   panel.append(header);
   if(recommendation){
-   panel.append(churchRow(recommendationRows,now,recommendation));
+   panel.append(churchRow([recommendation],now,recommendation));
   }else{
    const message=document.createElement('p');
    message.textContent='No Mass found to start in 45 minutes.';
    panel.append(message);
   }
  }
- const included=new Set(recommendationRows);
- const remaining=visibleMatches.filter(result=>!included.has(result));
+ const remaining=visibleMatches.filter(result=>result!==recommendation);
  $('sortControl').hidden=!remaining.length&&!recommendation;
  if(!remaining.length){$('upcoming').hidden=true;return}
  if($('sortMode').value==='distance')remaining.sort((a,b)=>a.distance-b.distance||a.time.localeCompare(b.time));
@@ -265,7 +263,7 @@ function renderChurchResults(){
    if(!groups.has(result.church.id))groups.set(result.church.id,[]);
    groups.get(result.church.id).push(result);
   }
-  const sorted=[...groups.values()].sort(([a],[b])=>a.church.name.localeCompare(b.church.name,'mt')||a.church.locality.localeCompare(b.church.locality,'mt'));
+  const sorted=orderChurchGroups([...groups.values()],currentMinute,displayedSearch.usingGps);
   for(const group of sorted)$('results').append(churchRow(group,now));
  }else{
   remaining.sort((a,b)=>Number(b.waitMinutes<=0)-Number(a.waitMinutes<=0)||(a.waitMinutes<=0&&b.waitMinutes<=0?b.waitMinutes-a.waitMinutes:0));
@@ -918,7 +916,7 @@ async function runSearch(){
  const canRecommend=!all&&usingGps&&usingLiveTime&&radius<=recommendationRadius;
  const recommended=canRecommend?reachableRecommendation(matches,currentMinute,recommendationWindowMinutes):null;
  displayedMatches=matches;displayedRecommendation=recommended;recommendIfSoon=canRecommend;
- displayedSearch={start,locality:selectedLocality,language:MASS_LANGUAGES[$('language').value],radius,preset};
+ displayedSearch={start,locality:selectedLocality,language:MASS_LANGUAGES[$('language').value],radius,preset,usingGps};
  renderChurchResults();
 }
 

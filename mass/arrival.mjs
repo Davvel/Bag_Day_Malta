@@ -13,3 +13,17 @@ export function reachableRecommendation(matches,currentMinute,windowMinutes=45){
   return wait>0&&wait<=windowMinutes&&estimatedDrivingMinutes(row.distance)<=wait;
  }).sort((a,b)=>a.minutes-b.minutes||a.distance-b.distance)[0]??null;
 }
+
+// Each church's Masses are already in chronological order.
+export function orderChurchGroups(groups,currentMinute,usingGps){
+ return groups.map(masses=>{
+  const first=masses[0];
+  const drive=usingGps?estimatedDrivingMinutes(first.distance):Infinity;
+  const reachable=masses.find(mass=>mass.minutes>currentMinute&&mass.minutes-currentMinute>=drive);
+  return {masses,church:first.church,distance:first.distance,next:reachable?.minutes??Infinity};
+ }).sort((a,b)=>{
+  if(usingGps&&a.next!==b.next)return a.next-b.next;
+  if(usingGps&&a.distance!==b.distance)return a.distance-b.distance;
+  return a.church.name.localeCompare(b.church.name,'mt')||a.church.locality.localeCompare(b.church.locality,'mt');
+ }).map(group=>group.masses);
+}
