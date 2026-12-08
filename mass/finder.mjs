@@ -287,7 +287,7 @@ function renderChurchResults(){
   }
  }
  const remaining=visibleMatches.filter(result=>result!==recommendation);
- $('sortControl').hidden=!remaining.length&&!recommendation;
+ $('sortMode').hidden=!remaining.length&&!recommendation;
  if(!remaining.length){$('upcoming').hidden=true;fitCardDistances();return}
  if($('sortMode').value==='distance')remaining.sort((a,b)=>a.distance-b.distance||a.time.localeCompare(b.time));
  else remaining.sort(byTime);
@@ -597,8 +597,6 @@ function syncRadiusStepper(input){
  const stepper=input.closest('.radius-stepper');
  input.value=String(value);
  stepper.querySelector('.radius-select').value=String(value);
- stepper.querySelector('[data-radius-jump="1"]').disabled=value===minimumRadius;
- stepper.querySelector('[data-radius-jump="40"]').disabled=value===maximumRadius;
  stepper.querySelector('[data-radius-step="-1"]').disabled=value===minimumRadius;
  stepper.querySelector('[data-radius-step="1"]').disabled=value===maximumRadius;
 }
@@ -612,8 +610,8 @@ function bindRadiusStepper(input){
   input.dispatchEvent(new Event('input',{bubbles:true}));
  }
  select.addEventListener('change',()=>setRadius(select.value));
- for(const button of stepper.querySelectorAll('[data-radius-step],[data-radius-jump]')){
-  button.addEventListener('click',()=>setRadius(button.dataset.radiusJump??Number(input.value)+Number(button.dataset.radiusStep)));
+ for(const button of stepper.querySelectorAll('[data-radius-step]')){
+  button.addEventListener('click',()=>setRadius(Number(input.value)+Number(button.dataset.radiusStep)));
  }
  syncRadiusStepper(input);
 }

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.271"></script>
+<head><script src="../app-config.js?v=1.1.272"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -45,9 +45,6 @@
     .time-picker-trigger{flex:0 0 42px;display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--accent);border-radius:10px;background:#123d5b;color:var(--mint);cursor:pointer}
     .time-picker-trigger svg{width:21px;height:21px}
     .current-time-button{justify-self:start;min-height:unset;padding:1px 0;border:0;background:transparent;color:var(--mint);font:650 13px system-ui;text-align:left;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
-    .radius-stepper{display:flex;align-items:center;gap:9px;min-height:48px}
-    .radius-stepper button{display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--edge);border-radius:11px;background:var(--page);color:var(--ink);font:700 23px/1 system-ui;cursor:pointer}
-    .radius-stepper input{width:68px;min-height:42px;padding:6px;text-align:center;font-weight:750}
     .radius-unit{color:var(--muted);font-weight:650}
     .pending-note{grid-column:1/-1;margin:0;padding:3px 0;color:var(--muted);font-size:13px}
     .pending-note[hidden]{display:none}
@@ -56,9 +53,6 @@
     .modal-actions button{min-height:44px;padding:8px 14px;border:1px solid var(--edge);border-radius:10px;background:var(--page);color:var(--ink);font:650 14px system-ui;cursor:pointer}
     .modal-actions .reset-action{min-height:38px;padding:5px 0;border-color:transparent;background:transparent;color:var(--muted);text-decoration:underline;text-underline-offset:2px}
     .modal-actions .apply-action{min-width:132px;border-color:#76cdb8;background:var(--mint);color:#102c32;font-weight:750}
-    .results-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 8px}
-    .sort-control{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;font-weight:650;white-space:nowrap}
-    .sort-control select{width:auto;min-height:44px;padding:6px 8px;font-size:14px}
     .church-row{margin:10px 0;border:3px solid color-mix(in srgb,var(--edge),var(--ink) 25%);border-radius:17px;background:var(--panel)}
     .church-name{margin:0;padding:0 12px;border-radius:14px 14px 0 0;background:color-mix(in srgb,var(--panel),var(--page) 45%);font-size:clamp(16px,4.4vw,19px);line-height:1.25;overflow-wrap:anywhere}
     .church-name:not(:has(a)){padding-block:11px}
@@ -114,14 +108,12 @@
     :root[data-theme=light] .picker-preview{background:#edf3f9}
     .picker-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
     .picker-actions .ok-button{min-width:96px;border-color:#76cdb8;background:var(--mint);color:#102c32}
-    @media(max-width:430px){.sort-control{gap:5px}.filter-panel{padding:16px;border-radius:17px}.modal-actions{align-items:stretch;flex-direction:column}.modal-action-group{display:grid;grid-template-columns:1fr 1fr}.modal-actions .apply-action{min-width:0}.modal-actions .reset-action{width:auto;align-self:flex-start}}
+    @media(max-width:430px){.filter-panel{padding:16px;border-radius:17px}.modal-actions{align-items:stretch;flex-direction:column}.modal-action-group{display:grid;grid-template-columns:1fr 1fr}.modal-actions .apply-action{min-width:0}.modal-actions .reset-action{width:auto;align-self:flex-start}}
     #filters{grid-template-columns:1fr;gap:14px}.filter-panel{max-width:460px}.field{display:grid;gap:4px}.date-time-control{font:inherit;text-align:left;cursor:pointer;color:var(--ink)}.date-time-control svg{width:24px;height:24px;color:var(--mint)}
-    .radius-stepper{justify-self:start;gap:0;min-height:44px;background:var(--page);border:1px solid var(--edge);border-radius:11px;overflow:hidden}.radius-stepper button{border:0;border-radius:0;height:44px}.radius-stepper input{border:0;width:54px}.radius-stepper span{padding-right:8px}.radius-stepper button:disabled{opacity:.4}.radius-stepper :focus-visible{outline-offset:-3px}
     .modal-actions{flex-direction:column;align-items:stretch;gap:4px}.modal-actions .reset-action{align-self:flex-start;width:auto}.modal-action-group{display:flex;justify-content:flex-end}.current-time-button[hidden]{display:none}:root[data-theme=light] .apply-action{color:white}
       .modal-close{padding:0}
     .picker-preview{white-space:nowrap;text-align:center;font-size:clamp(12px,4vw,16px);padding-inline:6px}
     .selected-time{white-space:nowrap;font-size:clamp(12px,3.8vw,14px)}
-    .radius-stepper button{width:44px;background:var(--panel)}
     .radius-value{display:flex;align-items:center;justify-content:center;gap:3px;padding:0 12px;border-inline:1px solid var(--edge)}
     .radius-value input{width:4ch;padding:0;text-align:right;appearance:textfield}
     .radius-value input::-webkit-inner-spin-button,.radius-value input::-webkit-outer-spin-button{appearance:none;margin:0}
@@ -151,14 +143,10 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .mass-time{grid-column:1/-1;grid-row:3;white-space:nowrap;overflow-x:auto;font-size:clamp(13px,3.8vw,16px)}
     .recommendation-header h2{margin:0;white-space:nowrap;font-size:clamp(14px,4.4vw,18px)}
     .recommendation-countdown{margin-inline-start:auto;text-align:right;font-size:clamp(12px,3.8vw,15px);font-weight:650;font-variant-numeric:tabular-nums}
-    .inline-radius{display:flex;align-items:end;gap:8px;margin-top:8px}
-    .inline-radius[hidden]{display:none}
-    .inline-radius input{width:7rem}
     #sponsorDock[hidden],#sponsorDock:has(#sponsorPanel[hidden]),#sponsorDock:not(:has(.sponsor-viewport .sponsor-link)){display:none}
     #sponsorDock .sponsor-panel{display:flex;flex-direction:column;gap:4px}
     #sponsorDock .sponsor-link{background:#e2edfa;color:#142d47;text-decoration:none;font-weight:700}
     #sponsorDock .sponsor-link-image{background:transparent}
-      .radius-stepper output{min-width:4.2rem;padding:0 6px;text-align:center;white-space:nowrap}
       #recommendation{--recommend-header:#103c35;--recommend-divider:#74b8a7}
     :root[data-theme=light] #recommendation{--recommend-header:#bce1d4;--recommend-divider:#478d79}
     .recommendation-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-14px -14px 10px;padding:10px 14px;background:var(--recommend-header);border-bottom:1px solid var(--recommend-divider);border-radius:15px 15px 0 0}
@@ -214,23 +202,21 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .picker-actions .ok-button{border-color:var(--edge);background:var(--page);color:var(--ink)}
     .picker-actions .ok-button.changed{border:2px solid var(--mint);background:var(--mint);color:var(--page);box-shadow:0 0 0 3px #37b7c830;font-weight:800}
     .picker-actions .ok-button:disabled{opacity:.4;box-shadow:none}
-    .radius-stepper{flex:0 0 auto;max-width:100%}
-    .radius-stepper button{flex:0 0 44px}
-    .radius-stepper .radius-select{width:76px;min-width:0;min-height:44px;margin:0;padding:6px 2px 6px 6px;border:0;border-inline:1px solid var(--edge);border-radius:0;background:var(--page);color:var(--ink);font:700 16px system-ui;cursor:pointer;appearance:none;-webkit-appearance:none;padding-inline:8px 22px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2376adc4' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center}
-    .radius-stepper .radius-select:disabled{opacity:.45;cursor:default}
-    #pageRadius,.results-toolbar{display:grid;grid-template-columns:minmax(0,1fr) clamp(120px,35%,175px);gap:8px;align-items:center}
-    #pageRadius{min-width:0;padding-top:0}
+    #pageRadius{display:flex;align-items:center;gap:8px;min-width:0;padding-top:0}
     #pageRadius[hidden]{display:none}
-    #pageRadius .radius-stepper{min-width:0;width:100%;margin:0}
-    .radius-actions,.sort-control{display:flex;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
-    .sort-control select{min-width:0;max-width:100%;text-overflow:ellipsis}
-    #pageRadius .radius-stepper button{flex:1 1 38px;min-width:24px;width:38px;font-size:21px}
-    #pageRadius .radius-select{flex:0 0 76px;width:76px;font-size:14px}
+    .radius-stepper{display:flex;align-items:center;flex:none;border:1px solid var(--edge);border-radius:10px;background:var(--panel);overflow:hidden}
+    .radius-stepper button{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:0;background:transparent;color:var(--ink);font:700 21px/1 system-ui;cursor:pointer}
+    .radius-stepper :focus-visible{outline-offset:-3px}
+    :is(.radius-select,#churchFilter,#sortMode){appearance:none;padding-inline:10px 29px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2376adc4' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;font-size:14px;cursor:pointer}
+    :is(.radius-select,#churchFilter,#sortMode):focus{outline:none}
+    :is(.radius-select,#churchFilter,#sortMode):focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+    .radius-stepper .radius-select{width:76px;min-height:44px;padding-inline:8px 22px;border:0;border-inline:1px solid var(--edge);border-radius:0;background-position:right 6px center;font-weight:700}
+    .radius-actions{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
     #pageRadius #applyPageRadius{flex:0 0 auto;min-height:44px;padding:8px;font-size:14px}
     #pageRadius .mass-refresh{flex:0 0 44px}
-    @media(max-width:375px){#pageRadius [data-radius-jump]{display:none}}
+    @media(max-width:315px){#pageRadius.radius-pending .mass-refresh{display:none}}
     .time-grid button:disabled{opacity:.25;cursor:default}
-    #pageRadius .mass-refresh{width:44px;padding:0}
+    #pageRadius .mass-refresh{width:44px;padding:0;border-color:var(--edge)}
     .range-time-button{width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--accent);border-radius:9px;background:var(--page);color:var(--ink);font:700 20px system-ui;cursor:pointer}
     #timeModalBackdrop{z-index:80;background:#020b14ed;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
     .time-modal{width:min(100%,380px)}
@@ -247,10 +233,12 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .locality-picker .place-choices{flex:1;min-height:0;max-height:none;overflow-y:auto}
     .locality-picker .place-choices[hidden]{display:none}
     #massDataNotice .offline-icon{display:inline-block;width:21px;height:21px;vertical-align:middle;margin-right:7px;color:#f05252}
+    .results-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:10px 0 8px}
     .church-filter{display:flex;align-items:center;gap:5px;min-width:0}
-    .church-filter select{flex:1;min-width:0;text-overflow:ellipsis}
-    .results-toolbar[hidden],.church-filter[hidden],.sort-control[hidden],#clearChurchFilter[hidden]{display:none}
-    @media(max-width:500px){.sort-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}}
+    #churchFilter{flex:1;min-width:0;text-overflow:ellipsis}
+    #sortMode{min-width:9rem}
+    #churchFilter,#sortMode{height:46px;border-radius:10px;font-weight:600}
+    .results-toolbar[hidden],.church-filter[hidden],#sortMode[hidden],#clearChurchFilter[hidden]{display:none}
   </style>
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
@@ -348,8 +336,8 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       </div>
     </section>
   </div>
-    <form id="pageRadius" class="inline-radius" aria-label="Search radius">
-      <div class="radius-stepper"><button data-radius-jump="1" type="button" aria-label="Set radius to 1 km" title="Set radius to 1 km">«</button><button data-radius-step="-1" type="button" aria-label="Decrease radius">−</button><select class="radius-select" aria-label="Search radius in kilometres" title="Choose a radius from 1 to 40 km"></select><input type="hidden" value="1"><button data-radius-step="1" type="button" aria-label="Increase radius">+</button><button data-radius-jump="40" type="button" aria-label="Set radius to 40 km" title="Set radius to 40 km">»</button></div>
+    <form id="pageRadius" aria-label="Search radius">
+      <div class="radius-stepper"><button data-radius-step="-1" type="button" aria-label="Decrease radius">−</button><select class="radius-select" aria-label="Search radius in kilometres" title="Choose a radius from 1 to 40 km"></select><input type="hidden" value="1"><button data-radius-step="1" type="button" aria-label="Increase radius">+</button></div>
       <div class="radius-actions">
         <button id="applyPageRadius" class="widen-radius" type="submit" hidden>Apply</button>
         <button id="refreshMasses" class="widen-radius mass-refresh" type="button" aria-label="Refresh Masses" title="Refresh Masses">↻</button>
@@ -357,10 +345,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     </form>
   <div id="resultsToolbar" class="results-toolbar" hidden>
     <div id="churchFilterBar" class="church-filter" hidden><select id="churchFilter" aria-label="Filter by church"><option value="">All churches</option></select><button id="clearChurchFilter" type="button" class="filter-toggle" aria-label="Clear church filter" title="Show all churches" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-    <label id="sortControl" class="sort-control" for="sortMode" hidden>
-      <span class="sort-label">Sort by</span>
-      <select id="sortMode"><option value="church">Church + time</option><option value="time">Time</option><option value="distance">Distance</option></select>
-    </label>
+    <select id="sortMode" aria-label="Sort by" hidden><option value="church">Church + time</option><option value="time">Time</option><option value="distance">Distance</option></select>
   </div>
   <section id="recommendation" hidden aria-labelledby="startingSoonTitle"></section>
   <div id="emptySearch" class="empty-search" role="status" hidden>
@@ -378,7 +363,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.271"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.272"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
