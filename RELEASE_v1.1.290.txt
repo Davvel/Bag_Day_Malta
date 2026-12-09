@@ -1,0 +1,4 @@
+﻿Version v1.1.290
+Changed: Church Portal reporting and publication panels follow the active theme, and the switch sits next to its label.
+Verified: Chrome at 360 px in both themes, with readable contrast and a working switch.
+Pending: Publish the frontend when ready.

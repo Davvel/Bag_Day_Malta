@@ -1,7 +1,6 @@
 .mass-desk {
   --mass-accent: #1d5b46;
   --mass-border: #b7c8bf;
-  --mass-surface: #edf5ef;
   display: grid;
   gap: 18px;
 }
@@ -23,11 +22,19 @@
   gap: 12px;
 }
 .mass-publication {
-  background: var(--mass-surface);
-  border: 1px solid var(--mass-border);
+  background: var(--desk-panel);
+  color: var(--desk-text);
+  border: 1px solid var(--desk-line);
   border-radius: 12px;
   padding: 14px;
 }
+[data-reporting-settings] form { display: grid; min-width: 0; gap: 10px; }
+[data-reporting-settings] p { overflow-wrap: anywhere; }
+[data-reporting-settings] label { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; }
+[data-reporting-settings] input[type="checkbox"] { flex-shrink: 0; inline-size: 18px; block-size: 18px; padding: 0; accent-color: var(--mass-accent); }
+[data-reporting-settings] button { justify-self: start; padding: 8px 12px; border: 1px solid var(--desk-line); border-radius: 8px; background: var(--mass-accent); color: #fff; }
+[data-reporting-settings] [role="status"]:empty { display: none; }
+html[data-theme="dark"] .mass-heading p { color: var(--desk-muted); }
 #massPublicationStatus { font-weight: 700; }
 .mass-filters {
   display: flex;
