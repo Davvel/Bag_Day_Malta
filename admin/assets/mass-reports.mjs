@@ -1,3 +1,5 @@
+import {openMassReview} from '../../noticeboard/mass-report-review.mjs?v=1.1.302';
+
 const dateFormat=new Intl.DateTimeFormat('en-MT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Malta'});
 const statuses=['Open','Corrected','Checked\u2014already correct'];
 const describe=entry=>entry?[entry.kind==='exception'?'Date override':entry.kind,entry.weekday||entry.date,entry.time,entry.validFrom&&'from '+entry.validFrom,entry.validUntil&&'until '+entry.validUntil].filter(Boolean).join(' \u00b7 '):'Schedule entry unavailable';
@@ -23,6 +25,21 @@ export async function renderMassReports({container,api,esc,onError,isCurrent}){
    control.onclick=()=>{offset=start;loadReports().catch(onError)};
    reports.append(control);
   }
+  reports.querySelectorAll('a').forEach((link,index)=>{
+   const item=items[index];
+   if(!item.page_id)return;
+   const path='/noticeboard/'+encodeURIComponent(item.page_id)+'/mass';
+   link.onclick=async event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    const call=(suffix='',method='GET',body)=>api.request(path+suffix,{method,body});
+    try{
+     await openMassReview(container,call,{church:item.church_id,entry:item.entry_id,report:item.id},loadReports,()=>{
+      const portal=new URL(link.href);portal.search=new URLSearchParams({page:item.page_id});location.assign(portal);
+     });
+    }catch(error){onError(error)}
+   };
+  });
   for(const button of reports.querySelectorAll('[data-block-report]'))button.onclick=()=>{
    blockForm.parentElement.open=true;
    blockForm.elements.email.value=items[Number(button.dataset.blockReport)].reporter_email;
@@ -94,4 +111,3 @@ export async function renderMassReports({container,api,esc,onError,isCurrent}){
  };
  await Promise.all([loadReports(),loadLocalities(),loadBlocks()]);
 }
-

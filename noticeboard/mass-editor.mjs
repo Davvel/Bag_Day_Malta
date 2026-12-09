@@ -1,4 +1,4 @@
-import {openMassReview} from './mass-report-review.mjs?v=1.1.301';
+import {openMassReview} from './mass-report-review.mjs?v=1.1.302';
 import {esc,request} from './shared.mjs?v=1.1.252';
 import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.252';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -142,7 +142,7 @@ export async function massDesk(root,page,token,back,reviewContext){
   void call('/reporting-settings').then(reporting=>{
    if(!settings.isConnected||!reporting.canManage)return;
    settings.hidden=false;
-   settings.innerHTML='<form><h2>Mass reporting for '+locality+'</h2><p>Reports for all churches in this locality go to <strong>'+esc(reporting.email)+'</strong>.</p><label><input name="enabled" type="checkbox" role="switch"> Allow reports of incorrect Mass times</label><div class="mass-report-save"><button type="submit">Save reporting setting</button><p role="status" aria-atomic="true"></p></div><p data-reporting-timing hidden></p></form>';
+   settings.innerHTML='<form><h2>Mass reporting for '+locality+'</h2>'+(reporting.email?'<p>Reports for all churches in this locality go to <strong>'+esc(reporting.email)+'</strong>.</p>':'<p>Set a reporting contact in Bag Day Admin before enabling reports.</p>')+'<label><input name="enabled" type="checkbox" role="switch"> Allow reports of incorrect Mass times</label><div class="mass-report-save"><button type="submit">Save reporting setting</button><p role="status" aria-atomic="true"></p></div><p data-reporting-timing hidden></p></form>';
    const form=settings.querySelector('form'),enabled=form.elements.enabled,feedback=form.querySelector('[role=status]');
    const timing=form.querySelector("[data-reporting-timing]");
    enabled.checked=reporting.enabled;

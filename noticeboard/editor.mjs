@@ -1,4 +1,4 @@
-import {massDesk} from './mass-editor.mjs?v=1.1.301';
+import {massDesk} from './mass-editor.mjs?v=1.1.302';
 import {mountCouncilConcerns} from '../concerns/council.mjs?v=1.1.252';
 import {openNoticeWizard} from './wizard.mjs?v=1.1.252';
 import {loadOptions} from './options.mjs?v=1.1.252';
@@ -8,6 +8,20 @@ import {noticeStatus,publishedPages} from './publication.mjs?v=1.1.252';
 import {EDITOR_ROUTES,sectionFromPath,editorURL,authorisedPages,selectEditorPage} from './routes.mjs?v=1.1.252';
 import {sections,esc,icon,request,addDays,today} from './shared.mjs?v=1.1.252';
 const root=document.querySelector('#root'),dialog=document.querySelector('#noticeDialog');let token='',profile=null,state=null,busy=false,pageId='',activeSection=sectionFromPath(location.pathname),loadSeq=0,deskArea='notices',disposeConcerns=null;
+const sessionKey='bagday-church-editor-session';
+function setEditorToken(value){
+ token=value;
+ if(activeSection!=='church')return;
+ try{if(value)sessionStorage.setItem(sessionKey,value);else sessionStorage.removeItem(sessionKey)}catch{}
+}
+async function resumeEditor(){
+ if(activeSection==='church'){
+  try{token=sessionStorage.getItem(sessionKey)||''}catch{}
+ }
+ if(!token){login();return}
+ try{profile=await request('/noticeboard/me',{token});await enter()}
+ catch(error){if(error.status===401)setEditorToken('');login(error.message)}
+}
 function updateEditorTitle(){const brand=document.querySelector('.editor-desk .brand');if(brand&&activeSection){brand.dataset.section=activeSection;brand.innerHTML=icon(sections[activeSection].icon)+'<span>Bag Day Malta</span>'}const title=(activeSection?sections[activeSection].name:'Community')+' Noticeboard Editor';const header=document.querySelector('#noticeboardTitle');if(header)header.textContent=title;document.title=title+' · Bag Day Malta'}
 updateEditorTitle();
 function publishedTime(value){return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Malta',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(value)).replaceAll('/','-').replace(',','')}
@@ -20,14 +34,14 @@ function editorDestination(page){
 }
 let legacyPageId=location.pathname.match(/^\/EditorPage[1-9]\d*\/?$/)?.[0].replaceAll('/','')||new URLSearchParams(location.search).get('page');
 function message(text,type='error'){let el=document.querySelector('#message');if(!el){el=document.createElement('p');el.id='message';el.className='status error';el.setAttribute('role','alert');root.prepend(el)}el.className='status '+type;el.textContent=text}
-async function run(fn){if(busy)return;busy=true;const controls=[...root.querySelectorAll('button,select')].filter(b=>!b.disabled);controls.forEach(b=>b.disabled=true);try{await fn()}catch(e){if(e.status===401){token='';login(e.message)}else message(e.message)}finally{busy=false;controls.forEach(b=>{if(b.isConnected)b.disabled=false})}}
+async function run(fn){if(busy)return;busy=true;const controls=[...root.querySelectorAll('button,select')].filter(b=>!b.disabled);controls.forEach(b=>b.disabled=true);try{await fn()}catch(e){if(e.status===401){setEditorToken('');login(e.message)}else message(e.message)}finally{busy=false;controls.forEach(b=>{if(b.isConnected)b.disabled=false})}}
 function login(error=''){
  root.innerHTML=`<section class="desk-hero login-hero ${activeSection||''}"><h1>${esc(activeSection?sections[activeSection].name+' noticeboard':'Community noticeboards')}</h1><p>Sign in with your assigned Google account to manage notices.</p><div id="google"></div><p id="message" class="hint" role="status">${esc(error||'Loading Google sign-in…')}</p></section>`;
- request('/auth/public/client-config').then(c=>{if(!c.google_client_id)throw Error('Google sign-in is not configured');const load=()=>{google.accounts.id.initialize({client_id:c.google_client_id,callback:r=>run(async()=>{const auth=await request('/noticeboard/login',{method:'POST',body:{credential:r.credential}});token=auth.token;profile=await request('/noticeboard/me',{token});await enter()})});google.accounts.id.renderButton(document.querySelector('#google'),{theme:'outline',size:'large'});if(!error)document.querySelector('#message').textContent=''};if(window.google?.accounts)load();else{let s=document.querySelector('#google-script');if(!s){s=document.createElement('script');s.id='google-script';s.src='https://accounts.google.com/gsi/client';s.async=true;document.head.append(s)}s.onload=load;s.onerror=()=>message('Google sign-in could not load. Please reconnect and refresh.')}}).catch(e=>message(e.message));
+ request('/auth/public/client-config').then(c=>{if(!c.google_client_id)throw Error('Google sign-in is not configured');const load=()=>{google.accounts.id.initialize({client_id:c.google_client_id,callback:r=>run(async()=>{const auth=await request('/noticeboard/login',{method:'POST',body:{credential:r.credential}});setEditorToken(auth.token);profile=await request('/noticeboard/me',{token});await enter()})});google.accounts.id.renderButton(document.querySelector('#google'),{theme:'outline',size:'large'});if(!error)document.querySelector('#message').textContent=''};if(window.google?.accounts)load();else{let s=document.querySelector('#google-script');if(!s){s=document.createElement('script');s.id='google-script';s.src='https://accounts.google.com/gsi/client';s.async=true;document.head.append(s)}s.onload=load;s.onerror=()=>message('Google sign-in could not load. Please reconnect and refresh.')}}).catch(e=>message(e.message));
 }
 function availableLinks(){return Object.keys(EDITOR_ROUTES).filter(k=>profile.pages.some(p=>p.section===k)).map(k=>`<p><a class="secondary" href="/${EDITOR_ROUTES[k]}/">${sections[k].name} noticeboard</a></p>`).join('')}
 function signoutButton(){return '<button id="logout" class="secondary">Sign out</button>'}
-function bindSignout(){root.querySelector('#logout')?.addEventListener('click',()=>run(async()=>{try{await request('/noticeboard/logout',{method:'POST',token})}finally{token='';profile=null;state=null;pageId='';login()}}))}
+function bindSignout(){root.querySelector('#logout')?.addEventListener('click',()=>run(async()=>{try{await request('/noticeboard/logout',{method:'POST',token})}finally{setEditorToken('');profile=null;state=null;pageId='';login()}}))}
 function pickerHTML(){const allowed=authorisedPages(profile.pages,activeSection);return `<label class="editor-locality">Locality<select id="editorLocality" aria-label="Choose an authorised locality"><option value="" ${!pageId?'selected':''} disabled>Choose a locality</option>${allowed.map(p=>`<option value="${esc(p.page_id)}" ${pageId===p.page_id?'selected':''}>${esc(p.locality_name)}</option>`).join('')}</select></label>`}
 function bindPicker(){root.querySelector('#editorLocality')?.addEventListener('change',e=>run(async()=>{
  const previous=pageId,page=profile.pages.find(p=>p.page_id===e.target.value&&p.section===activeSection);
@@ -143,4 +157,4 @@ function edit(item=null,record=null,review=false){
   onComplete:async marked=>{try{await refresh();message(marked?'Marked for publication. Press Publish all when you are ready.':'Draft saved. Choose Continue to finish it later.','success')}catch(e){message('Saved successfully. Refresh the list to see your change. '+e.message)}}
  });
 }
-login();
+void resumeEditor();
