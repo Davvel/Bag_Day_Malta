@@ -1,4 +1,4 @@
-﻿const dateFormat=new Intl.DateTimeFormat('en-MT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Malta'});
+const dateFormat=new Intl.DateTimeFormat('en-MT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Malta'});
 const statuses=['Open','Corrected','Checked\u2014already correct'];
 const describe=entry=>entry?[entry.kind==='exception'?'Date override':entry.kind,entry.weekday||entry.date,entry.time,entry.validFrom&&'from '+entry.validFrom,entry.validUntil&&'until '+entry.validUntil].filter(Boolean).join(' \u00b7 '):'Schedule entry unavailable';
 
@@ -15,7 +15,7 @@ export async function renderMassReports({container,api,esc,onError,isCurrent}){
   const {items,more}=await api.request('/admin/mass/reports?'+new URLSearchParams({status:status.value,offset}));
   if(!isCurrent()||sequence!==reportSequence)return;
   reports.innerHTML=items.length?'<div style="overflow:auto"><table><thead><tr><th>Report</th><th>Church</th><th>Reported</th><th>Current</th><th>Recipient</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+
-   items.map((item,index)=>'<tr><td>'+esc(dateFormat.format(new Date(item.reported_at)))+'<br>'+esc(item.reporter_name||'')+'<br>'+esc(item.reporter_email)+'</td><td>'+esc(item.snapshot.church)+'<br>'+esc(item.locality)+'</td><td>'+esc(describe(item.snapshot))+'<br>'+esc(item.occurrence_date)+'</td><td>'+esc(describe(item.current))+'</td><td>'+esc(item.recipient||'No recipient configured')+'</td><td>'+esc(item.status)+(item.resolved_at?'<br>'+esc(dateFormat.format(new Date(item.resolved_at)))+'<br>'+esc(item.resolving_editor||item.resolved_by||''):'')+'</td><td><a href="'+esc(item.reviewUrl)+'">Review Mass time</a><br><button data-block-report="'+index+'">Block account</button></td></tr>').join('')+'</tbody></table></div>':'<p>No reports with this status.</p>';
+   items.map((item,index)=>'<tr><td>'+esc(dateFormat.format(new Date(item.reported_at)))+'<br>'+esc(item.reporter_name||'')+'<br>'+esc(item.reporter_email)+'</td><td>'+esc(item.snapshot.church)+'<br>'+esc(item.locality)+'</td><td>'+esc(describe(item.snapshot))+'<br>'+esc(item.occurrence_date)+'</td><td>'+esc(describe(item.current))+'</td><td>'+esc(item.recipient||'No recipient configured')+'</td><td>'+esc(item.status)+(item.resolved_at?'<br>'+esc(dateFormat.format(new Date(item.resolved_at)))+'<br>'+esc(item.resolving_editor||item.resolved_by||''):'')+'</td><td><div style="display:grid;gap:1rem;justify-items:start"><a href="'+esc(item.reviewUrl)+'">Review Mass time</a><button data-block-report="'+index+'">Block account</button></div></td></tr>').join('')+'</tbody></table></div>':'<p>No reports with this status.</p>';
   for(const [label,start] of [['Previous page',offset-50],['Next page',more?offset+50:-1]]){
    if(start<0)continue;
    const control=document.createElement('button');

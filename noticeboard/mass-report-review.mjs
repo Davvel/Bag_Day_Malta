@@ -32,6 +32,7 @@ export async function openMassReview(root,call,context,list,edit){
   return;
  }
  const {entry,church}=data;
+ popup.querySelector('[data-close]').textContent='Cancel';
  popup.querySelector('h2').textContent=church.name+' \u00b7 '+church.locality;
  if(data.expired)status.textContent='The older report details are no longer available. You can still edit this schedule entry.';
  const rule=entry.kind==='exception'?'Date override: '+entry.date:[seasonLabels[entry.kind],entry.weekday,
@@ -57,18 +58,19 @@ export async function openMassReview(root,call,context,list,edit){
  }
  if(!data.reports.length)reportList.hidden=true;
  form.append(reportList);
- for(const [action,label] of [['save','Save & Publish'],['correct','Confirm time is already correct'],['already-corrected','Already corrected \u2014 close report']]){
-  const button=document.createElement('button');
-  button.type='submit';button.value=action;button.textContent=label;form.append(button);
- }
+ const save=document.createElement('button');
+ save.type='submit';save.textContent='Save';form.append(save);
  form.onsubmit=async event=>{
   event.preventDefault();
-  const fields=new FormData(form),action=event.submitter.value;
+  const fields=new FormData(form);
+  const time=fields.get('time'),weekday=fields.get('weekday')??undefined,season=fields.get('season')??undefined;
+  const changed=time!==entry.time||(entry.kind!=='exception'&&(weekday!==entry.weekday||season!==entry.kind));
+  const action=changed?'save':'correct';
   const reportIds=fields.getAll('reportIds');
   if(action!=='save'&&!reportIds.length){status.textContent='Select the open reports you reviewed.';return}
   const buttons=[...popup.querySelectorAll('button')];buttons.forEach(button=>button.disabled=true);
   try{
-   const result=await call(suffix,'POST',{action,time:fields.get('time'),weekday:fields.get('weekday')??undefined,season:fields.get('season')??undefined,reportIds,revision:data.revision});
+   const result=await call(suffix,'POST',{action,time,weekday,season,reportIds,revision:data.revision});
    popup.close();await list(result.message);
   }catch(error){status.textContent=error.message;buttons.forEach(button=>button.disabled=false)}
  };
