@@ -97,6 +97,11 @@ html[data-theme="dark"] .mass-heading p { color: var(--desk-muted); }
 }
 .mass-time-row input, .mass-time-row select { width: 100%; min-height: 44px; }
 .mass-time-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.mass-local-reports label, .mass-report-pages { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.mass-local-reports .mass-section-heading { flex-wrap: wrap; gap: 8px; }
+.mass-local-reports .mass-church-list li { flex-wrap: wrap; }
+.mass-local-reports .mass-church-list small { color: var(--desk-muted, inherit); }
+.mass-report-feedback:empty, .mass-report-pages:empty { display: none; }
 .mass-edit-actions {
   position: sticky;
   bottom: 0;

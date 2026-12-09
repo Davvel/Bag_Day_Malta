@@ -1,15 +1,52 @@
-import {openMassReview} from './mass-report-review.mjs?v=1.1.299';
+import {openMassReview} from './mass-report-review.mjs?v=1.1.301';
 import {esc,request} from './shared.mjs?v=1.1.252';
 import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.252';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const safeLink=url=>/^https?:\/\//i.test(url||'')?url:'';
 const hasProvisionalDate=church=>Object.keys(church.exceptions||{}).some(date=>church.exceptionInfo?.[date]?.provisional);
+const reportDate=new Intl.DateTimeFormat('en-MT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Malta'});
+const reportStatuses=['Open','Corrected','Checked\u2014already correct'];
+const scheduleLabel=entry=>entry?[entry.kind==='exception'?'Date override':entry.kind,entry.weekday||entry.date,entry.time].filter(Boolean).join(' \u00b7 '):'Schedule entry unavailable';
 export async function massDesk(root,page,token,back,reviewContext){
  const api='/noticeboard/'+page.page_id+'/mass';
  const call=(suffix='',method='GET',body)=>request(api+suffix,{method,token,body});
  let onlyReview=false;
  let search='';
+ let reportStatus='Open';
+ let reportOffset=0;
  root.classList.add('mass-desk');
+ function showReports(panel){
+  const filter=panel.querySelector('select'),results=panel.querySelector('[data-report-results]'),pagination=panel.querySelector('[data-report-pages]');
+  for(const status of reportStatuses)filter.add(new Option(status,status));
+  filter.value=reportStatus;
+  let sequence=0;
+  async function load(){
+   const requestId=++sequence;
+   results.textContent='Loading reports\u2026';
+   pagination.replaceChildren();
+   try{
+    const {items,more}=await call('/reports?'+new URLSearchParams({status:reportStatus,offset:reportOffset}));
+    if(!panel.isConnected||requestId!==sequence)return;
+    results.innerHTML=items.length?'<ul class="mass-church-list">'+items.map(item=>'<li><div><strong>'+esc(item.snapshot.church)+'</strong><small>Reported: '+esc(scheduleLabel(item.snapshot)+' \u00b7 '+item.occurrence_date)+'</small><small>Current: '+esc(scheduleLabel(item.current))+'</small><small>'+esc([item.status,reportDate.format(new Date(item.reported_at)),item.reporter_name,item.reporter_email].filter(Boolean).join(' \u00b7 '))+'</small></div><button type="button" class="mass-secondary">Review Mass time</button></li>').join('')+'</ul>':'<p>No reports with this status.</p>';
+    results.querySelectorAll('button').forEach((button,index)=>{
+     const item=items[index];
+     button.onclick=async()=>{
+      button.disabled=true;
+      try{await openMassReview(root,call,{church:item.church_id,entry:item.entry_id,report:item.id},list,edit)}
+      catch(error){panel.querySelector('[role=status]').textContent=error.message}
+      finally{button.disabled=false}
+     };
+    });
+    for(const [label,offset] of [['Previous page',reportOffset-50],['Next page',more?reportOffset+50:-1]]){
+     if(offset<0)continue;
+     const button=document.createElement('button');button.type='button';button.className='mass-secondary';button.textContent=label;
+     button.onclick=()=>{reportOffset=offset;void load()};pagination.append(button);
+    }
+   }catch(error){if(panel.isConnected&&requestId===sequence)results.textContent='Could not load Mass reports. '+error.message}
+  }
+  filter.onchange=()=>{reportStatus=filter.value;reportOffset=0;void load()};
+  void load();
+ }
  function reviewReasons(church, pendingIds){
   const missingLanguage=(times,languages)=>Object.entries(times||{}).some(
    ([day,entries])=>entries.some(time=>!languages?.[day]?.[time]?.length));
@@ -47,6 +84,10 @@ export async function massDesk(root,page,token,back,reviewContext){
     <div><p id="massPublicationStatus" role="status"></p><small>Public Mass times update at 10 pm Malta time when there are saved changes.</small></div>
    </section>
    <section class="mass-publication" data-reporting-settings hidden aria-label="Locality Mass reporting"></section>
+   <section class="mass-local-reports" aria-labelledby="massLocalReportsHeading">
+    <div class="mass-section-heading"><h2 id="massLocalReportsHeading">Mass time reports</h2><label>Status <select></select></label></div>
+    <p role="status" class="mass-report-feedback"></p><div data-report-results aria-live="polite"></div><div class="mass-report-pages" data-report-pages></div>
+   </section>
    <section aria-labelledby="massChurchesHeading">
     <div class="mass-section-heading"><h2 id="massChurchesHeading">Churches</h2><button type="button" id="newChurch" class="mass-secondary">Add church</button></div>
     <form class="mass-filters" role="search">
@@ -96,6 +137,7 @@ export async function massDesk(root,page,token,back,reviewContext){
   input.oninput=()=>{search=input.value;draw()};
   draw();
   status.textContent=message;
+  showReports(root.querySelector('.mass-local-reports'));
   const settings=root.querySelector('[data-reporting-settings]');
   void call('/reporting-settings').then(reporting=>{
    if(!settings.isConnected||!reporting.canManage)return;
