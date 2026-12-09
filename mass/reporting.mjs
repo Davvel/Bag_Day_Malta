@@ -59,19 +59,19 @@ function loadGoogle(){
   document.head.append(script);
  });
 }
-function confirmReport(mass,credential){
+function confirmReport(mass,credential,dailyLimitExempt){
  const status=element('p');
  status.setAttribute('role','status');
  const cancel=button('Cancel',()=>dialog.close());
  const report=button('Report incorrect time',async()=>{
   if(submitting)return;
-  if(reportedToday()){notice('Report a Mass time',dailyMessage);return}
+  if(!dailyLimitExempt&&reportedToday()){notice('Report a Mass time',dailyMessage);return}
   submitting=true;
   report.disabled=cancel.disabled=true;
   try{
    const result=await request('reports',{credential,churchId:mass.churchId,entryId:mass.entryId,time:mass.time,
     occurrenceDate:mass.occurrenceDate,viewedDate:mass.viewedDate});
-   recordSuccess(result.reportDate);
+   if(!dailyLimitExempt)recordSuccess(result.reportDate);
    notice('Report recorded','Thank you. Your report has been recorded.');
   }catch(error){status.textContent=error.message}
   finally{submitting=false;report.disabled=cancel.disabled=false}
@@ -87,7 +87,6 @@ function confirmReport(mass,credential){
 
 export async function openMassReport(mass){
  if(dialog.open)return;
- if(reportedToday()){notice('Report a Mass time',dailyMessage);return}
  if(!navigator.onLine){notice('Report a Mass time','Connect to the internet to report a Mass time.');return}
  const operation=++generation,box=element('div'),status=element('p','Loading Google sign-in\u2026');
  status.setAttribute('role','status');
@@ -101,9 +100,11 @@ export async function openMassReport(mass){
     if(!dialog.open||generation!==operation||verifying)return;
     verifying=true;
     try{
-     if(reportedToday()){notice('Report a Mass time',dailyMessage);return}
-     await request('report-identity',{credential});
-     if(dialog.open&&generation===operation)confirmReport(mass,credential);
+     const identity=await request('report-identity',{credential});
+     if(!dialog.open||generation!==operation)return;
+     const dailyLimitExempt=identity.dailyLimitExempt===true;
+     if(!dailyLimitExempt&&reportedToday()){notice('Report a Mass time',dailyMessage);return}
+     confirmReport(mass,credential,dailyLimitExempt);
     }catch(error){if(dialog.open&&generation===operation)status.textContent=error.message}
     finally{verifying=false}
    }});
