@@ -3,7 +3,7 @@ const statuses=['Open','Corrected','Checked\u2014already correct'];
 const describe=entry=>entry?[entry.kind==='exception'?'Date override':entry.kind,entry.weekday||entry.date,entry.time,entry.validFrom&&'from '+entry.validFrom,entry.validUntil&&'until '+entry.validUntil].filter(Boolean).join(' \u00b7 '):'Schedule entry unavailable';
 
 export async function renderMassReports({container,api,esc,onError,isCurrent}){
- container.innerHTML='<h1>Mass time reports</h1><section class="card"><label>Status <select data-status></select></label><div data-reports></div></section>'+
+ container.innerHTML='<h1>Mass time reports</h1><section class="card" aria-label="Mass data publication"><button type="button" data-publish>Publish Mass data now</button><p data-publication role="status" aria-atomic="true"></p></section><section class="card"><label>Status <select data-status></select></label><div data-reports></div></section>'+
   '<details class="card"><summary>Locality reporting</summary><form data-locality><label>Locality <select name="locality"></select></label><label>Reporting contact email <input name="email" type="email"></label><p>Use an email assigned to a Church Noticeboard editor in this locality.</p><label><input name="enabled" type="checkbox"> Enable Mass time reporting</label><button>Save locality setting</button></form></details>'+
   '<details class="card"><summary>Blocked Google emails</summary><form data-block><label>Google email <input name="email" type="email" required></label><button>Block account</button></form><ul data-blocks></ul></details>';
  const status=container.querySelector('[data-status]'),reports=container.querySelector('[data-reports]');
@@ -58,6 +58,17 @@ export async function renderMassReports({container,api,esc,onError,isCurrent}){
   button.disabled=true;
   try{await action()}catch(error){onError(error)}finally{button.disabled=false}
  }
+ const publish=container.querySelector('[data-publish]'),publication=container.querySelector('[data-publication]');
+ publish.onclick=async()=>{
+  if(!confirm('Publish all currently saved Mass changes across Malta and Gozo?'))return;
+  publish.disabled=true;
+  publication.textContent='Publishing\u2026';
+  try{
+   const result=await api.request('/admin/mass/publish',{method:'POST',body:{confirm:true}});
+   publication.textContent=result.state==='published'?'Published. The public website may take a few minutes to update.':'Already up to date.';
+  }catch(error){publication.textContent='Couldn\u2019t publish. '+error.message}
+  finally{publish.disabled=false}
+ };
  status.onchange=()=>{offset=0;loadReports().catch(onError)};
  function showLocalitySettings(){
   const row=localities.find(row=>row.locality===localityForm.elements.locality.value);

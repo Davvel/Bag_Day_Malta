@@ -1,4 +1,4 @@
-import {renderMassReports} from './mass-reports.mjs?v=1.1.289';
+import {renderMassReports} from './mass-reports.mjs?v=1.1.293';
 import {localityFields,bindLocalityFields,readLocalityFields} from './locality-location.mjs?v=1.1.252';
 import {slotPublication} from './slot-publication.mjs?v=1.1.252';
 import {renderFinance} from './sponsor-finance.mjs?v=1.1.252';
