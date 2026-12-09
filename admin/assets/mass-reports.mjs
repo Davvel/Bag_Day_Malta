@@ -4,7 +4,7 @@ const describe=entry=>entry?[entry.kind==='exception'?'Date override':entry.kind
 
 export async function renderMassReports({container,api,esc,onError,isCurrent}){
  container.innerHTML='<h1>Mass time reports</h1><section class="card"><label>Status <select data-status></select></label><div data-reports></div></section>'+
-  '<details class="card"><summary>Locality reporting</summary><form data-locality><label>Locality <select name="locality"></select></label><label><input name="enabled" type="checkbox"> Enable Mass time reporting</label><button>Save locality setting</button></form></details>'+
+  '<details class="card"><summary>Locality reporting</summary><form data-locality><label>Locality <select name="locality"></select></label><label>Reporting contact email <input name="email" type="email"></label><p>Use an email assigned to a Church Noticeboard editor in this locality.</p><label><input name="enabled" type="checkbox"> Enable Mass time reporting</label><button>Save locality setting</button></form></details>'+
   '<details class="card"><summary>Blocked Google emails</summary><form data-block><label>Google email <input name="email" type="email" required></label><button>Block account</button></form><ul data-blocks></ul></details>';
  const status=container.querySelector('[data-status]'),reports=container.querySelector('[data-reports]');
  const localityForm=container.querySelector('[data-locality]'),blockForm=container.querySelector('[data-block]');
@@ -36,7 +36,7 @@ export async function renderMassReports({container,api,esc,onError,isCurrent}){
   const select=localityForm.elements.locality,chosen=select.value;
   select.replaceChildren(...localities.map(row=>new Option(row.locality,row.locality)));
   if(localities.some(row=>row.locality===chosen))select.value=chosen;
-  localityForm.elements.enabled.checked=!!localities.find(row=>row.locality===select.value)?.enabled;
+  showLocalitySettings();
  }
  async function loadBlocks(){
   const {items}=await api.request('/admin/mass/blocked-emails');
@@ -59,11 +59,16 @@ export async function renderMassReports({container,api,esc,onError,isCurrent}){
   try{await action()}catch(error){onError(error)}finally{button.disabled=false}
  }
  status.onchange=()=>{offset=0;loadReports().catch(onError)};
- localityForm.elements.locality.onchange=()=>{localityForm.elements.enabled.checked=!!localities.find(row=>row.locality===localityForm.elements.locality.value)?.enabled};
+ function showLocalitySettings(){
+  const row=localities.find(row=>row.locality===localityForm.elements.locality.value);
+  localityForm.elements.enabled.checked=!!row?.enabled;
+  localityForm.elements.email.value=row?.email||'';
+ }
+ localityForm.elements.locality.onchange=showLocalitySettings;
  localityForm.onsubmit=event=>{
   event.preventDefault();
   submit(event.submitter,async()=>{
-   await api.request('/admin/mass/localities',{method:'PATCH',body:{locality:localityForm.elements.locality.value,enabled:localityForm.elements.enabled.checked}});
+   await api.request('/admin/mass/localities',{method:'PATCH',body:{locality:localityForm.elements.locality.value,email:localityForm.elements.email.value,enabled:localityForm.elements.enabled.checked}});
    await loadLocalities();
   });
  };

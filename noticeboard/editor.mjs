@@ -1,4 +1,4 @@
-import {massDesk} from './mass-editor.mjs?v=1.1.285';
+import {massDesk} from './mass-editor.mjs?v=1.1.289';
 import {mountCouncilConcerns} from '../concerns/council.mjs?v=1.1.252';
 import {openNoticeWizard} from './wizard.mjs?v=1.1.252';
 import {loadOptions} from './options.mjs?v=1.1.252';

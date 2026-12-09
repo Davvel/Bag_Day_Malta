@@ -266,12 +266,19 @@ function syncChurchFilter(matches=[]){
  $('churchFilterBar').hidden=!choices.length;
  $('resultsToolbar').hidden=!choices.length;
 }
+function startingSoonApplies(search,currentMinute){
+ if(!search)return false;
+ const midnight=wallMinutes(search.start+'T00:00');
+ const first=midnight+search.preset.from;
+ // Anytime includes the following midnight Mass, as in the main results.
+ const last=midnight+search.preset.to-(search.mode==='anytime'?0:1);
+ return first<=currentMinute+recommendationWindowMinutes&&last>currentMinute;
+}
 function renderChurchResults(){
  if(!displayedSearch)return;
  const currentMinute=currentWallMinutes();
  const now=maltaNow();
- const selectedDate=displayedSearch.start;
- const recommendIfSoon=selectedDate===now.slice(0,10);
+ const recommendIfSoon=startingSoonApplies(displayedSearch,currentMinute);
  displayedMatches=displayedMatches.filter(row=>massStillVisible(row.minutes,currentMinute));
  const matches=displayedMatches;
  displayedRecommendation=recommendIfSoon?reachableRecommendation(matches,currentMinute,recommendationWindowMinutes):null;
@@ -303,7 +310,10 @@ function renderChurchResults(){
    panel.append(churchRow([recommendation],now));
   }else{
    const message=document.createElement('p');
-   message.textContent='No Mass found to start in 45 minutes.';
+   const matchingSoon=visibleMatches.some(row=>row.minutes>currentMinute&&row.minutes<=currentMinute+recommendationWindowMinutes);
+   message.textContent=matchingSoon
+    ?'No reachable Mass starts in the next 45 minutes.'
+    :'No Mass matches your filters in the next 45 minutes.';
    panel.append(message);
   }
  }
@@ -1109,8 +1119,7 @@ function updateTimeEligibility(){
  const current=currentWallMinutes();
  const minute=Math.floor(current);
  const hasExpired=displayedMatches.some(row=>!massStillVisible(row.minutes,current));
- const isToday=displayedSearch?.start===maltaNow().slice(0,10);
- const recommendationChanged=isToday&&reachableRecommendation(displayedMatches,current,recommendationWindowMinutes)!==displayedRecommendation;
+ const recommendationChanged=startingSoonApplies(displayedSearch,current)&&reachableRecommendation(displayedMatches,current,recommendationWindowMinutes)!==displayedRecommendation;
  if(minute===lastEligibilityMinute&&!hasExpired&&!recommendationChanged)return;
  lastEligibilityMinute=minute;
  if(!schedulesLoaded)return;

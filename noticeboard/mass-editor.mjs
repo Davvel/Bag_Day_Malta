@@ -46,6 +46,7 @@ export async function massDesk(root,page,token,back,reviewContext){
    <section class="mass-publication" aria-label="Publication">
     <div><p id="massPublicationStatus" role="status"></p><small>Public Mass times update at 10 pm Malta time when there are saved changes.</small></div>
    </section>
+   <section class="mass-publication" data-reporting-settings hidden aria-label="Locality Mass reporting"></section>
    <section aria-labelledby="massChurchesHeading">
     <div class="mass-section-heading"><h2 id="massChurchesHeading">Churches</h2><button type="button" id="newChurch" class="mass-secondary">Add church</button></div>
     <form class="mass-filters" role="search">
@@ -95,6 +96,24 @@ export async function massDesk(root,page,token,back,reviewContext){
   input.oninput=()=>{search=input.value;draw()};
   draw();
   status.textContent=message;
+  const settings=root.querySelector('[data-reporting-settings]');
+  void call('/reporting-settings').then(reporting=>{
+   if(!settings.isConnected||!reporting.canManage)return;
+   settings.hidden=false;
+   settings.innerHTML='<form><h2>Mass reporting for '+locality+'</h2><p>Reports for all churches in this locality go to <strong>'+esc(reporting.email)+'</strong>.</p><label><input name="enabled" type="checkbox" role="switch"> Allow reports of incorrect Mass times</label> <button type="submit">Save reporting setting</button><p role="status"></p></form>';
+   const form=settings.querySelector('form'),enabled=form.elements.enabled,feedback=form.querySelector('[role=status]');
+   enabled.checked=reporting.enabled;
+   form.onsubmit=async event=>{
+    event.preventDefault();
+    const button=event.submitter;
+    enabled.disabled=button.disabled=true;
+    try{
+     await call('/reporting-settings','PATCH',{enabled:enabled.checked});
+     feedback.textContent=enabled.checked?'Reporting enabled. Flags appear after the next 10 pm Mass update.':'Reporting disabled. Flags disappear after the next 10 pm Mass update.';
+    }catch(error){feedback.textContent=error.message}
+    finally{enabled.disabled=button.disabled=false}
+   };
+  }).catch(error=>{if(settings.isConnected){settings.hidden=false;settings.textContent='Could not load locality reporting settings. '+error.message}});
   root.querySelector('#newChurch').onclick=()=>edit({name:'',times:{},exceptions:{},review:true});
   const research=root.querySelector('#massResearch div');
   for(const finding of pending){
@@ -108,7 +127,7 @@ export async function massDesk(root,page,token,back,reviewContext){
  }
  function edit(c){
   const field=(title,key,value,type='text')=>'<label>'+title+'<input name="'+key+'" type="'+type+'" '+(type==='number'?'step="any"':'')+' value="'+esc(String(value??''))+'"></label>';
-  root.innerHTML='<h1>'+esc(c.name||'Add church')+'</h1><form class="mass-edit-form">'+field('Church name','name',c.name)+field('Address','address',c.address)+field('Latitude','lat',c.lat,'number')+field('Longitude','lon',c.lon,'number')+'<p>Leave language unrecorded when it is not known. Set it for each Mass separately.</p><fieldset><legend>Special dates</legend><p>A date override replaces every regular Mass for that day. A date with no times means no Masses. Languages on special dates are set separately.</p><div id="specialMassDates"></div><button id="addSpecialMassDate" type="button">Add special date</button></fieldset>'+field('Mass time reports email','reportsEmail',c.reportsEmail,'email')+field('Church notice','notice',c.notice)+'<label><input name="review" type="checkbox" '+(c.review?'checked':'')+'> Needs review</label><p role="alert"></p><button id="saveMass" type="submit">Save &amp; Publish</button> <button type="button" id="cancelMass">Cancel</button> '+(c.id?'<button type="button" id="deleteMass">Delete church</button>':'')+'</form>';
+  root.innerHTML='<h1>'+esc(c.name||'Add church')+'</h1><form class="mass-edit-form">'+field('Church name','name',c.name)+field('Address','address',c.address)+field('Latitude','lat',c.lat,'number')+field('Longitude','lon',c.lon,'number')+'<p>Leave language unrecorded when it is not known. Set it for each Mass separately.</p><fieldset><legend>Special dates</legend><p>A date override replaces every regular Mass for that day. A date with no times means no Masses. Languages on special dates are set separately.</p><div id="specialMassDates"></div><button id="addSpecialMassDate" type="button">Add special date</button></fieldset>'+'<label><input name="review" type="checkbox" '+(c.review?'checked':'')+'> Needs review</label><p role="alert"></p><button id="saveMass" type="submit">Save &amp; Publish</button> <button type="button" id="cancelMass">Cancel</button> '+(c.id?'<button type="button" id="deleteMass">Delete church</button>':'')+'</form>';
   const form=root.querySelector('form'),error=form.querySelector('[role=alert]');form.elements.name.required=true;
   const heading=root.querySelector('h1');
   heading.className='mass-editor-title';
@@ -251,7 +270,7 @@ export async function massDesk(root,page,token,back,reviewContext){
      const date=group.querySelector('.mass-override-date').value;if(!date||Object.hasOwn(exceptions,date))throw Error('Choose a different valid date for each override.');
      const result=collect(group);exceptions[date]=result.times;entryIds['date:'+date]=result.entryIds;exceptionLanguages[date]=result.languages;exceptionInfo[date]={label:group.querySelector('.mass-occasion').value,source:group.querySelector('.mass-date-source').value,sourceUpdated:group.querySelector('.mass-date-updated').value||null,provisional:group.querySelector('.mass-date-review').checked};
     }
-    await call(c.id?'/'+c.id:'',c.id?'PATCH':'POST',{...c,name:values.name,address:values.address,notice:values.notice,reportsEmail:values.reportsEmail,entryIds,lat:values.lat===''?null:Number(values.lat),lon:values.lon===''?null:Number(values.lon),review:!!values.review,checked:new Date().toISOString().slice(0,10),times,languages,exceptions,exceptionLanguages,exceptionInfo,schedules,seasonRule});await list('Changes saved. Scheduled for publication at 10 pm.');
+    await call(c.id?'/'+c.id:'',c.id?'PATCH':'POST',{...c,name:values.name,address:values.address,entryIds,lat:values.lat===''?null:Number(values.lat),lon:values.lon===''?null:Number(values.lon),review:!!values.review,checked:new Date().toISOString().slice(0,10),times,languages,exceptions,exceptionLanguages,exceptionInfo,schedules,seasonRule});await list('Changes saved. Scheduled for publication at 10 pm.');
    }catch(e){error.textContent=e.message;button.disabled=false}
   };
  }

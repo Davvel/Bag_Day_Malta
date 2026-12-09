@@ -1,0 +1,4 @@
+Version: v1.1.286
+Changed: Starting Soon appears only when the applied date and time overlap the next 45 minutes.
+Verified: 13 overlap and recommendation checks, JavaScript syntax, and Git diff whitespace.
+Pending: Publish the frontend when ready.

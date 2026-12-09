@@ -1,0 +1,4 @@
+﻿Version v1.1.287
+Changed: The Apply hint hand stays above the Date controls while visible.
+Verified: Chrome at 360 px rendered the hand above the calendar and passed an overlapping tap through to it.
+Pending: Publish the frontend when ready.

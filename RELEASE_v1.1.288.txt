@@ -1,0 +1,4 @@
+Version v1.1.288
+Changed: Hid the Church notice field in the Church Portal.
+Verified: The frontend save payload preserves existing notes.
+Pending: Publish the frontend when ready.

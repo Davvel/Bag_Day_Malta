@@ -1,0 +1,4 @@
+﻿Frontend v1.1.289 and backend v1.1.59
+Changed: Mass reports use one locality email, and the designated Church Noticeboard editor controls the reporting switch.
+Verified: 19 focused backend tests passed and the Church Portal controls were checked in Chrome at 375 px.
+Pending: Deploy the backend, publish the frontend, and assign each locality reporting email in Bag Day Admin.
