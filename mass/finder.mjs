@@ -1,6 +1,7 @@
 import {readCached,checkSchedules} from './cache.mjs?v=1.1.252';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
-import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes} from './schedule.mjs?v=1.1.252';
+import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes,massEntryId} from './schedule.mjs?v=1.1.285';
+import {openMassReport,showMassConfirmation} from './reporting.mjs?v=1.1.285';
 import {massStillVisible,reachableRecommendation,orderChurchGroups} from './arrival.mjs?v=1.1.257';
 
 const $=id=>document.getElementById(id);
@@ -136,6 +137,17 @@ function churchRow(results,now){
   website.prepend(name);
   title.append(website);
  }else title.textContent=church.name;
+ if(/^\d{4}-\d{2}-\d{2}$/.test(church.confirmation?.date||'')&&Number.isFinite(Date.parse(church.confirmation.date))){
+  title.classList.add('church-confirmed');
+  const badge=document.createElement('button');
+  badge.type='button';
+  badge.className='church-confirmation';
+  badge.setAttribute('aria-label','Mass schedule confirmed by the church');
+  badge.setAttribute('aria-haspopup','dialog');
+  badge.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>';
+  badge.onclick=()=>showMassConfirmation(church.confirmation.date);
+  title.append(badge);
+ }
 
  const schedule=document.createElement('div');
  schedule.className='church-times';
@@ -177,6 +189,17 @@ function churchRow(results,now){
    row.append(started);
   }
   row.append(language);
+  if(mass.entryId&&church.reportingEnabled===true){
+   row.classList.add('church-time-reportable');
+   const flag=document.createElement('button');
+   flag.type='button';
+   flag.className='church-report-flag';
+   flag.setAttribute('aria-label','Report an incorrect Mass time at '+church.name+' at '+clock);
+   flag.setAttribute('aria-haspopup','dialog');
+   flag.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 1c5-4 9 4 14 0v10c-5 4-9-4-14 0"/></svg>';
+   flag.onclick=()=>openMassReport({churchId:church.id,churchName:church.name,entryId:mass.entryId,time:clock,occurrenceDate:date,viewedDate:displayedSearch.start});
+   row.append(flag);
+  }
   if(clock==='00:00'){
    const note=document.createElement('span');
    note.className='church-time-note';
@@ -994,7 +1017,7 @@ async function runSearch({preserveRadiusDraft}){
    return dates.flatMap(day=>[...new Set(dayTimes(church,day))].map(clock=>{
     const time=day+'T'+clock;
     const minutes=wallMinutes(time);
-    return {church,time,distance,minutes,languages:(codes=>codes.length?codes:['mt'])(massLanguages(church,day,clock))};
+    return {church,time,distance,minutes,entryId:massEntryId(church,day,clock),languages:(codes=>codes.length?codes:['mt'])(massLanguages(church,day,clock))};
    }));
   }).filter(({time,minutes,languages})=>{
    if($('language').value&&!languages.includes($('language').value))return false;

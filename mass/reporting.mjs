@@ -1,0 +1,120 @@
+﻿import {REUSE_CONFIG} from '../reuse/config.mjs?v=1.1.252';
+
+const lastReportKey='bag-day-mass-last-report-v1';
+const maltaDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Malta',dateStyle:'short'});
+const dailyMessage='You have already submitted a report today. You can report again tomorrow.';
+const dialog=document.createElement('dialog');
+dialog.className='mass-report-dialog';
+dialog.setAttribute('aria-labelledby','massReportTitle');
+document.body.append(dialog);
+
+let googleLoader, generation=0, submitting=false;
+dialog.addEventListener('close',()=>{generation++});
+dialog.addEventListener('cancel',event=>{if(submitting)event.preventDefault()});
+
+function element(tag,text){
+ const node=document.createElement(tag);
+ if(text)node.textContent=text;
+ return node;
+}
+function button(text,action){
+ const node=element('button',text);
+ node.type='button';
+ node.onclick=action;
+ return node;
+}
+function show(title,...content){
+ const heading=element('h2',title);
+ heading.id='massReportTitle';
+ dialog.replaceChildren(heading,...content);
+ if(!dialog.open)dialog.showModal();
+}
+function notice(title,text){
+ show(title,element('p',text),button('Close',()=>dialog.close()));
+}
+function reportedToday(){
+ try{return localStorage.getItem(lastReportKey)===maltaDate.format(new Date())}catch{return false}
+}
+function recordSuccess(date){
+ try{localStorage.setItem(lastReportKey,date||maltaDate.format(new Date()))}catch{}
+}
+
+async function request(path,body){
+ const response=await fetch(REUSE_CONFIG.apiBase+'/api/v1/mass/'+path,{
+  method:body?'POST':'GET',credentials:'include',cache:'no-store',signal:AbortSignal.timeout(20000),
+  ...(body?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ });
+ const result=await response.json();
+ if(!response.ok)throw Error(result.error?.message||'The report could not be saved. Please try again.');
+ return result;
+}
+function loadGoogle(){
+ if(window.google?.accounts?.id)return Promise.resolve();
+ return googleLoader??=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://accounts.google.com/gsi/client';
+  script.async=true;
+  script.onload=resolve;
+  script.onerror=()=>{googleLoader=null;script.remove();reject(Error('Google sign-in could not load. Please try again.'))};
+  document.head.append(script);
+ });
+}
+function confirmReport(mass,credential){
+ const status=element('p');
+ status.setAttribute('role','status');
+ const cancel=button('Cancel',()=>dialog.close());
+ const report=button('Report incorrect time',async()=>{
+  if(submitting)return;
+  if(reportedToday()){notice('Report a Mass time',dailyMessage);return}
+  submitting=true;
+  report.disabled=cancel.disabled=true;
+  try{
+   const result=await request('reports',{credential,churchId:mass.churchId,entryId:mass.entryId,time:mass.time,
+    occurrenceDate:mass.occurrenceDate,viewedDate:mass.viewedDate});
+   recordSuccess(result.reportDate);
+   notice('Report recorded','Thank you. Your report has been recorded.');
+  }catch(error){status.textContent=error.message}
+  finally{submitting=false;report.disabled=cancel.disabled=false}
+ });
+ const actions=element('div');
+ actions.className='mass-report-actions';
+ actions.append(cancel,report);
+ show('Report this Mass time as incorrect',
+  element('p',mass.churchName+' \u00b7 '+mass.time),
+  element('p','Are you sure you want to report this Mass time as incorrect and request a correction?'),
+  element('p','Your email address will be shared with the office responsible for checking this schedule.'),status,actions);
+}
+
+export async function openMassReport(mass){
+ if(dialog.open)return;
+ if(reportedToday()){notice('Report a Mass time',dailyMessage);return}
+ if(!navigator.onLine){notice('Report a Mass time','Connect to the internet to report a Mass time.');return}
+ const operation=++generation,box=element('div'),status=element('p','Loading Google sign-in\u2026');
+ status.setAttribute('role','status');
+ show('Sign in to report a Mass time',box,status,button('Cancel',()=>dialog.close()));
+ try{
+  const [config]=await Promise.all([request('report-config'),loadGoogle()]);
+  if(!dialog.open||generation!==operation)return;
+  let verifying=false;
+  window.google.accounts.id.initialize({client_id:config.google_client_id,nonce:config.nonce,auto_select:false,button_auto_select:false,
+   callback:async ({credential})=>{
+    if(!dialog.open||generation!==operation||verifying)return;
+    verifying=true;
+    try{
+     if(reportedToday()){notice('Report a Mass time',dailyMessage);return}
+     await request('report-identity',{credential});
+     if(dialog.open&&generation===operation)confirmReport(mass,credential);
+    }catch(error){if(dialog.open&&generation===operation)status.textContent=error.message}
+    finally{verifying=false}
+   }});
+  window.google.accounts.id.renderButton(box,{theme:'outline',size:'large'});
+  status.textContent='';
+ }catch(error){if(dialog.open&&generation===operation)status.textContent=error.message}
+}
+
+export function showMassConfirmation(date){
+ const value=new Date(date+'T12:00Z');
+ const formatted=new Intl.DateTimeFormat('en-MT',{dateStyle:'long',timeZone:'Europe/Malta'}).format(value);
+ notice('Mass schedule confirmed by the church','Last confirmed: '+formatted);
+}
+

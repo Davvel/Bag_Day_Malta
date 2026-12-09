@@ -1,4 +1,4 @@
-import {massDesk} from './mass-editor.mjs?v=1.1.254';
+import {massDesk} from './mass-editor.mjs?v=1.1.285';
 import {mountCouncilConcerns} from '../concerns/council.mjs?v=1.1.252';
 import {openNoticeWizard} from './wizard.mjs?v=1.1.252';
 import {loadOptions} from './options.mjs?v=1.1.252';
@@ -11,6 +11,13 @@ const root=document.querySelector('#root'),dialog=document.querySelector('#notic
 function updateEditorTitle(){const brand=document.querySelector('.editor-desk .brand');if(brand&&activeSection){brand.dataset.section=activeSection;brand.innerHTML=icon(sections[activeSection].icon)+'<span>Bag Day Malta</span>'}const title=(activeSection?sections[activeSection].name:'Community')+' Noticeboard Editor';const header=document.querySelector('#noticeboardTitle');if(header)header.textContent=title;document.title=title+' · Bag Day Malta'}
 updateEditorTitle();
 function publishedTime(value){return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Malta',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(value)).replaceAll('/','-').replace(',','')}
+const massQuery=new URLSearchParams(location.search);
+let pendingMassReview=massQuery.has('church')&&massQuery.has('entry')?Object.fromEntries(['church','entry','report'].filter(key=>massQuery.has(key)).map(key=>[key,massQuery.get(key)])):null;
+function editorDestination(page){
+ const url=new URL(editorURL(page),location.origin);
+ for(const [key,value] of Object.entries(pendingMassReview||{}))url.searchParams.set(key,value);
+ return url;
+}
 let legacyPageId=location.pathname.match(/^\/EditorPage[1-9]\d*\/?$/)?.[0].replaceAll('/','')||new URLSearchParams(location.search).get('page');
 function message(text,type='error'){let el=document.querySelector('#message');if(!el){el=document.createElement('p');el.id='message';el.className='status error';el.setAttribute('role','alert');root.prepend(el)}el.className='status '+type;el.textContent=text}
 async function run(fn){if(busy)return;busy=true;const controls=[...root.querySelectorAll('button,select')].filter(b=>!b.disabled);controls.forEach(b=>b.disabled=true);try{await fn()}catch(e){if(e.status===401){token='';login(e.message)}else message(e.message)}finally{busy=false;controls.forEach(b=>{if(b.isConnected)b.disabled=false})}}
@@ -30,13 +37,13 @@ function bindPicker(){root.querySelector('#editorLocality')?.addEventListener('c
 }))}
 async function enter(){
  await loadOptions();
- if(legacyPageId){const old=profile.pages.find(p=>p.page_id===legacyPageId);if(!old){root.innerHTML=`<h1>Noticeboard access</h1><p>This link is not assigned to your Google account.</p>${availableLinks()}${signoutButton()}`;bindSignout();return}activeSection=old.section;pageId=old.page_id;legacyPageId=null;history.replaceState(history.state,'',editorURL(old));}
+ if(legacyPageId){const old=profile.pages.find(p=>p.page_id===legacyPageId);if(!old){root.innerHTML=`<h1>Noticeboard access</h1><p>This link is not assigned to your Google account.</p>${availableLinks()}${signoutButton()}`;bindSignout();return}activeSection=old.section;pageId=old.page_id;legacyPageId=null;history.replaceState(history.state,'',editorDestination(old));}
  if(!activeSection){root.innerHTML=`<h1>Your noticeboards</h1>${availableLinks()}${signoutButton()}`;bindSignout();return}
  const allowed=authorisedPages(profile.pages,activeSection);if(!allowed.length){root.innerHTML=`<h1>${sections[activeSection].name} noticeboard</h1><p>Your Google account has no editing access for this section.</p>${availableLinks()}${signoutButton()}`;bindSignout();return}
  const wanted=new URLSearchParams(location.search).get('locality')||'';const chosen=pageId?allowed.find(p=>p.page_id===pageId):selectEditorPage(profile.pages,activeSection,wanted);
  pageId=chosen?.page_id||'';
  if(!pageId){root.innerHTML=`<p class="hint">${esc(profile.name)}</p><h1>${sections[activeSection].name} noticeboard</h1>${pickerHTML()}<p class="muted">${wanted?'Choose a locality assigned to your Google account.':'Choose the locality you want to edit.'}</p>${signoutButton()}`;bindPicker();bindSignout();return}
- history.replaceState(history.state,'',editorURL(chosen));await refresh();
+ history.replaceState(history.state,'',editorDestination(chosen));await refresh();
 }
 async function refresh(){
  updateEditorTitle();
@@ -44,6 +51,12 @@ async function refresh(){
  if(!profile.pages.some(p=>p.page_id===id&&p.section===activeSection))throw Error('This locality is not assigned to your account');
  if(activeSection==='church' && deskArea!=='church-notices'){
   const page=profile.pages.find(p=>p.page_id===id);
+  if(pendingMassReview){
+   await massDesk(root,page,token,refresh,pendingMassReview);
+   pendingMassReview=null;
+   history.replaceState(history.state,'',editorURL(page));
+   return;
+  }
   root.innerHTML='<h1>'+esc(page.locality_name)+' · Church portal</h1>'+pickerHTML()+'<button id="openNotices">Post a notice</button> <button id="openMass">Manage Mass times</button>'+signoutButton();
   bindSignout();root.querySelector('#editorLocality').onchange=e=>{pageId=e.target.value;refresh()};
   root.querySelector('#openNotices').onclick=()=>{deskArea='church-notices';refresh()};

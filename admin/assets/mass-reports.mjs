@@ -1,0 +1,81 @@
+﻿const dateFormat=new Intl.DateTimeFormat('en-MT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Malta'});
+const statuses=['Open','Corrected','Checked\u2014already correct'];
+const describe=entry=>entry?[entry.kind==='exception'?'Date override':entry.kind,entry.weekday||entry.date,entry.time,entry.validFrom&&'from '+entry.validFrom,entry.validUntil&&'until '+entry.validUntil].filter(Boolean).join(' \u00b7 '):'Schedule entry unavailable';
+
+export async function renderMassReports({container,api,esc,onError,isCurrent}){
+ container.innerHTML='<h1>Mass time reports</h1><section class="card"><label>Status <select data-status></select></label><div data-reports></div></section>'+
+  '<details class="card"><summary>Locality reporting</summary><form data-locality><label>Locality <select name="locality"></select></label><label><input name="enabled" type="checkbox"> Enable Mass time reporting</label><button>Save locality setting</button></form></details>'+
+  '<details class="card"><summary>Blocked Google emails</summary><form data-block><label>Google email <input name="email" type="email" required></label><button>Block account</button></form><ul data-blocks></ul></details>';
+ const status=container.querySelector('[data-status]'),reports=container.querySelector('[data-reports]');
+ const localityForm=container.querySelector('[data-locality]'),blockForm=container.querySelector('[data-block]');
+ for(const name of statuses)status.add(new Option(name,name));
+ let offset=0,localities=[],reportSequence=0;
+ async function loadReports(){
+  const sequence=++reportSequence;
+  const {items,more}=await api.request('/admin/mass/reports?'+new URLSearchParams({status:status.value,offset}));
+  if(!isCurrent()||sequence!==reportSequence)return;
+  reports.innerHTML=items.length?'<div style="overflow:auto"><table><thead><tr><th>Report</th><th>Church</th><th>Reported</th><th>Current</th><th>Recipient</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+
+   items.map((item,index)=>'<tr><td>'+esc(dateFormat.format(new Date(item.reported_at)))+'<br>'+esc(item.reporter_name||'')+'<br>'+esc(item.reporter_email)+'</td><td>'+esc(item.snapshot.church)+'<br>'+esc(item.locality)+'</td><td>'+esc(describe(item.snapshot))+'<br>'+esc(item.occurrence_date)+'</td><td>'+esc(describe(item.current))+'</td><td>'+esc(item.recipient||'No recipient configured')+'</td><td>'+esc(item.status)+(item.resolved_at?'<br>'+esc(dateFormat.format(new Date(item.resolved_at)))+'<br>'+esc(item.resolving_editor||item.resolved_by||''):'')+'</td><td><a href="'+esc(item.reviewUrl)+'">Review Mass time</a><br><button data-block-report="'+index+'">Block account</button></td></tr>').join('')+'</tbody></table></div>':'<p>No reports with this status.</p>';
+  for(const [label,start] of [['Previous page',offset-50],['Next page',more?offset+50:-1]]){
+   if(start<0)continue;
+   const control=document.createElement('button');
+   control.textContent=label;
+   control.onclick=()=>{offset=start;loadReports().catch(onError)};
+   reports.append(control);
+  }
+  for(const button of reports.querySelectorAll('[data-block-report]'))button.onclick=()=>{
+   blockForm.parentElement.open=true;
+   blockForm.elements.email.value=items[Number(button.dataset.blockReport)].reporter_email;
+   blockForm.elements.email.focus();
+  };
+ }
+ async function loadLocalities(){
+  const {items}=await api.request('/admin/mass/localities');
+  if(!isCurrent())return;
+  localities=items;
+  const select=localityForm.elements.locality,chosen=select.value;
+  select.replaceChildren(...localities.map(row=>new Option(row.locality,row.locality)));
+  if(localities.some(row=>row.locality===chosen))select.value=chosen;
+  localityForm.elements.enabled.checked=!!localities.find(row=>row.locality===select.value)?.enabled;
+ }
+ async function loadBlocks(){
+  const {items}=await api.request('/admin/mass/blocked-emails');
+  if(!isCurrent())return;
+  const list=container.querySelector('[data-blocks]');
+  list.replaceChildren();
+  for(const item of items){
+   const row=document.createElement('li'),remove=document.createElement('button');
+   remove.textContent='Unblock';
+   remove.onclick=()=>submit(remove,async()=>{
+    await api.request('/admin/mass/blocked-emails',{method:'DELETE',body:{email:item.email}});
+    await loadBlocks();
+   });
+   row.append(item.email+' ',remove);list.append(row);
+  }
+  if(!items.length){const empty=document.createElement('li');empty.textContent='No blocked emails.';list.append(empty)}
+ }
+ async function submit(button,action){
+  button.disabled=true;
+  try{await action()}catch(error){onError(error)}finally{button.disabled=false}
+ }
+ status.onchange=()=>{offset=0;loadReports().catch(onError)};
+ localityForm.elements.locality.onchange=()=>{localityForm.elements.enabled.checked=!!localities.find(row=>row.locality===localityForm.elements.locality.value)?.enabled};
+ localityForm.onsubmit=event=>{
+  event.preventDefault();
+  submit(event.submitter,async()=>{
+   await api.request('/admin/mass/localities',{method:'PATCH',body:{locality:localityForm.elements.locality.value,enabled:localityForm.elements.enabled.checked}});
+   await loadLocalities();
+  });
+ };
+ blockForm.onsubmit=event=>{
+  event.preventDefault();
+  const email=blockForm.elements.email.value;
+  if(!confirm('Block '+email+' across Bag Day Malta?'))return;
+  submit(event.submitter,async()=>{
+   await api.request('/admin/mass/blocked-emails',{method:'POST',body:{email}});
+   blockForm.reset();await loadBlocks();
+  });
+ };
+ await Promise.all([loadReports(),loadLocalities(),loadBlocks()]);
+}
+

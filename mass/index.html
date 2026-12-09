@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.284"></script>
+<head><script src="../app-config.js?v=1.1.285"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -61,6 +61,11 @@
     .church-name .website-link{display:flex;align-items:center;justify-content:space-between;gap:8px;width:auto;min-height:44px;height:auto;padding-block:8px;border:0;border-radius:0;background:transparent;color:var(--ink)}
     .church-name .website-link svg{flex:0 0 16px;width:16px;height:16px;color:var(--mint)}
     .church-name .website-link:hover span{text-decoration:underline;text-underline-offset:3px}
+    .church-name.church-confirmed{position:relative;display:flex;align-items:center;gap:3px}
+    .church-name.church-confirmed:has(.website-link){padding-inline-end:36px}
+    .church-name.church-confirmed .website-link svg{position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%)}
+    :is(.church-confirmation,.church-report-flag){display:grid;place-items:center;flex:none;min-width:36px;min-height:40px;padding:0;border:0;border-radius:6px;background:none;color:var(--mint);cursor:pointer}
+    :is(.church-confirmation,.church-report-flag) svg{width:20px;height:20px}
     .church-times{padding:10px 12px 8px}
     .church-date{margin:0 0 3px;color:var(--ink);font-size:16px;font-weight:750}
     .church-day+.church-date{margin-top:10px}
@@ -68,6 +73,8 @@
     .church-time-row{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:2px 12px}
     .church-time-started{grid-template-columns:auto auto minmax(0,1fr);column-gap:8px}
     .church-time-started .started{font-size:clamp(10px,3vw,12px);white-space:nowrap}
+    .church-time-reportable{grid-template-columns:auto minmax(0,1fr) auto;column-gap:4px}
+    .church-time-reportable.church-time-started{grid-template-columns:auto auto minmax(0,1fr) auto}
     .church-time-row+.church-time-row{border-top:1px solid color-mix(in srgb,var(--edge),transparent 55%)}
     .church-time-language{min-width:0;overflow-wrap:anywhere;text-align:right;color:var(--muted);font-size:14px}
     .church-time-toggle{min-width:44px;min-height:44px;padding:0;border:0;border-radius:4px;background:none;color:var(--ink);font:inherit;font-size:clamp(21px,5.8vw,25px);font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer;text-decoration:underline dotted var(--muted) 1px;text-underline-offset:4px}
@@ -88,6 +95,13 @@
     .icon-link.website-link{color:#baf3df}
     :root[data-theme=light] .church-name .website-link{color:var(--mint)}
     .icon-link:focus-visible,button:focus-visible{outline:3px solid #f5cf66;outline-offset:3px}
+    .mass-report-dialog{width:min(calc(100% - 28px),420px);max-height:calc(100dvh - 28px);padding:20px;border:1px solid var(--edge);border-radius:16px;background:var(--panel);color:var(--ink)}
+    .mass-report-dialog::backdrop{background:#020b14b8}
+    .mass-report-dialog h2{margin:0 0 12px;font-size:20px}
+    .mass-report-dialog button{min-height:44px;padding:8px 12px;border:1px solid var(--edge);border-radius:8px;background:var(--page);color:var(--ink);font:inherit;cursor:pointer}
+    .mass-report-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+    .mass-report-actions button:last-child{background:var(--mint);color:var(--page)}
+    .mass-report-actions button:disabled{opacity:.55;cursor:default}
     .screen-reader-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
     .empty-message{padding:16px;border:1px solid var(--edge);border-radius:14px;background:var(--panel);color:var(--muted)}
     .picker-backdrop{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:#020b14c9;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
@@ -433,7 +447,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.284"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script type="module" src="finder.mjs?v=1.1.285"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>

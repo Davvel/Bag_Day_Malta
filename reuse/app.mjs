@@ -5,7 +5,7 @@ import {createIconState} from './ai-icon-state.mjs?v=1.1.252';
 import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.252';
 import {EMOJI_PALETTE,splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {emojiCandidates} from './custom-emoji.mjs?v=1.1.252';
-import {request,esc} from './client.mjs?v=1.1.252';
+import {request,esc} from './client.mjs?v=1.1.285';
 import {ageLabel,postedDate,postedShortDate,submittedTime,newestFirst} from './item-dates.mjs?v=1.1.252';
 import {titleIcons} from './title-icons.mjs?v=1.1.252';
 import {detectLocality,matchLocality} from './location.mjs?v=1.1.252';
@@ -28,7 +28,7 @@ function message(s){$('#message').textContent=s;$('#message').hidden=!s;const de
 function account(){const signed=!!me;$('#signin').hidden=signed;$('#signout').hidden=!signed;$('#mineTab').hidden=!signed;$('#mineTab').textContent='My Items'}
 function tabs(){const browseTab=$('#browseTab');browseTab.hidden=false;for(const [id,v] of [['browseTab','browse'],['mineTab','mine']])v===view?$('#'+id).setAttribute('aria-current','page'):$('#'+id).removeAttribute('aria-current')}
 async function run(fn,button){if(loading)return;loading=true;if(button)button.disabled=true;try{await fn()}catch(e){if(e.status===401){me=null;account()}message(e.message)}finally{loading=false;if(button?.isConnected)button.disabled=false}}
-async function refreshMe(){try{me=await request('/reuse/me')}catch(e){if(e.status===401)me=null;else throw e}account()}
+async function refreshMe(){try{me=await request('/reuse/me')}catch(e){if(e.status===401||e.code==='R17')me=null;else throw e}account()}
 async function signIn(next){track('reuse_signin_open');afterLogin=next;$('#signinError').hidden=true;$('#googleButton').replaceChildren();loginDialog.showModal();
  try{
   const config=await request('/auth/public/config');

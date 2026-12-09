@@ -102,3 +102,9 @@
   .mass-time-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
   .mass-time-row button { grid-column: 2; justify-self: end; }
 }
+
+.mass-review-dialog{width:min(calc(100% - 24px),580px);max-height:calc(100dvh - 24px);overflow:auto;padding:20px;border:1px solid currentColor;border-radius:16px;background:var(--nb-card,#102e44);color:var(--nb-ink,#fff)}
+.mass-review-dialog::backdrop{background:#020b14b8}
+.mass-review-dialog form,.mass-review-dialog fieldset{display:grid;gap:8px;margin-block:12px}
+.mass-review-dialog label{display:flex;align-items:center;gap:8px}
+.mass-review-dialog :is(button,input,select){max-width:100%}

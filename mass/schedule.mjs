@@ -22,6 +22,12 @@ export function massTimes(church,date){
  const values=selectedMassSchedule(church,date).times;
  return Array.isArray(values)?values.filter(t=>typeof t==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(t)):[];
 }
+export function massEntryId(church,date,clock){
+ const {kind}=selectedMassSchedule(church,date);
+ const weekday=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(date+'T12:00Z').getUTCDay()];
+ const scope=kind==='exception'?'date:'+date:kind+':'+weekday;
+ return church.entryIds?.[scope]?.[clock];
+}
 export function massLanguages(church,date,clock){
  const values=selectedMassSchedule(church,date).languages[clock];
  return Array.isArray(values)?[...new Set(values.filter(code=>Object.hasOwn(MASS_LANGUAGES,code)))]:[];
