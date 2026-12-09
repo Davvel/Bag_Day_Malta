@@ -96,6 +96,7 @@ html[data-theme="dark"] .mass-heading p { color: var(--desk-muted); }
   margin: 8px 0;
 }
 .mass-time-row input, .mass-time-row select { width: 100%; min-height: 44px; }
+.mass-time-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .mass-edit-actions {
   position: sticky;
   bottom: 0;
@@ -113,10 +114,18 @@ html[data-theme="dark"] .mass-heading p { color: var(--desk-muted); }
   .mass-publication { align-items: flex-start; flex-direction: column; }
   .mass-time-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
   .mass-time-row button { grid-column: 2; justify-self: end; }
+  .mass-time-actions { grid-column: 1 / -1; }
 }
 
 .mass-review-dialog{width:min(calc(100% - 24px),580px);max-height:calc(100dvh - 24px);overflow:auto;padding:20px;border:1px solid currentColor;border-radius:16px;background:var(--nb-card,#102e44);color:var(--nb-ink,#fff)}
 .mass-review-dialog::backdrop{background:#020b14b8}
+.mass-review-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.mass-review-heading h2{margin:0;min-width:0;overflow-wrap:anywhere}
+.mass-review-dialog .mass-review-close{flex:none;display:inline-grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--nb-ink,#fff);border-radius:50%;background:var(--nb-ink,#fff);color:var(--nb-card,#102e44);font-size:1.5rem;font-weight:700;line-height:1}
+.mass-review-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin-block-start:8px}
+.mass-review-dialog .mass-review-actions button{min-height:44px;padding:8px 18px;border:1px solid var(--nb-ink,#fff);border-radius:8px;background:transparent;color:inherit}
+.mass-review-dialog .mass-review-actions button[type="submit"]{background:#ffdf92;border-color:#ffdf92;color:#263045;font-weight:700}
+.mass-review-dialog button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .mass-review-dialog form,.mass-review-dialog fieldset{display:grid;gap:8px;margin-block:12px}
 .mass-review-dialog label{display:flex;align-items:center;gap:8px}
 .mass-review-dialog :is(button,input,select){max-width:100%}

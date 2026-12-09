@@ -1,4 +1,4 @@
-import {openMassReview} from './mass-report-review.mjs?v=1.1.297';
+import {openMassReview} from './mass-report-review.mjs?v=1.1.299';
 import {esc,request} from './shared.mjs?v=1.1.252';
 import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.252';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -172,20 +172,27 @@ export async function massDesk(root,page,token,back,reviewContext){
    confirmed.textContent='Last confirmed: '+c.confirmation.date;
    heading.after(confirmed);
   }
-  function addTime(container,time='',codes=[],entryId=''){
+  function addTime(container,time='',codes=[],entryId='',showEdit=false){
    const row=document.createElement('div');row.className='mass-time-row';row.dataset.entryId=entryId;
    const input=document.createElement('input');input.type='time';input.step='60';input.value=time;input.required=true;input.setAttribute('aria-label','Mass start time');
    const language=document.createElement('select');language.setAttribute('aria-label','Mass language');language.add(new Option('Not recorded',''));
    for(const [code,label] of Object.entries(MASS_LANGUAGES).sort((a,b)=>a[1].localeCompare(b[1])))language.add(new Option(label,code));
    const options=[...new Set(['de,en',codes.slice().sort().join(',')])].filter(v=>v.includes(','));
    for(const value of options)language.add(new Option(languageLabel(value.split(',')),value));language.value=codes.slice().sort().join(',');
-   const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.onclick=()=>row.remove();row.append(input,language,remove);container.append(row);
+   const remove=document.createElement('button');remove.type='button';remove.textContent='Remove';remove.onclick=()=>row.remove();
+   row.append(input,language);
+   if(showEdit){
+    const actions=document.createElement('div');actions.className='mass-time-actions';
+    const editTime=document.createElement('button');editTime.type='button';editTime.textContent='Edit';editTime.onclick=()=>input.focus();
+    actions.append(editTime,remove);row.append(actions);
+   }else row.append(remove);
+   container.append(row);
   }
-  function addDay(parent,title,times,langs,ids){
+  function addDay(parent,title,times,langs,ids,showEdit=false){
    const group=document.createElement('section');group.className='mass-day-group';const heading=document.createElement('h3');heading.textContent=title;
    const rows=document.createElement('div');rows.className='mass-time-rows';group.append(heading,rows);
-   const add=document.createElement('button');add.type='button';add.textContent='Add Mass';add.onclick=()=>addTime(rows);group.append(add);parent.append(group);
-   for(const time of times||[])addTime(rows,time,langs?.[time]||[],ids?.[time]||'');return rows;
+   const add=document.createElement('button');add.type='button';add.textContent='Add Mass';add.onclick=()=>addTime(rows,'',[],'',showEdit);group.append(add);parent.append(group);
+   for(const time of times||[])addTime(rows,time,langs?.[time]||[],ids?.[time]||'',showEdit);return rows;
   }
   const seasonal=document.createElement('section');seasonal.className='mass-seasonal-editor';
   seasonal.innerHTML='<h2>Winter and summer hours</h2><p>Enter each season separately. Seasonal hours apply automatically to the date searched. Special-date overrides always take priority.</p><label>Changeover dates<select id="seasonRuleMode"><option value="eu-dst">Automatic — last Sunday in March / October</option><option value="annual">Custom annual dates for this church</option><option value="last-sunday">Last Sunday of custom months</option></select></label><div id="customSeasonDates">'+field('Summer starts (MM-DD)','summerStart',c.seasonRule?.summerStart||'03-28')+field('Winter starts (MM-DD)','winterStart',c.seasonRule?.winterStart||'10-31')+'</div>';
@@ -254,7 +261,7 @@ export async function massDesk(root,page,token,back,reviewContext){
    reviewInput.checked=!!info.provisional;
    review.append(reviewInput,' Needs review');
    group.append(review);
-   addDay(group,'Masses on this date',times,langs,c.entryIds?.['date:'+date]);
+   addDay(group,'Masses on this date',times,langs,c.entryIds?.['date:'+date],true);
    const remove=document.createElement('button');remove.type='button';remove.textContent='Remove date override';remove.onclick=()=>group.remove();group.append(remove);root.querySelector('#specialMassDates').append(group);
   }
   for(const [date,times] of Object.entries(c.exceptions||{}).sort())addDate(date,times,c.exceptionLanguages?.[date],c.exceptionInfo?.[date]);

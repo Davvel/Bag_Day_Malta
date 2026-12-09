@@ -9,10 +9,10 @@ export async function openMassReview(root,call,context,list,edit){
  const popup=document.createElement('dialog');
  popup.className='mass-review-dialog';
  popup.setAttribute('aria-labelledby','massReviewTitle');
- popup.innerHTML='<h2 id="massReviewTitle">Review this Mass time</h2><p role="status"></p><div class="mass-review-content"></div><button type="button" data-close>Close</button>';
+ popup.innerHTML='<div class="mass-review-heading"><h2 id="massReviewTitle">Review this Mass time</h2><button type="button" class="mass-review-close" aria-label="Close">&times;</button></div><p role="status"></p><div class="mass-review-content"></div>';
  root.append(popup);
  const status=popup.querySelector('[role=status]'),content=popup.querySelector('.mass-review-content');
- popup.querySelector('[data-close]').onclick=()=>popup.close();
+ popup.querySelector('.mass-review-close').onclick=()=>popup.close();
  popup.addEventListener('close',()=>popup.remove());
  if(data.unavailable){
   status.textContent=data.message;
@@ -32,7 +32,6 @@ export async function openMassReview(root,call,context,list,edit){
   return;
  }
  const {entry,church}=data;
- popup.querySelector('[data-close]').textContent='Cancel';
  popup.querySelector('h2').textContent=church.name+' \u00b7 '+church.locality;
  if(data.expired)status.textContent='The older report details are no longer available. You can still edit this schedule entry.';
  const rule=entry.kind==='exception'?'Date override: '+entry.date:[seasonLabels[entry.kind],entry.weekday,
@@ -58,8 +57,12 @@ export async function openMassReview(root,call,context,list,edit){
  }
  if(!data.reports.length)reportList.hidden=true;
  form.append(reportList);
+ const actions=document.createElement('div');actions.className='mass-review-actions';
  const save=document.createElement('button');
- save.type='submit';save.textContent='Save';form.append(save);
+ save.type='submit';save.textContent='Save';
+ const cancel=document.createElement('button');
+ cancel.type='button';cancel.textContent='Cancel';cancel.onclick=()=>popup.close();
+ actions.append(cancel,save);form.append(actions);
  form.onsubmit=async event=>{
   event.preventDefault();
   const fields=new FormData(form);
