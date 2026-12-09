@@ -33,6 +33,11 @@
 [data-reporting-settings] label { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; }
 [data-reporting-settings] input[type="checkbox"] { flex-shrink: 0; inline-size: 18px; block-size: 18px; padding: 0; accent-color: var(--mass-accent); }
 [data-reporting-settings] button { justify-self: start; padding: 8px 12px; border: 1px solid var(--desk-line); border-radius: 8px; background: var(--mass-accent); color: #fff; }
+.mass-report-save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.mass-report-save [role="status"] { font-weight: 700; }
+.mass-report-save [data-state="saved"] { color: #1d5b46; }
+.mass-report-save [data-state="error"] { color: var(--nb-danger); }
+html[data-theme="dark"] .mass-report-save [data-state="saved"] { color: #a4e5cf; }
 [data-reporting-settings] [role="status"]:empty { display: none; }
 html[data-theme="dark"] .mass-heading p { color: var(--desk-muted); }
 #massPublicationStatus { font-weight: 700; }

@@ -100,17 +100,28 @@ export async function massDesk(root,page,token,back,reviewContext){
   void call('/reporting-settings').then(reporting=>{
    if(!settings.isConnected||!reporting.canManage)return;
    settings.hidden=false;
-   settings.innerHTML='<form><h2>Mass reporting for '+locality+'</h2><p>Reports for all churches in this locality go to <strong>'+esc(reporting.email)+'</strong>.</p><label><input name="enabled" type="checkbox" role="switch"> Allow reports of incorrect Mass times</label> <button type="submit">Save reporting setting</button><p role="status"></p></form>';
+   settings.innerHTML='<form><h2>Mass reporting for '+locality+'</h2><p>Reports for all churches in this locality go to <strong>'+esc(reporting.email)+'</strong>.</p><label><input name="enabled" type="checkbox" role="switch"> Allow reports of incorrect Mass times</label><div class="mass-report-save"><button type="submit">Save reporting setting</button><p role="status" aria-atomic="true"></p></div><p data-reporting-timing hidden></p></form>';
    const form=settings.querySelector('form'),enabled=form.elements.enabled,feedback=form.querySelector('[role=status]');
+   const timing=form.querySelector("[data-reporting-timing]");
    enabled.checked=reporting.enabled;
+   enabled.onchange=()=>{feedback.textContent="";timing.hidden=true};
    form.onsubmit=async event=>{
     event.preventDefault();
     const button=event.submitter;
     enabled.disabled=button.disabled=true;
+    feedback.dataset.state="saving";
+    feedback.textContent="Saving\u2026";
+    timing.hidden=true;
     try{
      await call('/reporting-settings','PATCH',{enabled:enabled.checked});
-     feedback.textContent=enabled.checked?'Reporting enabled. Flags appear after the next 10 pm Mass update.':'Reporting disabled. Flags disappear after the next 10 pm Mass update.';
-    }catch(error){feedback.textContent=error.message}
+     feedback.dataset.state='saved';
+     feedback.textContent=enabled.checked?'\u2713 Saved \u00b7 Reporting enabled':'\u2713 Saved \u00b7 Reporting disabled';
+     timing.textContent=enabled.checked?'Flags appear after the next 10 pm Mass update.':'Flags disappear after the next 10 pm Mass update.';
+     timing.hidden=false;
+    }catch(error){
+     feedback.dataset.state='error';
+     feedback.textContent='Couldn\u2019t save. '+error.message;
+    }
     finally{enabled.disabled=button.disabled=false}
    };
   }).catch(error=>{if(settings.isConnected){settings.hidden=false;settings.textContent='Could not load locality reporting settings. '+error.message}});

@@ -1,0 +1,4 @@
+﻿Version v1.1.291
+Changed: Reporting settings show Saving, Saved or an error beside the save button, with the publication timing on its own line.
+Verified: Chrome at 375 px with a mocked API covered enabling, disabling, a failed save and retry.
+Pending: Publish the frontend when ready.
