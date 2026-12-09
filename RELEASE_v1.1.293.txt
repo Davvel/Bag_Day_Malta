@@ -1,0 +1,4 @@
+﻿Frontend v1.1.293 and backend v1.1.60
+Changed: Admin can publish all saved Mass changes immediately. Automatic 10 pm publication stays active.
+Verified: 20 focused backend tests passed and Chrome covered the confirmation and publication messages using a mocked API.
+Pending: Deploy the backend and publish the frontend. The public feed was not changed during testing.
