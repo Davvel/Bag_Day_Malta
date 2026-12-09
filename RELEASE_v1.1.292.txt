@@ -1,0 +1,4 @@
+﻿Version v1.1.292
+Changed: Church + time uses the selected date for sorting when Starting Soon is hidden.
+Verified: Chrome rendered the default results, same-day Evening outside 45 minutes, and tomorrow.
+Pending: Publish the frontend when ready.

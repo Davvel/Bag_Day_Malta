@@ -329,7 +329,7 @@ function renderChurchResults(){
    if(!groups.has(result.church.id))groups.set(result.church.id,[]);
    groups.get(result.church.id).push(result);
   }
-  const baseline=recommendIfSoon?currentMinute:wallMinutes(selectedDate+'T00:00');
+  const baseline=recommendIfSoon?currentMinute:wallMinutes(displayedSearch.start+'T00:00');
   const sorted=orderChurchGroups([...groups.values()],baseline);
   for(const group of sorted)$('results').append(churchRow(group,now));
  }else{
