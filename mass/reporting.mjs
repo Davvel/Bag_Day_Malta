@@ -91,7 +91,7 @@ export async function openMassReport(mass){
  if(!navigator.onLine){notice('Report a Mass time','Connect to the internet to report a Mass time.');return}
  const operation=++generation,box=element('div'),status=element('p','Loading Google sign-in\u2026');
  status.setAttribute('role','status');
- show('Sign in to report a Mass time',box,status,button('Cancel',()=>dialog.close()));
+ show('Sign in to report an incorrect Mass time',box,status,button('Cancel',()=>dialog.close()));
  try{
   const [config]=await Promise.all([request('report-config'),loadGoogle()]);
   if(!dialog.open||generation!==operation)return;
