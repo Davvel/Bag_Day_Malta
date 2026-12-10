@@ -1,0 +1,4 @@
+Frontend v1.1.303
+Changed: Mass Finder distance expansion, evening fallback, settings link cleanup, Sunday shortcuts, and matching offline asset versions.
+Verified: Focused Finder checks with repository schedules, page wiring, JavaScript syntax, and 16 existing helper tests with their legacy imports remapped for the run.
+Pending: Verify on a phone, including the original GPS/device scenario, before publishing. Resume the handover at sharing and streaks.

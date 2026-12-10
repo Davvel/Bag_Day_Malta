@@ -538,6 +538,7 @@
     $('dashboard').dataset.bag=schedule.bag||'none';
     const isSunday=date.getUTCDay()===0&&!schedule.bag;
     $('dashboard').dataset.sunday=String(isSunday);
+    $('dashboard').dataset.massSunday=String(date.getUTCDay()===0);
     window.BAG_DAY_ANALYTICS?.observe($('collectionStage'),'schedule_view',{bag_type:schedule.bag||'none',day_offset:dayOffset},'schedule:'+date.toISOString().slice(0,10)+':'+(schedule.bag||'none')+':'+!!schedule.glass);
     if(isSunday){
       $('collectionCardBody').innerHTML=window.BAG_DAY_SUNDAY.markup(isToday);
