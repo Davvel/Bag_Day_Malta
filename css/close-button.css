@@ -1,0 +1,55 @@
+/* The inner circle is smaller than the native button's touch target. */
+button.bag-close {
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-grid !important;
+  place-items: center;
+  flex: 0 0 44px;
+  inline-size: 44px !important;
+  block-size: 44px !important;
+  min-inline-size: 44px !important;
+  min-block-size: 44px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: transparent !important;
+  color: #fff !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button.bag-close[hidden] { display: none !important; }
+
+.bag-close::before,
+.bag-close::after {
+  content: "";
+  grid-area: 1 / 1;
+  pointer-events: none;
+}
+
+.bag-close::before {
+  box-sizing: border-box;
+  inline-size: 34px;
+  block-size: 34px;
+  border: 1px solid #87a3be;
+  border-radius: 50%;
+  background: #294b6b;
+}
+
+.bag-close::after {
+  inline-size: 16px;
+  block-size: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 3 10 10M13 3 3 13' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.bag-close:hover::before { background: #365b7d; }
+
+button.bag-close:focus-visible { outline: 2px solid transparent !important; }
+.bag-close:focus-visible::before { box-shadow: 0 0 0 2px #294b6b, 0 0 0 5px #2986cc; }
+
+@media (forced-colors: active) {
+  .bag-close::after { forced-color-adjust: none; }
+  .bag-close::before { forced-color-adjust: none; }
+  button.bag-close:focus-visible { outline-color: Highlight !important; }
+}

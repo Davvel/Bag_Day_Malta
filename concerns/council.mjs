@@ -83,7 +83,7 @@ export function mountCouncilConcerns(container,{page,token,onSignIn}){
   const photo=['pending','approved','rejected'].includes(item.photo_state)&&!item.photo_deleted_at;
   const link=mapURL(item);
   detail.className='concern-dialog concern-review-dialog';
-  detail.innerHTML=`<div class="concern-toolbar"><div><p class="concern-caption">${esc(page.locality_name)} · Council</p><h2>Report details</h2></div><button type="button" class="secondary" data-close-detail>Close</button></div>
+  detail.innerHTML=`<div class="concern-toolbar"><div><p class="concern-caption">${esc(page.locality_name)} · Council</p><h2>Report details</h2></div><button type="button" class="secondary bag-close" data-close-detail aria-label="Close"></button></div>
    <p data-review-message class="concern-notice" role="status" hidden></p><div class="concern-review-grid"><section class="concern-reading"><p class="concern-full-text">${esc(item.description)}</p><p>Date submitted: ${esc(date(item.submitted_at))} · ${esc(daysSinceLastUpvote(item))}</p><p><strong class="concern-status" data-status="${esc(item.status)}">${esc(labels[item.status])}</strong> · ${support(item)}</p>
    ${needsAction?'<p>Upvotes show how much community support this report has. The text is already public.</p>':''}
    ${link?`<p><a href="${esc(link)}" target="_blank" rel="noopener">Open pin in Google Maps</a></p>`:''}

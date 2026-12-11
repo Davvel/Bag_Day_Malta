@@ -1,4 +1,4 @@
-import {noticeBadge,detailHTML} from './presentation.mjs?v=1.1.252';
+import {noticeBadge,detailHTML} from './presentation.mjs?v=1.1.307';
 import {mapURL} from './locations.mjs?v=1.1.252';
 import {animateCalendarGrid,slideCalendarPages,pageTurnTransform,settleCalendarDrag} from './calendar-motion.mjs?v=1.1.252';
 import {calendarDays,calendarMonthCells,calendarBounds,boundedCalendarMonth,calendarSectors,cappedNoticeCount} from './calendar-model.mjs?v=1.1.252';
@@ -138,7 +138,7 @@ function calendarHTML(items,requestedMonth=currentMonth()){
 function dayListHTML(items){
  const day=params().get('day')||'',valid=/^\d{4}-\d{2}-\d{2}$/.test(day)&&!Number.isNaN(Date.parse(day)),selected=valid?(calendarDays(items).get(day)||[]):[],identity=JSON.stringify([searchIdentity,day]);
  if(identity!==dayIdentity){dayIdentity=identity;dayLimit=history.state?.noticeDayLimit||NOTICE_SEARCH_PAGE_SIZE}
- return `<div class="day-events" tabindex="-1"><div class="day-results-heading"><h2 id="dayDialogTitle">${valid?esc(longDate(day)):'Choose a date'}</h2><button type="button" class="day-circle-close" id="backCalendar" aria-label="Close day and return to calendar" title="Return to calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="day-modal-content">${groupResults(selected.slice(0,dayLimit))}${!selected.length?'<p class="empty">No matching dated notices on this day.</p>':''}${selected.length>dayLimit?'<button type="button" class="secondary" id="moreDayResults">Show more</button>':''}</div>`;
+ return `<div class="day-events" tabindex="-1"><div class="day-results-heading"><h2 id="dayDialogTitle">${valid?esc(longDate(day)):'Choose a date'}</h2><button type="button" class="bag-close" id="backCalendar" aria-label="Close day and return to calendar" title="Return to calendar"></button></div><div class="day-modal-content">${groupResults(selected.slice(0,dayLimit))}${!selected.length?'<p class="empty">No matching dated notices on this day.</p>':''}${selected.length>dayLimit?'<button type="button" class="secondary" id="moreDayResults">Show more</button>':''}</div>`;
 }
 function renderBoards(){
  root.querySelector('#dayDialog')?.remove();

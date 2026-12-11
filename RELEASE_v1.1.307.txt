@@ -1,0 +1,4 @@
+Frontend v1.1.307
+Changed: Dialog and panel close controls share one small blue circle, white X, 44 px tap target, and blue focus ring.
+Verified: Close control inventory, stylesheet and offline asset wiring, and JavaScript syntax checks.
+Pending: Check the controls in a browser before publishing.

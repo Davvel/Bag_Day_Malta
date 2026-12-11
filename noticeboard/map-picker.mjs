@@ -26,7 +26,7 @@ export function locationFields(item={},pinOnly=false){
 }
 export function readLocationFields(form){const lat=form.elements.latitude.value,lon=form.elements.longitude.value;return {where_text:form.elements.where_text?.value.trim()||'',latitude:lat===''?null:Number(lat),longitude:lon===''?null:Number(lon)}}
 function pickerMarkup(page,hasPin,report){
- const header=`<header class="map-pin-heading"><h2 id="mapPinTitle">${report?'Where is the problem?':'Choose a map pin'}</h2><button type="button" class="notice-detail-close" id="closePin" aria-label="Close map">×</button></header>`;
+ const header=`<header class="map-pin-heading"><h2 id="mapPinTitle">${report?'Where is the problem?':'Choose a map pin'}</h2><button type="button" class="bag-close" id="closePin" aria-label="Close map"></button></header>`;
  const locality=esc(page.locality_name||'Malta');
  if(report)return `${header}
  <p class="hint" id="reportPinHint">${locality} · Move the map until the pin is over the problem.</p>

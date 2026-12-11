@@ -1,10 +1,10 @@
-import {detailHTML} from './presentation.mjs?v=1.1.252';
+import {detailHTML} from './presentation.mjs?v=1.1.307';
 import {esc} from './shared.mjs?v=1.1.252';
 
 // Isolate the public notice from all editor and wizard styles.
 export function mountNoticePreview(frame,item,source,locality){
  const version=new URL(import.meta.url).search;
- const styles=['/noticeboard/style.css','/css/sponsor-carousel.css','/css/brand.css','/css/public-layout.css'];
+ const styles=['/noticeboard/style.css','/css/sponsor-carousel.css','/css/brand.css','/css/public-layout.css','/css/close-button.css'];
  const theme=document.documentElement.dataset.theme||'light';
  frame.onload=()=>{
   const doc=frame.contentDocument,dialog=doc.querySelector('#noticeDialog');

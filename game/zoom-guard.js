@@ -8,7 +8,7 @@
   if(!panel){
    panel=document.createElement('dialog');panel.id='gameZoomHelp';
    panel.setAttribute('aria-labelledby','gameZoomTitle');
-   panel.innerHTML='<h2 id="gameZoomTitle">Zoom out to play</h2><p>The game cannot be played while zoomed in. Pinch the screen to zoom out fully.</p><div><button type="button" id="zoomHelpClose">Back to game menu</button><button type="button" id="zoomHelpReady">I have zoomed out</button></div>';
+   panel.innerHTML='<h2 id="gameZoomTitle">Zoom out to play</h2><p>The game cannot be played while zoomed in. Pinch the screen to zoom out fully.</p><div><button type="button" id="zoomHelpClose" aria-label="Back to game menu" class="bag-close"></button><button type="button" id="zoomHelpReady">I have zoomed out</button></div>';
    document.body.append(panel);ready=panel.querySelector('#zoomHelpReady');
    panel.querySelector('#zoomHelpClose').onclick=()=>panel.close();
    ready.onclick=()=>{if(!magnified())panel.close();};

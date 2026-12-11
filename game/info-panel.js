@@ -1,7 +1,7 @@
 (() => {
  document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';
  const root=document.createElement('dialog');root.className='info-overlay';root.hidden=true;
- root.innerHTML='<section class="info-dialog" role="dialog" aria-modal="true" aria-labelledby="infoTitle"><header class="info-titlebar"><h2 id="infoTitle"></h2><button class="info-close" aria-label="Close information"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header><div class="info-copy"></div></section>';document.body.append(root);
+ root.innerHTML='<section class="info-dialog" role="dialog" aria-modal="true" aria-labelledby="infoTitle"><header class="info-titlebar"><h2 id="infoTitle"></h2><button class="bag-close" aria-label="Close information" type="button"></button></header><div class="info-copy"></div></section>';document.body.append(root);
  let opener,callback,previous=[];const closeButton=root.querySelector('button');
  function close(){if(root.hidden)return;root.close();root.hidden=true;previous.forEach(([node,value])=>node.inert=value);previous=[];callback?.();callback=null;opener?.focus({preventScroll:true});notify(false);}
  function notify(open){if(parent!==window)parent.postMessage({type:'bag-day-game-info',open},location.protocol==='file:'?'*':location.origin);}

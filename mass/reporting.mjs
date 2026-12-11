@@ -30,7 +30,10 @@ function show(title,...content){
  if(!dialog.open)dialog.showModal();
 }
 function notice(title,text){
- show(title,element('p',text),button('Close',()=>dialog.close()));
+ const close=button('',()=>dialog.close());
+ close.className='bag-close';
+ close.setAttribute('aria-label','Close');
+ show(title,element('p',text),close);
 }
 function reportedToday(){
  try{return localStorage.getItem(lastReportKey)===maltaDate.format(new Date())}catch{return false}

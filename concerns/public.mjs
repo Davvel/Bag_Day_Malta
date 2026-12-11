@@ -1,5 +1,5 @@
 import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.252';
-import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.252';
+import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.307';
 import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.252';
 import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.252';
 import {icon} from '../noticeboard/shared.mjs?v=1.1.252';
@@ -84,7 +84,7 @@ document.addEventListener('click',event=>{
  const dialog=$('#concernHelp'),key=trigger.dataset.concernHelp;
  if(!helpCopy[key]||!dialog)return;
  const paragraphs=helpParagraphs(key,{own:trigger.dataset.helpOwn==='1',locality_name:trigger.dataset.helpLocality});
- dialog.innerHTML=`<div class="concern-toolbar"><h2 id="concernHelpTitle">Expiry countdown</h2><button type="button" class="detail-x" data-close-help aria-label="Close"></button></div>${paragraphs.map(copy=>`<p>${esc(copy)}</p>`).join('')}`;
+ dialog.innerHTML=`<div class="concern-toolbar"><h2 id="concernHelpTitle">Expiry countdown</h2><button type="button" class="bag-close" data-close-help aria-label="Close"></button></div>${paragraphs.map(copy=>`<p>${esc(copy)}</p>`).join('')}`;
  dialog.querySelector('[data-close-help]').onclick=()=>dialog.close();dialog.showModal();
 });
 function formatDay(value){
@@ -300,7 +300,7 @@ function enlargeReportPhoto(image){
  viewer.className='report-photo-viewer';
  viewer.setAttribute('aria-label','Enlarged report photo');
  const close=document.createElement('button');
- close.type='button';close.textContent='Close';
+ close.type='button';close.className='bag-close';close.setAttribute('aria-label','Close enlarged photo');
  close.onclick=()=>viewer.close();
  viewer.append(close,image.cloneNode());
  document.body.append(viewer);
@@ -333,7 +333,7 @@ async function openDetail(id,provided){
  closeVoteHelp();
  detailId=id;
  const pendingPhoto=item.own&&item.own_photo&&item.photo_pending;
- dialog.innerHTML=`<div class="concern-toolbar"><h2>Report details</h2><button type="button" class="detail-x" data-close-detail aria-label="Close"></button></div>
+ dialog.innerHTML=`<div class="concern-toolbar"><h2>Report details</h2><button type="button" class="bag-close" data-close-detail aria-label="Close"></button></div>
  <article>${reportContent(item)}${detailFacts(item)}
  ${!item.closed_at&&!item.archived_at&&daysLeft(item)<=3?`<p class="detail-warning">Share this report with people in ${esc(concernLocality(item))} who have it selected as their home locality so they can vote. Each new vote resets the countdown to 30 days.</p>`:''}
  ${controls(item)}
@@ -533,7 +533,7 @@ async function startConcern(){
  const locality=board.locality;
  let photo=null,photoPreview='',preparingPhoto=false,submitting=false,confirmed=false;
  const concernId=crypto.randomUUID();
- compose.innerHTML=`<div class="concern-toolbar"><h2 id="concernComposeTitle">Report a Problem</h2><button type="button" class="detail-x" data-close aria-label="Close"></button></div>
+ compose.innerHTML=`<div class="concern-toolbar"><h2 id="concernComposeTitle">Report a Problem</h2><button type="button" class="bag-close" data-close aria-label="Close"></button></div>
   <p class="concern-locality">${esc(locality.locality_name)}</p>
   <form class="concern-form"><label><span>What happened, and where? <strong class="report-required" aria-hidden="true">*</strong></span><textarea name="description" required maxlength="500" rows="4" placeholder="For example, broken streetlight outside number 14"></textarea><span class="concern-counter" data-counter>0 / 500</span></label>
   <p class="concern-caption">Map pin · Optional</p>

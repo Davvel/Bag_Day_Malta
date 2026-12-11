@@ -101,9 +101,6 @@
 }
 .public-concerns dialog.concern-dialog{box-sizing:border-box;margin:auto;width:min(540px,calc(100% - 32px));max-height:calc(100dvh - 48px);border:4px solid white;border-radius:22px;box-shadow:0 16px 54px #0008;padding:18px}
 .public-concerns dialog::backdrop{background:rgba(8,18,28,.64);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
-.public-concerns dialog .detail-x{display:grid;place-items:center;flex:none;min-height:44px;width:44px;height:44px;padding:0;border:1px solid currentColor;border-radius:50%;background:transparent;color:var(--nb-ink)}
-.public-concerns dialog .detail-x::before,.public-concerns dialog .detail-x::after{content:"";grid-area:1/1;width:16px;height:2px;border-radius:1px;background:currentColor;transform:rotate(45deg)}
-.public-concerns dialog .detail-x::after{transform:rotate(-45deg)}
 .public-concerns dialog>.concern-toolbar{top:-18px;padding:8px 0;margin:0}
 .detail-place{display:flex;align-items:center;justify-content:space-between;margin:8px 0;color:var(--nb-secondary)}
 .detail-pin{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--nb-soft);color:var(--nb-ink)}.detail-pin svg{width:25px;height:25px}

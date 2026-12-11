@@ -106,8 +106,6 @@ body:has(.noticeboard-sponsor-dock) #usageConsent{bottom:calc(var(--noticeboard-
 .notice-info-tag{font-size:12px;color:var(--nb-secondary);text-align:center}
 .notice-modal-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;position:sticky;top:-24px;background:var(--nb-card);padding:4px 0 10px;z-index:2}
 .notice-modal-heading .pill{margin-top:6px}.notice-modal-heading h2{margin:7px 0}
-.notice-circle-close{width:44px;min-width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--nb-border);border-radius:50%;background:var(--nb-soft);color:var(--nb-ink);padding:10px;cursor:pointer}
-.notice-circle-close svg{width:22px;height:22px}
 .slot-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--nb-border);background:var(--nb-soft);border-radius:12px;margin:12px 0}.slot-summary p{margin:0;font-size:15px}
 .slot-help-button{display:grid;place-items:center;width:44px;min-width:44px;height:44px;background:var(--nb-card);border:1px solid var(--nb-border);color:var(--nb-ink);border-radius:50%;padding:10px}
 .slot-help-dialog{width:min(94%,600px)}.slot-help-dialog p{font-size:15px;line-height:1.55}.slot-help-dialog .hint{font-size:13px}
@@ -227,7 +225,6 @@ html[data-zoomed="true"] .public-notices #sections{overflow:visible;flex:none}
 .public-notices .result-group{padding:10px;margin-bottom:8px}
 .day-results-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
 .day-results-heading h2{font-size:16px}
-.day-circle-close{display:grid;place-items:center;flex:none;width:36px;height:36px;border:2px solid var(--nb-border);border-radius:50%;background:var(--nb-soft);color:var(--nb-ink);font-size:25px;line-height:1;padding:0}
 .public-notices .day-list-panel{background:transparent;border:0;padding:0}
 .calendar-grid-window{position:relative;overflow:hidden}
 .calendar-incoming{position:absolute;inset:0;width:100%;pointer-events:none;background:var(--nb-card)}
@@ -337,8 +334,6 @@ html[data-zoomed="true"] .public-notices #root>.source-panel{overflow:visible;fl
 .calendar-day-modal .day-events{display:flex;flex-direction:column;max-height:calc(100dvh - 40px);padding:0}
 .calendar-day-modal .day-results-heading{flex:none;margin:0;padding:12px 14px;background:var(--nb-soft);border-bottom:1px solid var(--nb-border);gap:12px}
 .calendar-day-modal .day-results-heading h2{margin:0;font-size:18px;line-height:1.35}
-.calendar-day-modal .day-circle-close{width:44px;height:44px;border:1px solid var(--nb-border);border-radius:11px;padding:10px;display:grid;place-items:center;cursor:pointer}
-.day-circle-close svg{display:block;width:22px;height:22px}
 .day-modal-content{overflow:auto;overscroll-behavior:contain;padding:0 14px 14px;min-height:0}
 .calendar-day-modal .result-group{border-left:4px solid var(--accent);padding:4px 0 4px 10px;margin:12px 0}
 .calendar-day-modal .result-locality{font-size:15px;color:var(--nb-secondary)}
@@ -354,8 +349,6 @@ dialog.notice-detail-modal::backdrop,.map-pin-modal::backdrop{background:rgba(0,
 .notice-detail-source>svg{width:28px;height:28px;flex:none;color:var(--notice-source)}
 .notice-detail-source>div{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px;row-gap:3px;min-width:0}
 .notice-detail-source strong{color:var(--notice-source);font-size:17px}.notice-detail-source span{font-size:15px;line-height:1.4}
-.notice-detail-close{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:10px;border:1px solid var(--nb-border);border-radius:10px;background:var(--nb-card);color:var(--nb-ink);font-size:25px;line-height:1;cursor:pointer}
-.notice-detail-close svg{display:block;width:22px;height:22px}
 .notice-detail-body{padding:16px;max-height:calc(100dvh - 140px);overflow:auto;overscroll-behavior:contain}
 #noticeDialog.notice-detail-modal h2{font-size:22px;line-height:1.3;overflow-wrap:anywhere;margin:0 0 12px;white-space:normal}
 .notice-place{display:flex;align-items:flex-start;gap:9px;color:var(--nb-secondary);font-size:15px;line-height:1.45}
@@ -421,7 +414,6 @@ dialog.notice-detail-modal.council{--notice-source:#146c50;--notice-tint:#e2f3eb
 .public-notices .notice-list .notice{min-height:96px}.public-notices .notice-with-symbol:hover{border-color:var(--accent)}
 
 /* v1.1.130: laptop-first three-step editor, shared appearance tokens. */
-.notice-detail-close{box-sizing:border-box;display:flex;align-items:center;justify-content:center;line-height:0;padding:10px;min-width:44px;min-height:44px}.notice-detail-close>svg{display:block;width:22px;height:22px;margin:0;flex:none}
 dialog.notice-wizard{width:min(1120px,calc(100% - 32px));max-width:calc(100% - 32px);max-height:calc(100dvh - 32px);padding:0;border-radius:20px;border:1px solid var(--nb-border);background:var(--nb-card);color:var(--nb-ink);overflow:auto;box-shadow:0 24px 80px #0006}
 .notice-wizard .wizard-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px 26px;border-bottom:1px solid var(--nb-border);background:var(--nb-soft)}.wizard-heading p{margin:0 0 3px;color:var(--nb-secondary);font-size:13px}.wizard-heading h2{margin:0;font-size:25px}.wizard-steps{display:flex;list-style:none;padding:20px 26px;margin:0;gap:16px;border-bottom:1px solid var(--nb-border)}.wizard-steps li{display:flex;gap:9px;align-items:center;flex:1;font-size:14px;color:var(--nb-secondary)}.wizard-steps li>span{display:grid;place-items:center;width:30px;height:30px;border:1px solid var(--nb-border);border-radius:50%;flex:none}.wizard-steps li.active{color:var(--nb-ink);font-weight:750}.wizard-steps li.active>span{background:var(--nb-primary);color:#fff;border-color:var(--nb-primary)}.wizard-steps li.complete>span{background:var(--nb-soft)}
 .wizard-choice{padding:26px;max-width:800px;margin:auto}.wizard-choice h3{font-size:23px;margin:0}.wizard-write{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;padding:26px}.wizard-summary{border:1px solid var(--nb-border);background:var(--nb-soft);border-radius:14px;padding:18px;align-self:start}.wizard-summary>p{font-size:14px;color:var(--nb-secondary)}.wizard-fields{min-width:0}.wizard-fields h3{font-size:22px;line-height:1.3;margin:0 0 18px}.wizard-fields label{font-size:14px}.wizard-fields textarea{min-height:150px}.wizard-text-button{background:none;border:0;color:var(--nb-primary);padding:8px 0;text-decoration:underline;min-height:40px}:root[data-theme=dark] .wizard-text-button{color:#80e3d0}

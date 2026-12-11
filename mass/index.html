@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.306"></script>
+<head><script src="../app-config.js?v=1.1.307"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -37,7 +37,7 @@
     .filter-panel{width:min(100%,650px);max-height:min(92svh,780px);overflow:auto;padding:20px;border:1px solid #527389;border-radius:20px;background:var(--panel);box-shadow:0 22px 70px #0009}
     .filter-panel-title{margin:0;font-size:21px}
     .filter-panel-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-    .modal-close{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;border:1px solid var(--edge);border-radius:12px;background:var(--page);color:var(--ink);font:24px/1 system-ui;cursor:pointer}
+
     form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));align-items:start;gap:10px 14px;padding-top:10px}
     label{display:grid;align-content:start;gap:5px;color:var(--muted);font-size:14px;font-weight:600}
     input,select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--edge);border-radius:9px;background:var(--page);color:var(--ink);font:inherit}
@@ -127,7 +127,7 @@
     @media(max-width:430px){.filter-panel{padding:16px;border-radius:17px}.modal-actions{align-items:stretch;flex-direction:column}.modal-action-group{display:grid;grid-template-columns:1fr 1fr}.modal-actions .apply-action{min-width:0}.modal-actions .reset-action{width:auto;align-self:flex-start}}
     #filters{grid-template-columns:1fr;gap:14px}.filter-panel{max-width:460px}.field{display:grid;gap:4px}.date-time-control{font:inherit;text-align:left;cursor:pointer;color:var(--ink)}.date-time-control svg{width:24px;height:24px;color:var(--mint)}
     .modal-actions{flex-direction:column;align-items:stretch;gap:4px}.modal-actions .reset-action{align-self:flex-start;width:auto}.modal-action-group{display:flex;justify-content:flex-end}.current-time-button[hidden]{display:none}:root[data-theme=light] .apply-action{color:white}
-      .modal-close{padding:0}
+
     .picker-preview{white-space:nowrap;text-align:center;font-size:clamp(12px,4vw,16px);padding-inline:6px}
     .selected-time{white-space:nowrap;font-size:clamp(12px,3.8vw,14px)}
     .radius-value{display:flex;align-items:center;justify-content:center;gap:3px;padding:0 12px;border-inline:1px solid var(--edge)}
@@ -211,7 +211,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     @media(prefers-reduced-motion:reduce){#refreshMasses.filters-pending::after{animation:none}}
     #expandSearch{width:min(calc(100% - 32px),420px);color:var(--ink)}
     #expandSearch::backdrop{background:#0009}
-    #expandSearch .modal-close{border-radius:50%;width:44px;height:44px;flex-basis:44px}
+
     #expandSearchChoices{display:flex;justify-content:center;gap:12px}
     #expandSearchChoices button{width:60px;height:60px;border-radius:50%;border:1px solid var(--mint);background:var(--page);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
     #tomorrowMasses{border-top:3px solid var(--mint);margin-top:16px;padding-top:12px}
@@ -306,7 +306,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
   </script>
-<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.252"><link rel="stylesheet" href="../css/test-clock.css?v=1.1.306"></head>
+<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.252"><link rel="stylesheet" href="../css/test-clock.css?v=1.1.306"><link rel="stylesheet" href="/css/close-button.css?v=1.1.307"></head>
 <body>
   <header class="page-header">
     <a class="home-icon" href="../" aria-label="Bag Day Home" title="Bag Day Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a>
@@ -326,7 +326,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   </div>
   <div id="distanceHelpBackdrop" class="search-modal-backdrop" hidden>
     <section id="distanceHelp" class="filter-panel" role="dialog" aria-modal="true" aria-labelledby="distanceHelpTitle" tabindex="-1">
-      <div class="filter-panel-header"><h2 id="distanceHelpTitle" class="filter-panel-title">Search distance</h2><button id="closeDistanceHelp" class="modal-close" type="button" aria-label="Close distance explanation"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div>
+      <div class="filter-panel-header"><h2 id="distanceHelpTitle" class="filter-panel-title">Search distance</h2><button id="closeDistanceHelp" class="bag-close" type="button" aria-label="Close distance explanation"></button></div>
       <p>Distances are measured in a straight line to each church.</p>
       <p><strong>GPS on:</strong> The distance starts from your current GPS location.</p>
       <p><strong>GPS off:</strong> The distance starts from the centre of your Home Base, the home locality saved in Bag Day Malta Settings.</p>
@@ -340,7 +340,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   <section id="settings" class="filter-panel" role="dialog" aria-modal="true" aria-labelledby="filterTitle" tabindex="-1">
     <div class="filter-panel-header">
       <h2 id="filterTitle" class="filter-panel-title">Change your search</h2>
-      <button id="closeSettings" class="modal-close" type="button" aria-label="Close search settings"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button>
+      <button id="closeSettings" class="bag-close" type="button" aria-label="Close search settings"></button>
     </div>
     <form id="filters">
       <label class="gps-switch"><input id="gpsEnabled" type="checkbox" role="switch" checked> Use my GPS location</label>
@@ -456,7 +456,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   <dialog id="expandSearch" class="filter-panel" aria-labelledby="expandSearchTitle" aria-describedby="expandSearchCriteria expandSearchPrompt">
     <header class="filter-panel-header">
       <h2 id="expandSearchTitle" class="filter-panel-title">No Masses found</h2>
-      <button id="expandSearchClose" class="modal-close" type="button" aria-label="Close search expansion" autofocus>×</button>
+      <button id="expandSearchClose" class="bag-close" type="button" aria-label="Close search expansion" autofocus></button>
     </header>
     <p id="expandSearchCriteria"></p>
     <p id="expandSearchPrompt">Would you like to expand your search?</p>
@@ -469,12 +469,12 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   
   <div id="localityPickerBackdrop" class="locality-picker-backdrop" hidden>
     <section id="localityPicker" class="locality-picker" role="dialog" aria-modal="true" aria-labelledby="localityPickerTitle">
-      <header class="filter-panel-header"><h2 id="localityPickerTitle" class="filter-panel-title">Choose a locality</h2><button id="closeLocalityPicker" class="modal-close" type="button" aria-label="Close locality picker">×</button></header>
+      <header class="filter-panel-header"><h2 id="localityPickerTitle" class="filter-panel-title">Choose a locality</h2><button id="closeLocalityPicker" class="bag-close" type="button" aria-label="Close locality picker"></button></header>
       <label class="screen-reader-only" for="placeToggle">Search localities</label>
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script src="../js/test-clock.js?v=1.1.306"></script><script type="module" src="finder.mjs?v=1.1.305"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script src="../js/test-clock.js?v=1.1.306"></script><script type="module" src="finder.mjs?v=1.1.307"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>

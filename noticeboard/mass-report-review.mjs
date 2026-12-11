@@ -9,10 +9,10 @@ export async function openMassReview(root,call,context,list,edit){
  const popup=document.createElement('dialog');
  popup.className='mass-review-dialog';
  popup.setAttribute('aria-labelledby','massReviewTitle');
- popup.innerHTML='<div class="mass-review-heading"><h2 id="massReviewTitle">Review this Mass time</h2><button type="button" class="mass-review-close" aria-label="Close"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><p role="status"></p><div class="mass-review-content"></div>';
+ popup.innerHTML='<div class="mass-review-heading"><h2 id="massReviewTitle">Review this Mass time</h2><button type="button" class="bag-close" aria-label="Close"></button></div><p role="status"></p><div class="mass-review-content"></div>';
  root.append(popup);
  const status=popup.querySelector('[role=status]'),content=popup.querySelector('.mass-review-content');
- popup.querySelector('.mass-review-close').onclick=()=>popup.close();
+ popup.querySelector('.bag-close').onclick=()=>popup.close();
  popup.addEventListener('close',()=>popup.remove());
  if(data.unavailable){
   status.textContent=data.message;

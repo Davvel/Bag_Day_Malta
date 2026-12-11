@@ -1,4 +1,4 @@
-import {openMassReview} from './mass-report-review.mjs?v=1.1.302';
+import {openMassReview} from './mass-report-review.mjs?v=1.1.307';
 import {esc,request} from './shared.mjs?v=1.1.252';
 import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.252';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];

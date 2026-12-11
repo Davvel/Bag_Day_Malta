@@ -63,12 +63,12 @@
 .circle-control{width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border-radius:50%}
 .circle-control svg{width:22px;height:22px;display:block}
 .win-dialog,.pause-overlay section{position:relative;padding-top:64px}
-.win-dialog .panel-close,.pause-overlay .panel-close{position:absolute;width:44px;height:44px;margin:0;padding:0;top:12px;right:12px}
+.win-dialog .panel-close,.pause-overlay .panel-close{position:absolute;top:12px;right:12px}
 .win-medal{font-size:clamp(2.5rem,10vw,3.5rem);letter-spacing:.1em;line-height:1.15;color:#ffe089;text-shadow:0 7px 5px #0007,0 2px 0 #8a641c}
 
 .game-titlebar{display:flex;align-items:center;justify-content:space-between;gap:14px;position:relative;z-index:2;width:100%;margin:0 0 16px;text-align:left;flex:none}
 .game-titlebar h1,.game-titlebar h2,.win-dialog .game-titlebar h2,.pause-overlay .game-titlebar h2{margin:0;font-size:1.3rem;line-height:1.2;letter-spacing:-.025em;text-align:left;flex:1;min-width:0}
-.game-titlebar .panel-close,.win-dialog .game-titlebar .panel-close,.pause-overlay .game-titlebar .panel-close{position:static;flex:0 0 44px;width:44px;height:44px;min-width:44px;padding:0;margin:0;display:grid;place-items:center}
+.game-titlebar .panel-close,.win-dialog .game-titlebar .panel-close,.pause-overlay .game-titlebar .panel-close{position:static}
 .win-dialog,.pause-overlay section{padding-top:20px}.menu-panel>.game-titlebar{margin-bottom:12px}
 .minute-game-brand{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 32px 8px 0;text-align:left}.minute-game-brand>img{width:62px;height:62px;flex:none;border-radius:18px;box-shadow:0 6px 16px #0003}.menu-panel #menuTitle{font-size:clamp(24px,6vw,32px);line-height:1.08;margin:0;letter-spacing:-.035em;color:#f4fffc}.minute-game-brand #menuTitle span{display:block;font-size:14px;letter-spacing:.015em;color:#8ee6d0;font-weight:650;margin-bottom:4px}
 @media(max-width:360px){.minute-game-brand{gap:9px;margin-right:30px}.minute-game-brand>img{width:50px;height:50px}.menu-panel #menuTitle{font-size:24px}.minute-game-brand #menuTitle span{font-size:12px}}
@@ -89,7 +89,7 @@
 .game-bags img{max-height:100px}
 #lessonPanel{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;border:1px solid #78afa9;border-radius:24px;padding:25px 22px;background:#193246;color:#f4f8fc;box-shadow:0 16px 65px #0007;touch-action:auto}
 #lessonPanel::backdrop{background:#031220c9}
-#closeLesson{position:absolute;right:12px;top:10px;width:42px;height:42px;padding:0;font-size:26px;background:#25485c}
+#closeLesson{position:absolute;right:12px;top:10px}
 #lessonPanel .lesson-eyebrow{font-size:10px;font-weight:800;letter-spacing:.07em;color:#b3dbcc;padding-right:40px;margin:0 0 12px}
 .lesson-picture{display:flex;align-items:center;justify-content:center;gap:20px;background:#dce8df;border-radius:18px;padding:8px;color:#405767}
 .lesson-picture img{width:95px;height:95px;object-fit:contain}.lesson-picture span{font-size:30px}
@@ -220,8 +220,8 @@ html,body{height:var(--game-height,100dvh)}
 .share-records-dialog{width:min(92vw,430px);padding:18px;max-height:90dvh}
 .share-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .share-records-dialog .share-dialog-head h2{margin:0;min-width:0;font-size:1.25rem;line-height:1.2}
-.share-dialog-close{display:grid;place-items:center;width:44px;height:44px;min-width:44px;min-height:44px;flex:none;padding:0;border-radius:50%;background:#29465d;color:white;line-height:1}
-.share-dialog-close svg{display:block;width:20px;height:20px;pointer-events:none}
+
+
 .share-preview{margin:4px auto 8px;max-width:280px}
 .share-preview img{width:100%;height:auto;aspect-ratio:1;display:block;border-radius:12px;border:1px solid #55879a}
 .share-preview img[hidden]{display:none}

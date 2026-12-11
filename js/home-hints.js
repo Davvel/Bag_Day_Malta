@@ -45,7 +45,7 @@
   const action=document.createElement('button');action.type='button';action.className='feature-tip-action';
   if(choice.feature==='reuse'){const icon=document.createElement('img');icon.src='icons/reuse-free-stuff-v1.png';icon.alt='';action.append(icon)}
   const label=document.createElement('span');label.textContent=text[choice.feature];action.append(label);
-  const close=document.createElement('button');close.type='button';close.className='feature-tip-close';close.textContent='×';close.setAttribute('aria-label','Dismiss tip');close.onclick=dismiss;
+  const close=document.createElement('button');close.type='button';close.className='bag-close';close.setAttribute('aria-label','Dismiss tip');close.onclick=dismiss;
   action.onclick=()=>{const feature=choice.feature;dismiss();window.BAG_DAY_ANALYTICS?.event('help_tip_click',{feature});document.getElementById({game:'gameModeButton',calendar:'dateButton',reuse:'reuseModeButton'}[feature])?.click()};
   bubble.append(action,close);document.body.append(bubble);
   const top=document.querySelector('.topbar')?.getBoundingClientRect().bottom||70;bubble.style.top=Math.max(8,top+7)+'px';

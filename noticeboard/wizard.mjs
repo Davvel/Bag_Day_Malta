@@ -1,10 +1,10 @@
 import {esc,icon,sections} from './shared.mjs?v=1.1.252';
 import {eventDateMaximum} from './notice-dates.mjs?v=1.1.252';
-import {locationFields,bindLocationFields,readLocationFields} from './map-picker.mjs?v=1.1.252';
+import {locationFields,bindLocationFields,readLocationFields} from './map-picker.mjs?v=1.1.307';
 import {symbolPickerHTML,bindSymbolPicker} from './symbol-picker.mjs?v=1.1.252';
 import {multiSelectionHTML,bindMultiSelections,readMultiSelections} from './options.mjs?v=1.1.252';
 import {normaliseNoticeURL} from './links.mjs?v=1.1.252';
-import {mountNoticePreview} from './preview.mjs?v=1.1.252';
+import {mountNoticePreview} from './preview.mjs?v=1.1.307';
 export const typeNames={info:'Information or advice',event:'Event or activity',disruption:'Disruption or temporary change'};
 export function validateWizardData(data,today,maximumInfo,maximumEvent){
  if(!data.title.trim()||!data.description.trim())throw Error('Please enter a title and message.');
@@ -34,7 +34,7 @@ export function openNoticeWizard({dialog,state,item,record,review=false,token,re
  const steps=['Type and date','Write notice','Optional details','Select an icon','Review your notice'];
  let step=review?(data.icon_emoji?5:4):record?.step||1,detail='',pending=false,dirty=false;
  const oldClass=dialog.className;dialog.className='notice-wizard desk-wizard';dialog.setAttribute('aria-labelledby','wizardTitle');
- dialog.innerHTML='<form id="deskForm" novalidate><header class="desk-wizard-head"><p></p><button type="button" class="secondary" id="exitWizard">Exit editor</button></header><div class="progress-dots" aria-hidden="true"></div><h2 id="wizardTitle" tabindex="-1"></h2><section id="deskFields"></section><p id="wizardError" role="alert" hidden></p><footer class="desk-controls"></footer></form>';
+ dialog.innerHTML='<form id="deskForm" novalidate><header class="desk-wizard-head"><p></p><button type="button" class="bag-close" id="exitWizard" aria-label="Exit editor"></button></header><div class="progress-dots" aria-hidden="true"></div><h2 id="wizardTitle" tabindex="-1"></h2><section id="deskFields"></section><p id="wizardError" role="alert" hidden></p><footer class="desk-controls"></footer></form>';
  const form=dialog.querySelector('form'),fields=form.querySelector('#deskFields'),footer=form.querySelector('footer'),err=form.querySelector('#wizardError');
  form.querySelector('header p').textContent=page.locality_name+' · '+section.name;
  function close(){if(!pending&&(!dirty||confirm('Discard your unsaved changes? Choose Cancel to keep editing.')))dialog.close()}
