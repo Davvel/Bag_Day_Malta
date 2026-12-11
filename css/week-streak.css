@@ -17,10 +17,17 @@
 }
 .week-ring path.filled { stroke: #58e3a8; }
 .week-ring-small { width: 34px; }
-.week-ring-large { width: min(212px, 100%); margin: 8px auto 0; }
+.week-ring-large { position: relative; width: min(212px, 100%); margin: 8px auto 0; }
 .week-ring-large svg { overflow: visible; }
-.week-ring-large path { stroke-width: 21; }
-.week-ring-large strong { font: 850 clamp(2.5rem, 12vw, 4.25rem)/1 system-ui; }
+.week-ring-large path { stroke-width: 15.75; stroke-linecap: butt; }
+.week-number-window {
+  grid-area: 1 / 1;
+  display: grid;
+  overflow: hidden;
+  padding-inline: .04em;
+  font: 850 clamp(2.5rem, 12vw, 4.25rem)/1.1 system-ui;
+}
+.week-number-window strong { font: inherit; }
 [data-theme=light] .week-ring-large path { stroke: #b6c8c0; }
 [data-theme=light] .week-ring-large path.filled { stroke: #218451; }
 
@@ -29,23 +36,40 @@
 .week-streak-body { position: relative; z-index: 1; }
 .week-streak-body { text-align: center; }
 
+#weekSparks { position: absolute; inset: 0; pointer-events: none; }
+.week-impact { position: absolute; }
+.week-impact span {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #e7af24;
+  box-shadow: 0 0 6px #ffdb73;
+  animation: week-spark 420ms ease-out both;
+}
+@keyframes week-spark {
+  0% { opacity: 1; transform: scale(1.35); }
+  100% { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)) scale(.35); }
+}
+
 #weekConfetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 #weekConfetti span {
   position: absolute;
-  top: 0;
-  left: var(--start);
+  top: 52%;
+  left: 50%;
   width: 6px;
   height: 10px;
   border-radius: 2px;
   background: var(--colour);
   opacity: 0;
-  animation: week-confetti 1.15s ease-out both;
+  animation: week-confetti 1.25s ease-out both;
 }
 @keyframes week-confetti {
-  0% { opacity: 0; transform: translateY(-18px) rotate(0); }
-  16% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--drift), 360px) rotate(var(--turn)); }
+  0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.5); }
+  10% { opacity: 1; }
+  54% { opacity: 1; transform: translate(var(--drift-x), var(--burst-y)) rotate(var(--turn)); }
+  100% { opacity: 0; transform: translate(var(--drift-x), var(--fall-y)) rotate(var(--turn)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  #weekConfetti { display: none; }
+  #weekConfetti, #weekSparks { display: none; }
 }

@@ -1,0 +1,4 @@
+Frontend v1.1.319
+Changed: Large Week Streak segments are 25% thinner with flat radial ends. Seven paced impacts lead into a bigger confetti burst and an upward number roll.
+Verified: Chrome at phone widths covered the new geometry, spark timing, number roll, and reduced motion in light and dark themes.
+Pending: Verify on a phone before publishing.
