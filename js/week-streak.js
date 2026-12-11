@@ -3,27 +3,26 @@
   const button = $('homeStreak');
   const dialog = $('weekStreakDialog');
   const message = $('weekStreakMessage');
-  const points = $('weekStreakPoints');
   const confetti = $('weekConfetti');
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-  const ring = node => {
+  const ring = (node, radius, inset) => {
     const svg = node.querySelector('svg');
     const circle = angle => {
       const radians = (angle - 90) * Math.PI / 180;
-      return (50 + 43 * Math.cos(radians)) + ' ' + (50 + 43 * Math.sin(radians));
+      return (50 + radius * Math.cos(radians)) + ' ' + (50 + radius * Math.sin(radians));
     };
     const segments = Array.from({length:7}, (_, index) => {
       const start = index * 360 / 7;
       const path = document.createElementNS(svg.namespaceURI, 'path');
-      path.setAttribute('d', 'M ' + circle(start + 5) + ' A 43 43 0 0 1 ' + circle(start + 360 / 7 - 5));
+      path.setAttribute('d', 'M ' + circle(start + inset) + ' A ' + radius + ' ' + radius + ' 0 0 1 ' + circle(start + 360 / 7 - inset));
       svg.append(path);
       return path;
     });
     return {node, segments, number:node.querySelector('strong')};
   };
-  const mini = ring($('homeWeekRing'));
-  const large = ring($('detailWeekRing'));
+  const mini = ring($('homeWeekRing'), 43, 5);
+  const large = ring($('detailWeekRing'), 38, 18.5);
   let state, playedPreview, pendingCelebration, openTimer, celebrationRunning, sequence = 0;
 
   function draw(target, days, weeks) {
@@ -37,11 +36,9 @@
   const pointLabel = weeks => weeks === 1 ? 'Week Point' : 'Week Points';
   function showProgress() {
     draw(large, state.days, state.weeks);
-    points.textContent = pointLabel(state.weeks);
     large.node.setAttribute('aria-label', state.weeks + ' ' + pointLabel(state.weeks) + ', day ' + state.days + ' of 7');
     message.textContent = state.days === 7
-      ? 'Well done! You used Bag Day seven days in a row and earned 1 Week Point!'
-      : state.days + ' of 7 days. ' + (state.days === 6 ? 'Come back tomorrow to earn a Week Point!' : (7 - state.days) + ' to go until your next Week Point.');
+      ? 'Well done! You used Bag Day seven days in a row and earned 1 Week Point!' : '';
   }
   function animateMini({days, fadedDays}) {
     if (reducedMotion()) return;
@@ -70,7 +67,6 @@
     celebrationRunning = true;
     const current = ++sequence;
     draw(large, 0, state.weeks - 1);
-    points.textContent = pointLabel(state.weeks - 1);
     large.node.setAttribute('aria-label', 'Completing day seven');
     message.textContent = 'You completed the week!';
     for (const segment of large.segments) {

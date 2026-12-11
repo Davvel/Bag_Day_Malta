@@ -1,0 +1,4 @@
+Frontend v1.1.318
+Changed: The Week Streak popup shows only its title, close button and thicker seven-segment ring.
+Verified: Chrome checks passed at phone widths in light and dark themes, including celebration and reduced motion.
+Pending: Verify on a phone before publishing.
