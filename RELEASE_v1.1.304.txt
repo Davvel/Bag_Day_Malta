@@ -1,0 +1,4 @@
+Frontend v1.1.304
+Changed: Tapping a wider Mass search radius closes the expansion dialog and keeps it closed for the resulting search.
+Verified: Focused checks covered empty results, redraws, background refreshes, and a later manual search. JavaScript syntax and diff checks passed.
+Pending: Verify on a phone before publishing.

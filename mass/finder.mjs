@@ -370,9 +370,10 @@ function renderEmptySearch(matchCount){
 }
 const expansionDistances=[3,5,10];
 let lastExpansionCriteria='';
+let expandedSearch=false;
 function offerSearchExpansion(){
  const dialog=$('expandSearch');
- if(searchInProgress||!displayedSearch||displayedMatches.length||dialog.open||hasPendingQuickFilters()||
+ if(expandedSearch||searchInProgress||!displayedSearch||displayedMatches.length||dialog.open||hasPendingQuickFilters()||
     ['settingsBackdrop','pickerBackdrop','distanceHelpBackdrop','timeModalBackdrop','localityPickerBackdrop'].some(id=>!$(id).hidden))return;
  const criteria=$('expandSearchCriteria').textContent;
  const choices=expansionDistances.filter(radius=>radius>displayedSearch.radius);
@@ -393,6 +394,7 @@ $('expandSearchChoices').addEventListener('submit',event=>{
  const radius=Number(event.submitter?.value);
  if(!expansionDistances.includes(radius)||radius<=displayedSearch.radius)return;
  const {origin}=displayedSearch;
+ expandedSearch=true;
  $('radius').value=pageRadius.value=String(radius);
  updateSearchControls();
  $('expandSearch').close();
@@ -988,6 +990,7 @@ function stopLoading(){
 }
 async function search({countUsage=true,origin}={}){
  if(!schedulesLoaded||searchInProgress)return;
+ if(countUsage&&!origin)expandedSearch=false;
  searchInProgress=true;
  showLoading();
  try{
