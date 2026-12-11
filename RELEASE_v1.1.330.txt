@@ -1,0 +1,4 @@
+Frontend v1.1.330
+Changed: Nearby Mass searches start at 2 km. Tomorrow morning uses a maximum of 2 km and displays that radius separately from today’s search.
+Verified: Focused checks covered 40 km and 1 km searches, tomorrow labels and results, language and time filters, and the 19:00 cutoff.
+Pending: Verify on a phone before publishing.
