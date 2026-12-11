@@ -46,10 +46,12 @@
   const maxDaysAhead = 30;
   const localityOrder = new Intl.Collator('en', {sensitivity:'base'});
   const names = data.localities.map(row => row[0]).sort(localityOrder.compare);
+  const linkedLocality = new URLSearchParams(location.search).get('locality');
+  const sharedLocality = names.includes(linkedLocality) ? linkedLocality : null;
   let selected = names.includes(localStorage.getItem(localityKey)) ? localStorage.getItem(localityKey) : null;
   const language = 'en';
   let followLocation = (localStorage.getItem(followLocationKey) || '').toLowerCase() === 'true';
-  let temporaryView = null;
+  let temporaryView = sharedLocality;
   let detected = null;
   const defaultDayOffset = () => {
     if(window.BAG_DAY_TEST_CLOCK?.active)return window.BAG_DAY_TEST_CLOCK.now().slice(11)>'15:00:00'?1:0;
@@ -69,8 +71,8 @@
   let welcomeDraft=null;
   try{welcomeDraft=JSON.parse(localStorage.getItem(welcomeDraftKey)||'null');}catch(_){}
   if(!welcomeDraft || typeof welcomeDraft!=='object' || Array.isArray(welcomeDraft))welcomeDraft=null;
-  let welcomeNeeded=localStorage.getItem(welcomeCompleteKey)!=='true' && (!!welcomeDraft || !selected);
-  if(!welcomeNeeded && selected){localStorage.setItem(welcomeCompleteKey,'true');localStorage.removeItem(welcomeDraftKey);}
+  let welcomeNeeded=!sharedLocality && localStorage.getItem(welcomeCompleteKey)!=='true' && (!!welcomeDraft || !selected);
+  if(!welcomeNeeded && !sharedLocality && selected){localStorage.setItem(welcomeCompleteKey,'true');localStorage.removeItem(welcomeDraftKey);}
   let suggestedHome=names.includes(welcomeDraft?.locality) ? welcomeDraft.locality : '';
   function openWelcome(){
     if(!welcomeNeeded || !splash.hidden || !$('welcomeOverlay').hidden)return;
@@ -205,7 +207,7 @@
   const timeOfDay = time => {const hour=Number(time.slice(0,2));return hour<12?t().morning:hour<18?t().afternoon:t().evening;};
   const normal = s => (s || '').toString().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[ħĦ]/g,'h').replace(/[’']/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
   const rowFor = name => data.localities.find(row => row[0] === name);
-  const activeLocality = () => temporaryView || ((followLocation && detected) ? detected : selected);
+  const activeLocality = () => temporaryView || ((followLocation && detected) ? detected : selected) || sharedLocality;
 
   const maltaToday = () => {
     if(window.BAG_DAY_TEST_CLOCK?.active)return new Date(window.BAG_DAY_TEST_CLOCK.now().slice(0,10)+'T12:00:00Z');
@@ -456,7 +458,7 @@
     const mode=locality===selected?'Home':locality===detected?'Auto':'Away';
     chip.textContent=`(${mode})`;
     chip.dataset.mode=mode.toLowerCase();
-    chip.title=temporaryView?`Return to ${followLocation?'automatic location':selected}`:followLocation?'Following your current location. Tap for settings.':'Saved home locality. Tap for settings.';
+    chip.title=!selected?'Choose a home locality':temporaryView?`Return to ${followLocation?'automatic location':selected}`:followLocation?'Following your current location. Tap for settings.':'Saved home locality. Tap for settings.';
     chip.setAttribute('aria-label',chip.title);
   }
   const compactTime = value => {
@@ -493,19 +495,18 @@
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
   }
 
-  function usageStreakBar(){
-    const record=window.BAG_DAY_STREAK.snapshot(),days=value=>`${value} ${value===1?'day':'days'}`;
-    return `<div class="usage-streak-bar" aria-label="Bag Day app usage streaks"><div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2c1 6-5 7-4 12-2-1-2-3-2-4-5 6-2 12 5 12 8 0 10-8 6-13 0 3-2 4-3 4 2-4 0-8-2-11Z"/></svg><span>Current streak<strong>${days(record.current)}</strong></span></div><div><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 3h10v6a5 5 0 0 1-10 0V3ZM7 5H3v2c0 4 2 5 5 5M17 5h4v2c0 4-2 5-5 5M12 14v6M7 21h10"/></svg><span>Longest streak<strong>${days(record.longest)}</strong></span></div></div>`;
-  }
   function render() {
     if(window.BAG_INFO?.isOpen())return;
     if(!$('localityOverlay').hidden || !$('wasteOverlay').hidden || !$('timeOverlay').hidden || !$('supportOverlay').hidden || !$('calendarOverlay').hidden)return;
     renderStaticText();
     const locality=activeLocality();
     $('dashboard').hidden=!locality;
-    $('usageStreakArea').hidden=true;
-    
     if(!locality)return;
+    window.BAG_DAY_SHARING.update(locality);
+    const streak=document.hidden||welcomeNeeded||settingsPage?window.BAG_DAY_STREAK.snapshot():window.BAG_DAY_STREAK.visit();
+    const streakLabel=streak.current+' '+(streak.current===1?'day':'days');
+    $('homeStreakLabel').textContent=streakLabel;
+    $('homeStreak').setAttribute('aria-label','Daily-use streak: '+streakLabel);
     recordSupportUsage();
     const c=t(),date=shownDate();
     dayOffset=Math.round((date-maltaToday())/86400000);
@@ -754,7 +755,7 @@
     }
     $('homeLocalityPlaceholder').textContent=t().choose;
     menu.value=selected||'';
-    $('closeSettings').hidden=!selected;
+    $('closeSettings').hidden=!activeLocality();
   }
 
   function saveHomeLocality(name){
@@ -821,8 +822,7 @@
     if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}
     else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();}
   }
-  $('usageStreakArea').onclick=()=>window.BAG_INFO.streak(window.BAG_DAY_STREAK.snapshot());
-  $('usageStreakArea').tabIndex=0;$('usageStreakArea').setAttribute('role','button');$('usageStreakArea').setAttribute('aria-label','Explain daily-use streak');$('usageStreakArea').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('usageStreakArea').click();}};
+  $('homeStreak').onclick=()=>window.BAG_INFO.streak(window.BAG_DAY_STREAK.snapshot());
   $('localityButton').onclick=openLocalityPicker;
   $('closeLocality').onclick=closeLocalityPicker;
   $('localitySearch').oninput=renderLocalityChoices;
@@ -847,7 +847,7 @@
     ($('closeSettings').hidden?$('homeLocalitySelect'):$('closeSettings')).focus({preventScroll:true});
   }
   async function closeSettings(direction=-1){
-    if(!selected||settingsClosing||$('settingsOverlay').hidden)return;
+    if(!activeLocality()||settingsClosing||$('settingsOverlay').hidden)return;
     if(settingsPage){
       if(document.referrer && new URL(document.referrer).origin===location.origin && history.length>1)history.back();
       else {const url=new URL(location.href);url.searchParams.delete('panel');location.replace(url.href);}
@@ -921,7 +921,7 @@
     analyticsEvent('current_locality_viewed');
     render();
   };
-  $('locationModeChip').onclick=()=>{if(changingDay||performance.now()<suppressTapUntil)return;if(temporaryView){temporaryView=null;render();}else openSettings();};
+  $('locationModeChip').onclick=()=>{if(changingDay||performance.now()<suppressTapUntil)return;if(temporaryView&&selected){temporaryView=null;render();}else openSettings();};
   $('closeTimeInfo').onclick=closeTimeInfo;
   $('timeOverlay').onclick=e=>{if(e.target===$('timeOverlay'))closeTimeInfo();};
   $('keepLocalityMode').onchange=()=>{
@@ -1044,7 +1044,7 @@
   }
   panel.addEventListener('touchend',()=>finishSettingsGesture(),{passive:true});
   panel.addEventListener('touchcancel',()=>finishSettingsGesture(true),{passive:true});
-  document.addEventListener('keydown',e=>{if(document.querySelector('.bagday-account-dialog[open]')||!splash.hidden || !$('welcomeOverlay').hidden)return;if(!$('localityOverlay').hidden){localityKeydown(e);return;}if(!$('calendarOverlay').hidden){calendarKeydown(e);return;}if(!$('timeOverlay').hidden){timeInfoKeydown(e);return;}if(!$('wasteOverlay').hidden){wasteKeydown(e);return;}if(!$('supportOverlay').hidden){supportKeydown(e);return;}if(!$('settingsOverlay').hidden){if(e.key==='Escape')closeSettings();if(e.key==='Tab'){const nodes=[...$('settingsDialog').querySelectorAll('button,select,input')].filter(n=>!n.disabled&&n.getClientRects().length);const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}return;}if(e.key==='ArrowRight')changeDay(1);if(e.key==='ArrowLeft')changeDay(-1);});
+  document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||$('supporterDetails').contains(e.target)||!splash.hidden || !$('welcomeOverlay').hidden)return;if(!$('localityOverlay').hidden){localityKeydown(e);return;}if(!$('calendarOverlay').hidden){calendarKeydown(e);return;}if(!$('timeOverlay').hidden){timeInfoKeydown(e);return;}if(!$('wasteOverlay').hidden){wasteKeydown(e);return;}if(!$('supportOverlay').hidden){supportKeydown(e);return;}if(!$('settingsOverlay').hidden){if(e.key==='Escape')closeSettings();if(e.key==='Tab'){const nodes=[...$('settingsDialog').querySelectorAll('button,select,input')].filter(n=>!n.disabled&&n.getClientRects().length);const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}return;}if(e.key==='ArrowRight')changeDay(1);if(e.key==='ArrowLeft')changeDay(-1);});
   window.addEventListener('bag-day-test-clock-changed',()=>{
     dayOffset=defaultDayOffset();
     viewedDate=null;
@@ -1062,7 +1062,7 @@
     if(height)document.documentElement.style.setProperty('--app-height',`${height}px`);
   }
   const homeSizeObserver=new ResizeObserver(()=>requestAnimationFrame(syncDayNavigationLayout));
-  for(const node of [document.querySelector('.topbar'),$('usageStreakArea'),$('donationCard'),document.querySelector('.collection-date'),$('locationNotice')])if(node)homeSizeObserver.observe(node);
+  for(const node of [document.querySelector('.topbar'),$('donationCard'),document.querySelector('.collection-date'),$('locationNotice')])if(node)homeSizeObserver.observe(node);
   document.fonts?.ready.then(syncDayNavigationLayout);
   syncViewport();
   window.addEventListener('resize',syncViewport);

@@ -1,0 +1,4 @@
+Frontend v1.1.314
+Changed: Home has locality-aware sharing, supporter hearts and thanks, and a forgiving Malta daily-use streak.
+Verified: Focused checks covered sharing fallbacks, tier timing, missed days, calendar boundaries, and offline asset wiring.
+Pending: Verify the native share sheet and layout on a phone. Resume handover at sections 10–11 for account backup and restore.

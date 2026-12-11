@@ -27,7 +27,7 @@
   const preferred=art.getBoundingClientRect().height;
   const height=viewport?.height||innerHeight;
   const budget=()=>{
-   const nodes=[document.getElementById('councilPanel'),document.getElementById('locationNotice'),document.getElementById('usageStreakArea'),document.getElementById('donationCard')];
+   const nodes=[document.getElementById('councilPanel'),document.getElementById('locationNotice'),document.querySelector('.home-progress'),document.getElementById('donationCard')];
    const bottom=Math.max(figures.getBoundingClientRect().bottom,...nodes.filter(n=>n&&n.getClientRects().length).map(n=>n.getBoundingClientRect().bottom));
    const total=bottom-app.getBoundingClientRect().top+parseFloat(getComputedStyle(app).paddingBottom);
    return preferred+height-total;

@@ -461,3 +461,31 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #settingsDialog .settings-title-line h2{flex:0 1 auto}
 #settingsDialog .settings-version{font-size:.75rem;font-weight:600;white-space:nowrap}
 #settingsDialog [data-account-text]{min-height:44px;padding:8px 12px;border-color:#587692;background:transparent;color:inherit;font-size:.875rem}
+
+.home-progress{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 10px}
+.home-share-controls{display:flex;align-items:center}
+.home-progress button{min-height:44px;display:inline-flex;align-items:center;gap:6px;padding:0 8px;border:0;border-radius:8px;background:transparent;font:650 .83rem/1.2 system-ui;cursor:pointer}
+.home-progress svg{width:17px;height:17px;flex:none}
+.home-share-link{color:#24614e}
+[data-theme=dark] .home-share-link{color:#9bcbb7}
+#supporterHeart{min-width:44px;justify-content:center;anchor-name:--supporter-heart}
+#supporterHeart svg{fill:currentColor;width:18px;height:18px}
+#supporterHeart[data-tier=bronze]{color:#986033}
+#supporterHeart[data-tier=silver]{color:#526a80}
+#supporterHeart[data-tier=gold]{color:#8e6600}
+[data-theme=dark] #supporterHeart[data-tier=bronze]{color:#e4a775}
+[data-theme=dark] #supporterHeart[data-tier=silver]{color:#b9ccdf}
+[data-theme=dark] #supporterHeart[data-tier=gold]{color:#f7d066}
+#homeStreak{color:inherit;font-variant-numeric:tabular-nums}
+#homeStreak svg{fill:#b8511d}
+[data-theme=dark] #homeStreak svg{fill:#ffb878}
+.share-family-status{margin:0 0 6px;font-size:.83rem}
+.share-family-status:empty{display:none}
+#supporterDetails,#shareCopyDialog{width:min(320px,calc(100% - 24px));padding:14px 16px}
+#supporterDetails:popover-open{display:block}
+#supporterDetails h2,#shareCopyDialog h2{font-size:1.02rem}
+#supporterDetails p{margin:6px 0}
+#shareCopyMessage{width:100%;margin-top:8px;font:inherit;color:inherit;background:transparent}
+@supports (position-area:top center){
+  #supporterDetails:popover-open{position-anchor:--supporter-heart;position-area:top center;position-try-fallbacks:flip-block;inset:auto;margin:6px}
+}
