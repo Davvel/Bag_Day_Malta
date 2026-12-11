@@ -32,6 +32,7 @@
 [data-theme=light] .week-ring-large path.filled { stroke: #218451; }
 
 #weekStreakDialog { box-sizing: border-box; width: min(360px, calc(100vw - 24px)); }
+#weekStreakDialog header { justify-content: center; text-align: center; }
 #weekStreakDialog header,
 .week-streak-body { position: relative; z-index: 1; }
 .week-streak-body { text-align: center; }

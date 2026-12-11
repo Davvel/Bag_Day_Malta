@@ -1,0 +1,4 @@
+Frontend v1.1.320
+Changed: Week Streak has a centered title and closes when tapped anywhere, with focus restored to the streak icon.
+Verified: Chrome fixtures at 320 px and 390 px covered title alignment, click dismissal, native cancellation, and focus.
+Pending: Verify on a phone before publishing.

@@ -2,6 +2,7 @@
   const $ = id => document.getElementById(id);
   const button = $('homeStreak');
   const dialog = $('weekStreakDialog');
+  const title = $('weekStreakTitle').textContent;
   const message = $('weekStreakMessage');
   const confetti = $('weekConfetti');
   const sparks = $('weekSparks');
@@ -169,7 +170,7 @@
   }
 
   button.onclick = () => open(Boolean(pendingCelebration));
-  $('closeWeekStreak').onclick = () => { dialog.close(); restoreFocus(); };
+  dialog.addEventListener('click', () => { dialog.close(); restoreFocus(); });
   dialog.addEventListener('close', () => {
     sequence++;
     celebrationRunning = false;
@@ -203,7 +204,7 @@
       state = {...next,previewId:preview?.id};
       if (next.earnedWeek) pendingCelebration = true;
       drawMini();
-      button.setAttribute('aria-label', 'Bag Day streak: ' + state.weeks + ' ' + pointLabel(state.weeks) + ', day ' + state.days + ' of 7');
+      button.setAttribute('aria-label', title + ': ' + state.weeks + ' ' + pointLabel(state.weeks) + ', day ' + state.days + ' of 7');
       if (dialog.open && displayChanged) showProgress();
       if (next.creditedToday) animateMini(next);
       if (canVisit) scheduleCelebration();

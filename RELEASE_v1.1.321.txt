@@ -1,0 +1,4 @@
+Frontend v1.1.321
+Changed: The streak popup and accessible Home label use 7-Day Challenge.
+Verified: Title, accessible-name source, asset versions, and JavaScript syntax checked.
+Pending: Publish when ready.
