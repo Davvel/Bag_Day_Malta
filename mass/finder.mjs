@@ -351,7 +351,7 @@ function renderChurchResults(){
 }
 function canShowTomorrow(now,currentMinute){
  const start=displayedSearch?.start;
- return Boolean(start===now.slice(0,10)&&!displayedMatches.length&&tomorrowMatches.length&&currentMinute>wallMinutes(start+'T18:00'));
+ return Boolean(start===now.slice(0,10)&&!displayedMatches.length&&tomorrowMatches.length&&currentMinute>wallMinutes(start+'T19:00'));
 }
 function renderTomorrow(available,now){
  const visible=available&&tomorrowRevealed;
@@ -380,7 +380,9 @@ function renderEmptySearch(matchCount,tomorrowAvailable){
  changes.push('changing the date or time');
  $('emptySearchHint').textContent='Try '+new Intl.ListFormat('en-GB',{type:'disjunction'}).format(changes)+'.';
 }
-const expansionDistances=[3,5,10];
+function nextExpansionRadius(radius){
+ return [5,10,maximumRadius].find(distance=>distance>radius);
+}
 let lastExpansionCriteria='';
 let expandedSearch=false;
 function offerSearchExpansion(){
@@ -388,21 +390,18 @@ function offerSearchExpansion(){
  if(expandedSearch||tomorrowRevealed||searchInProgress||!displayedSearch||displayedMatches.length||hasPendingQuickFilters()||
     ['settingsBackdrop','pickerBackdrop','distanceHelpBackdrop','timeModalBackdrop','localityPickerBackdrop'].some(id=>!$(id).hidden))return;
  const criteria=$('expandSearchCriteria').textContent;
- const choices=expansionDistances.filter(radius=>radius>displayedSearch.radius);
+ const radius=nextExpansionRadius(displayedSearch.radius);
  const tomorrowAvailable=canShowTomorrow(maltaNow(),currentWallMinutes());
  const offerKey=JSON.stringify([criteria,tomorrowAvailable]);
- if(!choices.length&&!tomorrowAvailable){
+ if(!radius&&!tomorrowAvailable){
   if(dialog.open)dialog.close();
   return;
  }
  if(offerKey===lastExpansionCriteria)return;
  lastExpansionCriteria=offerKey;
- $('expandSearchPrompt').hidden=!choices.length;
- $('expandSearchChoices').hidden=!choices.length;
+ $('expandSearchRadius').hidden=!radius;
+ if(radius)$('expandRadiusLabel').textContent='Look for Mass farther away ('+radius+' km)';
  $('seeTomorrowInDialog').hidden=!tomorrowAvailable;
- for(const button of $('expandSearchChoices').querySelectorAll('button')){
-  button.hidden=!choices.includes(Number(button.value));
- }
  if(!dialog.open)dialog.showModal();
 }
 $('expandSearch').addEventListener('close',()=>{
@@ -420,11 +419,10 @@ function revealTomorrow(){
 }
 $('seeTomorrowInDialog').addEventListener('click',revealTomorrow);
 $('seeTomorrowInline').addEventListener('click',revealTomorrow);
-$('expandSearchChoices').addEventListener('submit',event=>{
- event.preventDefault();
+$('expandSearchRadius').addEventListener('click',()=>{
  if(searchInProgress||!displayedSearch)return;
- const radius=Number(event.submitter?.value);
- if(!expansionDistances.includes(radius)||radius<=displayedSearch.radius)return;
+ const radius=nextExpansionRadius(displayedSearch.radius);
+ if(!radius)return;
  const {origin}=displayedSearch;
  expandedSearch=true;
  $('radius').value=pageRadius.value=String(radius);

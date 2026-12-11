@@ -1,0 +1,4 @@
+Frontend v1.1.310
+Changed: The empty-search popup uses matching actions with icons, steps through 5, 10, and 40 km, and offers tomorrow morning after 19:00 Malta time.
+Verified: Focused checks covered radius steps, button labels and actions, the time cutoff, and the 40 km state.
+Pending: Verify the layout in a phone browser before publishing.
