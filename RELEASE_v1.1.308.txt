@@ -1,0 +1,4 @@
+Frontend v1.1.308
+Changed: An empty search for today offers radius expansion or tomorrow morning. Tomorrow's cards appear only when requested.
+Verified: Focused checks covered the Malta time cutoff, dismissal, radius expansion, 10 km searches, and results for today.
+Pending: Verify the flow in a browser before publishing.

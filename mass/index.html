@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.307"></script>
+<head><script src="../app-config.js?v=1.1.308"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -213,7 +213,11 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     #expandSearch::backdrop{background:#0009}
 
     #expandSearchChoices{display:flex;justify-content:center;gap:12px}
+    #expandSearchChoices[hidden]{display:none}
     #expandSearchChoices button{width:60px;height:60px;border-radius:50%;border:1px solid var(--mint);background:var(--page);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+    .show-tomorrow{min-height:44px;padding:8px 14px;border:1px solid var(--mint);border-radius:10px;background:var(--mint);color:var(--page);font:inherit;font-weight:700;cursor:pointer;margin-top:12px}
+    #seeTomorrowInDialog{width:100%;margin-top:16px}
+    #expandSearchPrompt{margin-bottom:10px;font-weight:650}
     #tomorrowMasses{border-top:3px solid var(--mint);margin-top:16px;padding-top:12px}
     #tomorrowTitle{margin:0 0 12px;font-size:clamp(16px,5vw,22px);text-transform:uppercase}
     #distanceHelpBackdrop{z-index:1000}#distanceHelp p{color:var(--muted)}
@@ -442,29 +446,33 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     <select id="sortMode" aria-label="Sort by" hidden><option value="church">Church + time</option><option value="time">Time</option><option value="distance">Distance</option></select>
   </div>
   <section id="recommendation" hidden aria-labelledby="startingSoonTitle"></section>
-  <div id="emptySearch" class="empty-search" role="status" hidden>
-    <p id="emptySearchMessage"></p>
-    <p id="emptySearchHint"></p>
+  <div id="emptySearch" class="empty-search" hidden>
+    <div role="status">
+      <p id="emptySearchMessage"></p>
+      <p id="emptySearchHint"></p>
+    </div>
+    <button id="seeTomorrowInline" class="show-tomorrow" type="button" aria-controls="tomorrowMasses" hidden>See tomorrow morning</button>
   </div>
   <section id="upcoming" hidden aria-label="Upcoming Masses">
     <div id="results"></div>
   </section>
   <section id="tomorrowMasses" hidden aria-labelledby="tomorrowTitle">
-    <h2 id="tomorrowTitle"></h2>
+    <h2 id="tomorrowTitle" tabindex="-1"></h2>
     <div id="tomorrowResults"></div>
   </section>
-  <dialog id="expandSearch" class="filter-panel" aria-labelledby="expandSearchTitle" aria-describedby="expandSearchCriteria expandSearchPrompt">
+  <dialog id="expandSearch" class="filter-panel" aria-labelledby="expandSearchTitle" aria-describedby="expandSearchCriteria">
     <header class="filter-panel-header">
       <h2 id="expandSearchTitle" class="filter-panel-title">No Masses found</h2>
       <button id="expandSearchClose" class="bag-close" type="button" aria-label="Close search expansion" autofocus></button>
     </header>
     <p id="expandSearchCriteria"></p>
-    <p id="expandSearchPrompt">Would you like to expand your search?</p>
-    <form id="expandSearchChoices">
+    <p id="expandSearchPrompt">Search a wider area</p>
+    <form id="expandSearchChoices" aria-labelledby="expandSearchPrompt">
       <button type="submit" value="3">3 km</button>
       <button type="submit" value="5">5 km</button>
       <button type="submit" value="10">10 km</button>
     </form>
+    <button id="seeTomorrowInDialog" class="show-tomorrow" type="button" aria-controls="tomorrowMasses" hidden>See tomorrow morning</button>
   </dialog>
   
   <div id="localityPickerBackdrop" class="locality-picker-backdrop" hidden>
@@ -474,7 +482,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script src="../js/test-clock.js?v=1.1.306"></script><script type="module" src="finder.mjs?v=1.1.307"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script src="../js/test-clock.js?v=1.1.306"></script><script type="module" src="finder.mjs?v=1.1.308"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
