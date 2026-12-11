@@ -1,9 +1,17 @@
 ---
 name: bagday-ui
-description: Maintain shared Bag Day Malta UI controls when adding or editing a screen, dialog, panel, or close button.
+description: Find and reuse approved Bag Day Malta UI patterns when adding or editing screens, dialogs, panels, and controls.
+metadata:
+  version: v1.1.0
 ---
 
-# Shared close button
+# Find the existing pattern first
+
+1. Before building a control or panel, check the project's shared components, styles, and similar screens. Use the closest approved example as the reference.
+2. Reuse the whole pattern through its shared component or styles. For a dialog, check the close button, corner radius, backdrop and blur, spacing, and keyboard focus. If a suitable pattern exists only inline and another screen now needs it, share the existing implementation so future fixes reach both.
+3. Before handing back visible changes, compare the new screen with its reference at mobile width in both supported themes. Keep the approved pattern unless the task calls for a change.
+
+## Shared close button
 
 Use the native close button from [close-button.css](../../css/close-button.css) for every dialog or panel close control, in static markup and generated HTML.
 
