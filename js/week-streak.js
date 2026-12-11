@@ -70,16 +70,7 @@
       large.node.classList.add('week-complete');
       return;
     }
-    const next = large.segments[state.days];
-    next.classList.add('next-wedge');
-    if (!reducedMotion()) {
-      next.animate([
-        {transform:'rotate(0)'},
-        {transform:'rotate(-2.5deg)',offset:.28},
-        {transform:'rotate(2.5deg)',offset:.6},
-        {transform:'rotate(0)'}
-      ], {duration:520,easing:'ease-in-out'});
-    }
+    large.segments[state.days].classList.add('next-wedge');
   }
   function animateMini({days, fadedDays}) {
     if (reducedMotion()) return;

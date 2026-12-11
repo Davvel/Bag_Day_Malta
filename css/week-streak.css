@@ -33,6 +33,12 @@
 .week-ring-large .week-wedge.next-wedge {
   stroke: #c9ffea;
   filter: drop-shadow(0 0 2px #4fc4a392);
+  animation: week-next-wiggle 1.52s ease-in-out infinite;
+}
+@keyframes week-next-wiggle {
+  0%, 34.21%, 100% { transform: rotate(0); }
+  9.58% { transform: rotate(-2.5deg); }
+  20.53% { transform: rotate(2.5deg); }
 }
 .week-ring-large.week-complete { isolation: isolate; }
 .week-ring-large.week-complete::before {
@@ -130,6 +136,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #weekConfetti, #weekSparks { display: none; }
+  .week-ring-large .week-wedge.next-wedge { animation: none; }
   .week-ring-large.week-complete::before { animation: none; opacity: .35; }
   .week-ring-large.week-complete .week-wedge.filled { animation: none; filter: drop-shadow(0 0 3px #4fc4a380); }
 }
