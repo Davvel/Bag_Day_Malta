@@ -1,0 +1,4 @@
+Frontend v1.1.313
+Changed: Radius expansion shows the existing spinner and the distance being searched. The next empty prompt names the distance just checked.
+Verified: Focused checks covered the minimum feedback time, slower searches, duplicate taps, and ordinary searches. Syntax and diff checks passed.
+Pending: Verify the transition on a phone before publishing.

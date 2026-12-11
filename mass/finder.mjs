@@ -371,7 +371,7 @@ function renderEmptySearch(matchCount,tomorrowAvailable){
  const criteria=['Within '+radius+' km of '+locationLabel,shortDate(start,true),preset.label,locality&&'Only '+locality,language].filter(Boolean).join(' · ');
  const title=tomorrowAvailable?'No Masses found for today':'No Masses found';
  $('emptySearchMessage').textContent=title+'. '+criteria;
- $('expandSearchTitle').textContent=title;
+ $('expandSearchTitle').textContent=title+' within '+radius+' km';
  $('expandSearchCriteria').textContent=criteria;
  const changes=[];
  if(radius<maximumRadius)changes.push('increasing the search distance');
@@ -426,7 +426,7 @@ $('expandSearchRadius').addEventListener('click',()=>{
  $('radius').value=pageRadius.value=String(radius);
  updateSearchControls();
  $('expandSearch').close();
- void search({origin});
+ void search({origin,wideningRadius:radius});
 });
 function nearestLocality(latitude,longitude){
  return localityCentres.map(locality=>({locality,distance:distanceKm(latitude,longitude,{lat:locality.latitude,lon:locality.longitude})})).sort((a,b)=>a.distance-b.distance)[0]?.locality.name;
@@ -1000,8 +1000,8 @@ document.addEventListener('keydown',event=>{
 });
 updateSearchControls();
 let searchInProgress=false;
-function showLoading(){
- $('massLoadingMessage').textContent='Fetching Mass Data';
+function showLoading(message='Fetching Mass Data'){
+ $('massLoadingMessage').textContent=message;
  $('massLoading').hidden=false;
  $('toggleSettings').disabled=true;
  $('context').disabled=true;
@@ -1016,13 +1016,19 @@ function stopLoading(){
  for(const control of $('pageRadius').querySelectorAll('button,select'))control.disabled=false;
  syncRadiusStepper(pageRadius);
 }
-async function search({countUsage=true,origin}={}){
+async function search({countUsage=true,origin,wideningRadius}={}){
  if(!schedulesLoaded||searchInProgress)return;
  if(countUsage)tomorrowRevealed=false;
  searchInProgress=true;
- showLoading();
+ showLoading(wideningRadius?'Searching within '+wideningRadius+' km…':undefined);
+ const feedbackDelay=wideningRadius?new Promise(resolve=>setTimeout(resolve,1500)):null;
+ if(wideningRadius)$('emptySearch').hidden=true;
  try{
-  if(await runSearch({preserveRadiusDraft:!countUsage,origin})&&countUsage&&!window.BAG_DAY_TEST_CLOCK?.active)window.BAG_DAY_ANALYTICS?.event('mass_search');
+  if(await runSearch({preserveRadiusDraft:!countUsage,origin})){
+   if(feedbackDelay)await feedbackDelay;
+   renderChurchResults();
+   if(countUsage&&!window.BAG_DAY_TEST_CLOCK?.active)window.BAG_DAY_ANALYTICS?.event('mass_search');
+  }
  }catch(error){
   console.error('Mass finder search failed',error);
   clearResults();
@@ -1053,9 +1059,6 @@ async function runSearch({preserveRadiusDraft,origin}){
  if(!preserveRadiusDraft||!hasPendingQuickFilters())pageRadius.value=String(radius);
  pageRadius.closest('.radius-stepper').hidden=false;
  syncQuickFilters();
- showLoading();
-
-
 
  $('context').classList.toggle('custom-search',all||!usingGps||!!$('searchDate').value||mode!=='anytime'||!!selectedLocality);
  updateContext(start,usingGps?(all?'All localities':'Your GPS location'):home?(selectedLocality||'All localities')+' · from '+home.name:'Location unavailable',effectiveRadius,preset,usingGps?selectedLocality:null);
@@ -1070,7 +1073,6 @@ async function runSearch({preserveRadiusDraft,origin}){
   longitude=home.longitude;
  }
  else{
-  showLoading();
   try{
    const coordinates=origin??await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(result=>resolve(result.coords),reject,{timeout:10000,maximumAge:0}));
    if(sequence!==searchId)return;
@@ -1083,7 +1085,6 @@ async function runSearch({preserveRadiusDraft,origin}){
   }
  }
  if(sequence!==searchId)return;
- showLoading();
  const sponsorLocality=usingGps?nearestLocality(latitude,longitude):locality?.name||home?.name;
  void import('../noticeboard/sponsors.mjs?v=1.1.252')
   .then(({syncNoticeboardSponsors})=>{
@@ -1126,7 +1127,6 @@ async function runSearch({preserveRadiusDraft,origin}){
   $('expandSearch').close();
  }
  syncQuickFilters();
- renderChurchResults();
  return true;
 }
 
