@@ -34,11 +34,17 @@
   stroke: #c9ffea;
   filter: drop-shadow(0 0 2px #4fc4a392);
 }
-.week-ring-large.week-complete .week-wedge.filled {
-  filter: drop-shadow(0 0 5px #4ce4afad);
+.week-ring-large.week-complete { isolation: isolate; }
+.week-ring-large.week-complete::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -14px;
+  background: radial-gradient(circle closest-side, #3cebad00 46%, #3cebad38 62%, #50ffc477 78%, #3cebad00 100%);
+  pointer-events: none;
 }
-[data-theme=light] .week-ring-large .week-wedge.next-wedge {
-  stroke: #356f68;
+.week-ring-large.week-complete .week-wedge.filled {
+  filter: drop-shadow(0 0 3px #8dffdb) drop-shadow(0 0 9px #31efacc9);
 }
 .week-idle-inner { stop-color: #3a5666; }
 .week-idle-face { stop-color: #577587; }
@@ -54,31 +60,22 @@
   font: 850 clamp(2.5rem, 12vw, 4.25rem)/1.1 system-ui;
 }
 .week-number-window strong { font: inherit; }
-[data-theme=light] .week-idle-inner { stop-color: #758b99; }
-[data-theme=light] .week-idle-face { stop-color: #99adba; }
-[data-theme=light] .week-idle-edge { stop-color: #bacbd5; }
-[data-theme=light] .week-earned-inner { stop-color: #16835d; }
-[data-theme=light] .week-earned-face { stop-color: #29ac79; }
-[data-theme=light] .week-earned-edge { stop-color: #78d5a5; }
 
 #weekStreakDialog {
   box-sizing: border-box;
   width: min(360px, calc(100vw - 24px));
   border: 4px solid #fff;
+  color: #f7f8fc;
+  color-scheme: dark;
   background: radial-gradient(ellipse at 50% 58%, #1b4a50, transparent 66%), #10283e;
   box-shadow: inset 0 0 0 1px #bde6e85c, 0 18px 48px #020e1bb3;
-}
-[data-theme=light] #weekStreakDialog {
-  background: radial-gradient(ellipse at 50% 58%, #d2f3e5, transparent 70%), #f1f8fb;
-  box-shadow: inset 0 0 0 1px #63899c56, 0 18px 48px #08273960;
 }
 #weekStreakDialog header { justify-content: center; text-align: center; }
 #weekStreakDialog h2 { font-weight: 800; letter-spacing: -.025em; }
 #weekStreakTitle:focus { outline: none; }
 #weekStreakDialog:has(#weekStreakTitle:focus-visible) { outline: 2px solid #70d7b6; outline-offset: 3px; }
-[data-theme=light] #weekStreakDialog:has(#weekStreakTitle:focus-visible) { outline-color: #29785f; }
 #weekStreakDialog[data-dismissing],
-#weekStreakDialog[data-dismissing]::backdrop { animation: week-dismiss 340ms ease-out both; }
+#weekStreakDialog[data-dismissing]::backdrop { animation: week-dismiss 480ms ease-out both; }
 @keyframes week-dismiss {
   from { opacity: 1; }
   to { opacity: 0; }

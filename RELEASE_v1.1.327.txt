@@ -1,0 +1,4 @@
+Frontend v1.1.327
+Changed: The challenge popup uses navy in both themes, the completed ring has a brighter green halo, and dismissal fades over 480 ms.
+Verified: Chrome at phone widths covered both themes, the completed halo, the panel and backdrop fade, and immediate reduced-motion dismissal.
+Pending: Verify on a phone before publishing.
