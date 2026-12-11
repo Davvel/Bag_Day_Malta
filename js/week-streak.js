@@ -251,9 +251,9 @@
       let next = canVisit && !preview && !test?.active ? streak.visit() : streak.snapshot();
       if (preview) {
         const days = preview.scenario === 'missed' ? 1 : Number(preview.scenario);
-        const play = canVisit && !previewPlayed(preview.id);
+        const play = canVisit && days>0 && !previewPlayed(preview.id);
         if (play && days!==7) rememberPreview(preview.id);
-        next = {days,weeks:next.weeks+Number(days===7),creditedToday:play&&(!pendingCelebration||state?.previewId!==preview.id),
+        next = {days,weeks:preview.refreshWeeks??(next.weeks+Number(days===7)),creditedToday:play&&(!pendingCelebration||state?.previewId!==preview.id),
           celebrationPending:play&&days===7,fadedDays:preview.scenario==='missed'?5:0};
       }
       const displayChanged = !state || state.days !== next.days || state.weeks !== next.weeks || state.previewId !== preview?.id;

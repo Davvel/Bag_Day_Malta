@@ -16,11 +16,21 @@
     try { return sessionStorage.getItem(storageKey); } catch { return null; }
   };
   const validScenario = value => typeof value === 'string' && /^(?:[1-7]|missed)$/.test(value);
+  const isRefreshStreak = preview => Number.isSafeInteger(preview?.refreshWeeks) && preview.refreshWeeks >= 0;
+  const newPreviewId = previous => Math.max(Date.now(), (previous?.id ?? 0) + 1);
   function readStreak() {
     try {
       const saved = JSON.parse(sessionStorage.getItem(streakKey));
-      return validScenario(saved?.scenario) && typeof saved.id === 'number' ? saved : null;
+      if (!Number.isSafeInteger(saved?.id)) return null;
+      if (isRefreshStreak(saved)) return /^[0-7]$/.test(saved.scenario) ? saved : null;
+      return validScenario(saved.scenario) ? saved : null;
     } catch { return null; }
+  }
+  function advanceStreak(preview) {
+    const days = Number(preview.scenario) % 7 + 1;
+    const next = {scenario:String(days), id:newPreviewId(preview), refreshWeeks:preview.refreshWeeks+Number(days===7)};
+    try { sessionStorage.setItem(streakKey, JSON.stringify(next)); } catch { return preview; }
+    return next;
   }
   function isValid(value) {
     if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return false;
@@ -44,7 +54,10 @@
   const settingsExit = document.querySelector('#testClockExit');
   const streakDay = document.querySelector('#testStreakDay');
   const streakReplay = document.querySelector('#replayTestStreak');
+  const streakAdvance = document.querySelector('#advanceTestStreak');
   const streakFeedback = document.querySelector('#testStreakFeedback');
+  let advanceOnLoad = Boolean(section && new URLSearchParams(location.search).get('panel')!=='settings' &&
+    performance.getEntriesByType?.('navigation')?.[0]?.type==='reload' && isRefreshStreak(readStreak()));
 
   function paint() {
     const active = Boolean(simulated || streakPreview);
@@ -57,16 +70,20 @@
     if (simulated) stamp.dateTime = simulated;
     else stamp.removeAttribute('datetime');
     const previewLabel = banner.querySelector('[data-test-streak]');
+    const refreshStreak = isRefreshStreak(streakPreview);
     previewLabel.textContent = !streakPreview ? '' : streakPreview.scenario === 'missed'
-      ? 'Streak preview · After a missed day' : 'Streak preview · Day ' + streakPreview.scenario + ' of 7';
+      ? 'Streak preview · After a missed day'
+      : (refreshStreak?'Refresh streak test':'Streak preview') + ' · Day ' + streakPreview.scenario + ' of 7';
     if (!section) return;
     section.hidden = !allowed;
     if (!allowed) return;
     const [day, clock] = (simulated || realTime()).split('T');
     date.value = day;
     time.value = clock.slice(0, 5);
-    streakDay.value = streakPreview?.scenario ?? '';
-    streakReplay.hidden = !streakPreview;
+    streakDay.value = refreshStreak ? '' : streakPreview?.scenario ?? '';
+    streakDay.disabled = refreshStreak;
+    streakAdvance.checked = refreshStreak;
+    streakReplay.hidden = !streakPreview || refreshStreak;
     feedback.textContent = '';
   }
   function applyState(value, preview, repaint = false) {
@@ -79,6 +96,7 @@
     if (streakChanged) window.dispatchEvent(new Event('bag-day-test-streak-changed'));
   }
   function exit() {
+    advanceOnLoad = false;
     try { sessionStorage.removeItem(storageKey); sessionStorage.removeItem(streakKey); } catch {}
     if (streakFeedback) streakFeedback.hidden = true;
     applyState(null, null, true);
@@ -95,8 +113,12 @@
         const wasAllowed = allowed;
         allowed = account.user?.email?.trim().toLowerCase() === ownerEmail;
         const saved = read();
-        if (allowed) applyState(isValid(saved) ? saved : null, readStreak(), !wasAllowed);
-        else exit();
+        if (allowed) {
+          let preview = readStreak();
+          if (advanceOnLoad && isRefreshStreak(preview)) preview = advanceStreak(preview);
+          advanceOnLoad = false;
+          applyState(isValid(saved) ? saved : null, preview, !wasAllowed);
+        } else exit();
       } catch (error) {
         if (id !== requestId) return;
         allowed = false;
@@ -128,22 +150,31 @@
   date?.addEventListener('change', applySelection);
   time?.addEventListener('change', applySelection);
   function previewStreak() {
-    if (!allowed) return;
+    if (!allowed || isRefreshStreak(streakPreview)) return;
     const scenario = streakDay.value;
-    const preview = validScenario(scenario) ? {scenario, id:Math.max(Date.now(), (streakPreview?.id ?? 0) + 1)} : null;
+    const preview = validScenario(scenario) ? {scenario, id:newPreviewId(streakPreview)} : null;
+    saveStreakPreview(preview, 'Close Settings to play this scenario.');
+  }
+  function saveStreakPreview(preview, instructions) {
     streakFeedback.hidden = false;
     try {
       if (preview) sessionStorage.setItem(streakKey, JSON.stringify(preview));
       else sessionStorage.removeItem(streakKey);
     } catch {
+      paint();
       streakFeedback.textContent = 'Streak preview needs session storage in this tab.';
       return;
     }
-    streakFeedback.textContent = preview ? 'Close Settings to play this scenario.' : 'Showing your real streak.';
+    streakFeedback.textContent = preview ? instructions : 'Showing your real streak.';
     applyState(simulated, preview, true);
   }
   streakDay?.addEventListener('change', previewStreak);
   streakReplay?.addEventListener('click', previewStreak);
+  streakAdvance?.addEventListener('change', () => {
+    if (!allowed) return;
+    const preview = streakAdvance.checked ? {scenario:'0',id:newPreviewId(streakPreview),refreshWeeks:0} : null;
+    saveStreakPreview(preview, 'Close Settings and refresh Home to add a test day.');
+  });
   for (const button of document.querySelectorAll('[data-exit-test-clock]')) {
     button.addEventListener('click', () => {
       exit();

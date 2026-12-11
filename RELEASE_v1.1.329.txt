@@ -1,0 +1,4 @@
+Frontend v1.1.329
+Changed: Test Mode can advance a separate 7-Day Challenge by one day whenever Home is refreshed.
+Verified: Chrome with a test account fixture covered eight Home reloads, ignored Settings reloads, rollover from seven to one, and unchanged real progress.
+Pending: Verify with the owner’s signed-in account on a phone before publishing.
