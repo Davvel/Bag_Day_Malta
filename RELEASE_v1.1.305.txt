@@ -1,0 +1,4 @@
+Frontend v1.1.305
+Changed: Account-gated Malta date and time simulation with an amber TEST MODE ACTIVE banner on Home and Mass Finder.
+Verified: Focused checks covered the account gate, session restore, sign-out, 09:00 Anytime, 19:00 fallback, and a Christmas schedule override.
+Pending: Verify with the real Google session and mobile browser before publishing.

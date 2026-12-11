@@ -1,0 +1,51 @@
+#testClockBanner,
+#testClockSettings {
+  border: 2px solid #8a4600;
+  border-radius: 12px;
+  background: #ffda80;
+  color: #281700;
+}
+
+#testClockBanner:not([hidden]) {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+  padding: 8px 12px;
+}
+
+#testClockBanner strong { letter-spacing: .05em; }
+#testClockBanner button { margin-inline-start: auto; }
+#testClockSettings { padding: 12px; }
+#testClockForm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+#testClockForm label { display: grid; gap: 4px; }
+#testClockForm input { max-width: 100%; color-scheme: light; }
+#testClockFeedback { margin: 8px 0 0; font-weight: 700; }
+#testClockFeedback:empty { display: none; }
+#testClockBanner button,
+#testClockForm button,
+#testClockForm input {
+  min-height: 44px;
+  border: 1px solid #643900;
+  border-radius: 8px;
+  background: #fff7e2;
+  color: #281700;
+  padding: 4px 8px;
+  font: inherit;
+}
+#testClockBanner button,
+#testClockForm button { font-weight: 700; cursor: pointer; }
+#testClockBanner button:focus-visible,
+#testClockForm :is(button,input):focus-visible {
+  outline: 3px solid #281700;
+  outline-offset: 2px;
+}

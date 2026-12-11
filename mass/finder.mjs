@@ -25,6 +25,7 @@ let selectedChurchId='';
 let displayedRecommendation=null;
 
 function maltaNow(){
+ if(window.BAG_DAY_TEST_CLOCK)return window.BAG_DAY_TEST_CLOCK.now().slice(0,16);
  return new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Malta',dateStyle:'short',timeStyle:'short'}).format(new Date()).replace(' ','T');
 }
 function displayDate(value){
@@ -37,6 +38,7 @@ function wallMinutes(value){
  return Date.UTC(year,month-1,day,hour,minute)/60000;
 }
 function currentWallMinutes(){
+ if(window.BAG_DAY_TEST_CLOCK?.active)return wallMinutes(maltaNow());
  return wallMinutes(maltaNow())+(Date.now()%60000)/60000;
 }
 function distanceKm(latitude,longitude,church){
@@ -994,7 +996,7 @@ async function search({countUsage=true,origin}={}){
  searchInProgress=true;
  showLoading();
  try{
-  if(await runSearch({preserveRadiusDraft:!countUsage,origin})&&countUsage)window.BAG_DAY_ANALYTICS?.event('mass_search');
+  if(await runSearch({preserveRadiusDraft:!countUsage,origin})&&countUsage&&!window.BAG_DAY_TEST_CLOCK?.active)window.BAG_DAY_ANALYTICS?.event('mass_search');
  }catch(error){
   console.error('Mass finder search failed',error);
   clearResults();
@@ -1166,6 +1168,7 @@ window.addEventListener('online',()=>dataNotice('Connection restored — refresh
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../service-worker.js',{updateViaCache:'none'}).catch(console.warn);
 showLoading();
 currentEntry=await readCached();
+await window.BAG_DAY_TEST_CLOCK?.ready;
 if(currentEntry){applySchedules(currentEntry.data);dataNotice(navigator.onLine?'':'');await search();
  void refreshSchedules().then(async changed=>{if(changed){while(searchInProgress)await new Promise(r=>setTimeout(r,100));await search({countUsage:false});}}).catch(console.warn);
 }else{
@@ -1188,4 +1191,15 @@ function updateTimeEligibility(){
 }
 setInterval(()=>{if(!document.hidden)updateTimeEligibility()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateTimeEligibility()});
+window.addEventListener('bag-day-test-clock-changed',async()=>{
+ while(searchInProgress)await new Promise(resolve=>setTimeout(resolve,100));
+ const origin=displayedSearch?.origin;
+ $('searchDate').value='';
+ quickDateDraft=null;
+ lastExpansionCriteria='';
+ expandedSearch=false;
+ clearResults();
+ updateSearchControls();
+ await search({countUsage:false,origin});
+});
 

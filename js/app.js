@@ -52,6 +52,7 @@
   let temporaryView = null;
   let detected = null;
   const defaultDayOffset = () => {
+    if(window.BAG_DAY_TEST_CLOCK?.active)return window.BAG_DAY_TEST_CLOCK.now().slice(11)>'15:00:00'?1:0;
     const parts = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Malta',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
     const value = type => Number(parts.find(part=>part.type===type).value);
     return value('hour')*3600+value('minute')*60+value('second')>15*3600 ? 1 : 0;
@@ -207,6 +208,7 @@
   const activeLocality = () => temporaryView || ((followLocation && detected) ? detected : selected);
 
   const maltaToday = () => {
+    if(window.BAG_DAY_TEST_CLOCK?.active)return new Date(window.BAG_DAY_TEST_CLOCK.now().slice(0,10)+'T12:00:00Z');
     const parts = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Malta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
     const get = type => Number(parts.find(p => p.type === type).value);
     return new Date(Date.UTC(get('year'),get('month')-1,get('day'),12));
@@ -539,7 +541,7 @@
     const isSunday=date.getUTCDay()===0&&!schedule.bag;
     $('dashboard').dataset.sunday=String(isSunday);
     $('dashboard').dataset.massSunday=String(date.getUTCDay()===0);
-    window.BAG_DAY_ANALYTICS?.observe($('collectionStage'),'schedule_view',{bag_type:schedule.bag||'none',day_offset:dayOffset},'schedule:'+date.toISOString().slice(0,10)+':'+(schedule.bag||'none')+':'+!!schedule.glass);
+    if(!window.BAG_DAY_TEST_CLOCK?.active)window.BAG_DAY_ANALYTICS?.observe($('collectionStage'),'schedule_view',{bag_type:schedule.bag||'none',day_offset:dayOffset},'schedule:'+date.toISOString().slice(0,10)+':'+(schedule.bag||'none')+':'+!!schedule.glass);
     if(isSunday){
       $('collectionCardBody').innerHTML=window.BAG_DAY_SUNDAY.markup(isToday);
     }else if(!schedule.bag){
@@ -857,6 +859,7 @@
     panel.style.transform='';$('settingsOverlay').hidden=true;
     document.querySelector('main.app').inert=false;settingsClosing=false;
     settingsOpener?.focus?.({preventScroll:true});
+    render();
     
   }
 
@@ -1038,7 +1041,12 @@
   }
   panel.addEventListener('touchend',()=>finishSettingsGesture(),{passive:true});
   panel.addEventListener('touchcancel',()=>finishSettingsGesture(true),{passive:true});
-  document.addEventListener('keydown',e=>{if(!splash.hidden || !$('welcomeOverlay').hidden)return;if(!$('localityOverlay').hidden){localityKeydown(e);return;}if(!$('calendarOverlay').hidden){calendarKeydown(e);return;}if(!$('timeOverlay').hidden){timeInfoKeydown(e);return;}if(!$('wasteOverlay').hidden){wasteKeydown(e);return;}if(!$('supportOverlay').hidden){supportKeydown(e);return;}if(!$('settingsOverlay').hidden){if(e.key==='Escape')closeSettings();if(e.key==='Tab'){const nodes=[...$('settingsDialog').querySelectorAll('button:not([hidden]),select,input')].filter(n=>!n.disabled);const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}return;}if(e.key==='ArrowRight')changeDay(1);if(e.key==='ArrowLeft')changeDay(-1);});
+  document.addEventListener('keydown',e=>{if(!splash.hidden || !$('welcomeOverlay').hidden)return;if(!$('localityOverlay').hidden){localityKeydown(e);return;}if(!$('calendarOverlay').hidden){calendarKeydown(e);return;}if(!$('timeOverlay').hidden){timeInfoKeydown(e);return;}if(!$('wasteOverlay').hidden){wasteKeydown(e);return;}if(!$('supportOverlay').hidden){supportKeydown(e);return;}if(!$('settingsOverlay').hidden){if(e.key==='Escape')closeSettings();if(e.key==='Tab'){const nodes=[...$('settingsDialog').querySelectorAll('button,select,input')].filter(n=>!n.disabled&&n.getClientRects().length);const first=nodes[0],last=nodes[nodes.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}return;}if(e.key==='ArrowRight')changeDay(1);if(e.key==='ArrowLeft')changeDay(-1);});
+  window.addEventListener('bag-day-test-clock-changed',()=>{
+    dayOffset=defaultDayOffset();
+    viewedDate=null;
+    render();
+  });
   document.addEventListener('visibilitychange',()=>{queueSupportInvitation();if(!document.hidden){render();loadDonation();if(followLocation&&!welcomeNeeded)detectLocation();}});
   setInterval(()=>{
     if(homeGesture||changingDay)return;
