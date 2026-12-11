@@ -503,14 +503,7 @@
     $('dashboard').hidden=!locality;
     if(!locality)return;
     window.BAG_DAY_SHARING.update(locality);
-    const streak=document.hidden||welcomeNeeded||settingsPage?window.BAG_DAY_STREAK.snapshot():window.BAG_DAY_STREAK.visit();
-    const streakLabel=streak.current+' '+(streak.current===1?'day':'days');
-    $('homeStreakLabel').textContent=streak.current;
-    $('homeStreak').setAttribute('aria-label','Daily-use streak: '+streakLabel);
-    if(streak.creditedToday&&!reducedMotion()){
-      const flame=$('homeStreak').querySelector('svg');
-      flame.animate([{transform:'translateY(0)'},{transform:'translateY(-3px) scale(1.12)'},{transform:'translateY(0)'}],{duration:420,easing:'ease-out'});
-    }
+    window.BAG_DAY_WEEK_STREAK.update(!document.hidden&&!welcomeNeeded&&!settingsPage&&splash.hidden);
     recordSupportUsage();
     const c=t(),date=shownDate();
     dayOffset=Math.round((date-maltaToday())/86400000);
@@ -826,7 +819,6 @@
     if(e.shiftKey && document.activeElement===first){e.preventDefault();last.focus();}
     else if(!e.shiftKey && document.activeElement===last){e.preventDefault();first.focus();}
   }
-  $('homeStreak').onclick=()=>window.BAG_INFO.streak(window.BAG_DAY_STREAK.snapshot());
   $('localityButton').onclick=openLocalityPicker;
   $('closeLocality').onclick=closeLocalityPicker;
   $('localitySearch').oninput=renderLocalityChoices;
@@ -1054,6 +1046,7 @@
     viewedDate=null;
     render();
   });
+  window.addEventListener('bag-day-test-streak-changed',render);
   document.addEventListener('visibilitychange',()=>{queueSupportInvitation();if(!document.hidden){render();loadDonation();if(followLocation&&!welcomeNeeded)detectLocation();}});
   setInterval(()=>{
     if(homeGesture||changingDay)return;

@@ -25,11 +25,15 @@ body:has(dialog[open]) #testClockBanner:not([hidden]) {
   letter-spacing: .06em;
 }
 
-#testClockBanner time {
+#testClockBanner time,
+#testClockBanner [data-test-streak] {
   display: block;
   font-size: .82rem;
   font-variant-numeric: tabular-nums;
 }
+#testClockBanner [data-test-streak]:empty{display:none}
+#replayTestStreak{min-height:44px;margin-top:8px}
+#testStreakFeedback{margin:8px 0 0}
 
 #testClockBanner button,
 #testClockExit {

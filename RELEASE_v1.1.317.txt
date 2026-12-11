@@ -1,0 +1,4 @@
+Frontend v1.1.317
+Changed: Home has a seven-segment ring, permanent Week Points, a day-seven celebration, and private streak previews in Settings.
+Verified: Malta day transitions, repeat visits, missed days, preview isolation, and Chrome animation checks in both themes and with reduced motion.
+Pending: Verify on a phone with the owner’s signed-in account before publishing.
