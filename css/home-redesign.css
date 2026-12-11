@@ -354,6 +354,7 @@ html[data-theme=light],html[data-theme=light] body{color-scheme:light}
 #dashboard #goToToday,#dashboard #openDateCalendar{display:flex;flex-direction:column;align-items:center;justify-content:center;width:44px;height:48px;min-height:44px;padding:0;border:0;background:transparent;color:var(--ink);border-radius:9px;cursor:pointer;gap:0}
 #dashboard #goToToday>span{font:700 34px/28px system-ui}
 #dashboard #goToToday small{font:600 10px/12px system-ui}
+#dashboard #goToToday[inert]{visibility:hidden}
 #dashboard #openDateCalendar svg{width:30px;height:34px}
 #dashboard #dayNavigation button:focus-visible{outline:3px solid #f5cf66;outline-offset:1px}
 /* v1.1.142: retain the portrait-style column in landscape; let vertical drags scroll. */

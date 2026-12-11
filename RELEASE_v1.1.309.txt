@@ -1,0 +1,4 @@
+Frontend v1.1.309
+Changed: Home hides the Today shortcut when the current day is displayed and preserves its slot in the date row.
+Verified: Focused checks covered the shortcut state, keyboard focus, and release asset references.
+Pending: Verify on a phone before publishing.

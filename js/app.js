@@ -520,6 +520,9 @@
     $('todayPill').hidden=false;
     const weekday=new Intl.DateTimeFormat('en-GB',{weekday:'long',timeZone:'UTC'}).format(date);
     const isToday=dayOffset===0;
+    const todayShortcut=$('goToToday');
+    if(isToday&&document.activeElement===todayShortcut)$('dateButton').focus({preventScroll:true});
+    todayShortcut.inert=isToday;
     const dayLabel=isToday?'Today':dayOffset===1?'Tomorrow':weekday;
     $('todayPill').textContent=dayLabel;
     $('todayPill').setAttribute('aria-label',dayOffset===1?`Tomorrow (${weekday})`:dayLabel);
