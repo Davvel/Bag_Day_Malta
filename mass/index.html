@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.305"></script>
+<head><script src="../app-config.js?v=1.1.306"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -306,16 +306,17 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   <script>
     (()=>{let theme='dark';try{if(localStorage.getItem('bag-day-appearance-v1')==='light')theme='light'}catch(_){}document.documentElement.dataset.theme=theme})();
   </script>
-<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.252"><link rel="stylesheet" href="../css/test-clock.css?v=1.1.305"></head>
+<link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.252"><link rel="stylesheet" href="../css/test-clock.css?v=1.1.306"></head>
 <body>
-  <aside id="testClockBanner" aria-label="Test Mode" hidden>
-  <div role="status"><strong>TEST MODE ACTIVE</strong> <time></time></div>
-  <button type="button" data-exit-test-clock>Exit Test Mode</button>
-</aside><header class="page-header">
+  <header class="page-header">
     <a class="home-icon" href="../" aria-label="Bag Day Home" title="Bag Day Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a>
     <div class="page-heading"><h1>Find a Mass</h1></div>
     <button id="toggleSettings" class="filter-toggle" type="button" aria-label="Change date, locality or language" aria-haspopup="dialog" aria-controls="settings" aria-expanded="false" title="Change search settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3m5 0h8"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
   </header>
+<aside id="testClockBanner" aria-label="Test Mode" hidden>
+  <div role="status"><strong>TEST MODE ACTIVE</strong><time></time></div>
+  <button type="button" data-exit-test-clock>Exit Test Mode</button>
+</aside>
   <div class="search-criteria">
     <button id="context" class="search-context" type="button" aria-haspopup="dialog" aria-controls="settings" aria-expanded="false" title="Change search settings">Preparing your search…</button>
     <div class="refresh-action">
@@ -473,7 +474,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script src="../js/test-clock.js?v=1.1.305"></script><script type="module" src="finder.mjs?v=1.1.305"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.252"></script><script src="../js/test-clock.js?v=1.1.306"></script><script type="module" src="finder.mjs?v=1.1.305"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>

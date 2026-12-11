@@ -1,51 +1,106 @@
-#testClockBanner,
-#testClockSettings {
-  border: 2px solid #8a4600;
-  border-radius: 12px;
-  background: #ffda80;
-  color: #281700;
-}
-
 #testClockBanner:not([hidden]) {
-  position: sticky;
-  top: env(safe-area-inset-top, 0px);
-  z-index: 20;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 12px;
-  margin-bottom: 10px;
-  padding: 8px 12px;
+  justify-content: space-between;
+  gap: 8px;
+  margin-block: 4px 10px;
+  padding: 4px 8px 4px 12px;
+  border: 1px solid #d5a74a;
+  border-inline-start: 4px solid #ad6d10;
+  border-radius: 10px;
+  background: #fff3d4;
+  color: #382300;
 }
 
-#testClockBanner strong { letter-spacing: .05em; }
-#testClockBanner button { margin-inline-start: auto; }
-#testClockSettings { padding: 12px; }
-#testClockForm {
+main[inert] #testClockBanner:not([hidden]),
+#testClockBanner[inert]:not([hidden]),
+body:has(dialog[open]) #testClockBanner:not([hidden]) {
+  display: none;
+}
+
+#testClockBanner strong,
+#testClockActive {
+  display: block;
+  font: 800 .72rem/1.3 system-ui, sans-serif;
+  letter-spacing: .06em;
+}
+
+#testClockBanner time {
+  display: block;
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+#testClockBanner button,
+#testClockExit {
+  min-height: 44px;
+  border: 1px solid #a56d13;
+  border-radius: 8px;
+  padding: 4px 9px;
+  background: #fff9eb;
+  color: #382300;
+  font: 700 .8rem/1.2 system-ui, sans-serif;
+  cursor: pointer;
+}
+
+#testClockBanner button { flex-shrink: 0; }
+
+#settingsDialog .settings-title-group { min-width: 0; flex: 1; }
+#settingsDialog #closeSettings { flex-shrink: 0; }
+#testClockActive {
+  width: fit-content;
+  margin-top: 4px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #ffda80;
+  color: #382300;
+}
+#testClockActive[hidden] { display: none; }
+
+.test-clock-heading {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+
+#testClockZone { font-size: .82rem; }
+#testClockControls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   gap: 8px;
 }
-#testClockForm label { display: grid; gap: 4px; }
-#testClockForm input { max-width: 100%; color-scheme: light; }
-#testClockFeedback { margin: 8px 0 0; font-weight: 700; }
-#testClockFeedback:empty { display: none; }
-#testClockBanner button,
-#testClockForm button,
-#testClockForm input {
-  min-height: 44px;
-  border: 1px solid #643900;
-  border-radius: 8px;
-  background: #fff7e2;
-  color: #281700;
-  padding: 4px 8px;
-  font: inherit;
+
+#testClockControls label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
 }
-#testClockBanner button,
-#testClockForm button { font-weight: 700; cursor: pointer; }
-#testClockBanner button:focus-visible,
-#testClockForm :is(button,input):focus-visible {
-  outline: 3px solid #281700;
+
+#testClockControls input {
+  min-width: 0;
+  padding-inline: 8px;
+  color-scheme: light;
+}
+
+[data-theme=dark] #testClockControls input {
+  color-scheme: dark;
+  background: var(--card);
+  color: var(--ink);
+  border-color: #506985;
+}
+
+#testClockExit { margin-top: 10px; }
+#testClockFeedback { margin: 8px 0 0; }
+#testClockFeedback:empty { display: none; }
+
+#testClockBanner button:focus-visible {
+  outline: 3px solid #382300;
   outline-offset: 2px;
+}
+
+@media (max-width: 340px) {
+  #testClockControls { grid-template-columns: 1fr; }
 }

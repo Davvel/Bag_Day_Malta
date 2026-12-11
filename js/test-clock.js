@@ -5,6 +5,10 @@
   const malteseClock = new Intl.DateTimeFormat('sv-SE', {
     timeZone:'Europe/Malta', dateStyle:'short', timeStyle:'medium'
   });
+  const bannerDate = new Intl.DateTimeFormat('en-GB', {
+    timeZone:'UTC', weekday:'short', day:'numeric', month:'short', year:'numeric',
+    hour:'2-digit', minute:'2-digit', hourCycle:'h23'
+  });
   const wallTime = date => malteseClock.format(date).replace(' ', 'T');
   const realTime = () => wallTime(new Date());
   const read = () => {
@@ -22,32 +26,33 @@
   let simulated = null;
   let requestId = 0;
   let refreshPending;
-  const form = document.querySelector('#testClockForm');
   const section = document.querySelector('#testClockSettings');
   const banner = document.querySelector('#testClockBanner');
   const date = document.querySelector('#testClockDate');
   const time = document.querySelector('#testClockTime');
   const feedback = document.querySelector('#testClockFeedback');
+  const activeIndicator = document.querySelector('#testClockActive');
+  const settingsExit = document.querySelector('#testClockExit');
 
   function paint() {
     banner.hidden = !simulated;
-    banner.querySelector('time').textContent = simulated ? simulated.replace('T', ' ') + ' Malta' : '';
     const stamp = banner.querySelector('time');
+    stamp.textContent = simulated ? bannerDate.format(new Date(simulated + ':00Z')) + ' Malta time' : '';
     if (simulated) stamp.dateTime = simulated;
     else stamp.removeAttribute('datetime');
-    if (!form) return;
+    if (!section) return;
     section.hidden = !allowed;
     if (!allowed) return;
     const [day, clock] = (simulated || realTime()).split('T');
     date.value = day;
     time.value = clock.slice(0, 5);
-    form.querySelector('[type=submit]').textContent = simulated ? 'Apply test time' : 'Enter Test Mode';
-    form.querySelector('[data-exit-test-clock]').hidden = !simulated;
-    feedback.textContent = simulated ? 'TEST MODE ACTIVE · ' + stamp.textContent : '';
+    feedback.textContent = '';
   }
   function setTime(value, repaint = false) {
     const changed = value !== simulated;
     simulated = value;
+    if (activeIndicator) activeIndicator.hidden = !simulated;
+    if (settingsExit) settingsExit.hidden = !simulated;
     if (changed || repaint) paint();
     if (changed) window.dispatchEvent(new Event('bag-day-test-clock-changed'));
   }
@@ -79,8 +84,7 @@
     return refreshPending;
   }
 
-  form?.addEventListener('submit', event => {
-    event.preventDefault();
+  function applySelection() {
     if (!allowed) return;
     const value = date.value + 'T' + time.value;
     if (!isValid(value)) {
@@ -92,9 +96,17 @@
       feedback.textContent = 'Test Mode needs session storage in this tab.';
       return;
     }
-    setTime(value);
-  });
-  for (const button of document.querySelectorAll('[data-exit-test-clock]')) button.addEventListener('click', exit);
+    setTime(value, true);
+  }
+  date?.addEventListener('change', applySelection);
+  time?.addEventListener('change', applySelection);
+  for (const button of document.querySelectorAll('[data-exit-test-clock]')) {
+    button.addEventListener('click', () => {
+      exit();
+      const next = button === settingsExit ? date : document.querySelector('#settingsButton, #toggleSettings');
+      next?.focus({preventScroll:true});
+    });
+  }
   function accountChanged(event) {
     ++requestId;
     refreshPending = null;
@@ -114,6 +126,6 @@
   window.BAG_DAY_TEST_CLOCK = Object.freeze({
     now: () => simulated ? simulated + ':00' : realTime(),
     get active() { return Boolean(simulated); },
-    ready: form || read() ? refresh() : Promise.resolve()
+    ready: section || read() ? refresh() : Promise.resolve()
   });
 })();

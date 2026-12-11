@@ -1,0 +1,4 @@
+Frontend v1.1.306
+Changed: Test date and time apply on selection. A compact banner sits below the page header and hides while Settings is open. The Settings header shows an active indicator beside its existing Close button.
+Verified: Focused checks covered owner access, date and time selection, Exit, banner placement, and Settings close-button wiring.
+Pending: Verify the layout with the signed-in account on a phone before publishing.
