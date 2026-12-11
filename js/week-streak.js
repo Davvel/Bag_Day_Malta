@@ -73,11 +73,13 @@
       const direction = index * 2.39996; // Spread pieces evenly without random placement.
       const reach = 95 + (index * 37 % 105);
       const x = Math.cos(direction) * reach;
-      const y = Math.sin(direction) * reach;
+      const y = Math.sin(direction) * reach * .6;
+      const fall = dialog.clientHeight * .48 + 12 + index % 5 * 8 + y * .16;
       fleck.style.setProperty('--colour', colours[index % colours.length]);
       fleck.style.setProperty('--drift-x', x + 'px');
       fleck.style.setProperty('--burst-y', y + 'px');
-      fleck.style.setProperty('--fall-y', (y + 140) + 'px');
+      fleck.style.setProperty('--drift-y', (y + (fall - y) * .55) + 'px');
+      fleck.style.setProperty('--fall-y', fall + 'px');
       fleck.style.setProperty('--turn', (index % 2 ? '-' : '') + (160 + index * 19) + 'deg');
       fleck.style.animationDelay = (index % 5 * 24) + 'ms';
       confetti.append(fleck);
@@ -167,6 +169,20 @@
   function restoreFocus() {
     if (!button.closest('[inert]')) button.focus({preventScroll:true});
   }
+  async function dismiss() {
+    if (!dialog.open || dialog.hasAttribute('data-dismissing')) return;
+    if (!reducedMotion()) {
+      dialog.setAttribute('data-dismissing', '');
+      const fade = dialog.getAnimations().find(animation => animation.animationName === 'week-dismiss');
+      if (fade) {
+        const duration = fade.effect.getComputedTiming().endTime;
+        await Promise.race([fade.finished.catch(() => {}),wait(duration + 60)]);
+      }
+    }
+    dialog.close();
+    dialog.removeAttribute('data-dismissing');
+    restoreFocus();
+  }
   function scheduleCelebration() {
     if (!pendingCelebration || openTimer || document.hidden || !button.getClientRects().length ||
         button.closest('[inert]') || document.querySelector('dialog[open]')) return;
@@ -178,7 +194,8 @@
   }
 
   button.onclick = () => open(Boolean(pendingCelebration));
-  dialog.addEventListener('click', () => { dialog.close(); restoreFocus(); });
+  dialog.addEventListener('click', dismiss);
+  dialog.addEventListener('cancel', event => { event.preventDefault(); void dismiss(); });
   dialog.addEventListener('close', () => {
     sequence++;
     celebrationRunning = false;
@@ -187,7 +204,7 @@
     restoreFocus();
     window.BAG_DAY_BACK?.sync();
   });
-  window.BAG_DAY_BACK?.register('weekStreak',{isOpen:()=>dialog.open,close:()=>dialog.close()});
+  window.BAG_DAY_BACK?.register('weekStreak',{isOpen:()=>dialog.open,close:dismiss});
   document.addEventListener('close', scheduleCelebration, true);
 
   window.BAG_DAY_WEEK_STREAK = {

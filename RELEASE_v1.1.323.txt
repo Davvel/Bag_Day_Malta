@@ -1,0 +1,4 @@
+Frontend v1.1.323
+Changed: Celebration confetti tumbles down more slowly, and the 7-Day Challenge panel and backdrop fade out on dismissal.
+Verified: Chrome at phone widths covered the new timing, inside and backdrop dismissal, native cancellation, focus, and reduced motion.
+Pending: Verify on a phone before publishing.
