@@ -384,10 +384,9 @@ function nextExpansionRadius(radius){
  return [5,10,maximumRadius].find(distance=>distance>radius);
 }
 let lastExpansionCriteria='';
-let expandedSearch=false;
 function offerSearchExpansion(){
  const dialog=$('expandSearch');
- if(expandedSearch||tomorrowRevealed||searchInProgress||!displayedSearch||displayedMatches.length||hasPendingQuickFilters()||
+ if(tomorrowRevealed||searchInProgress||!displayedSearch||displayedMatches.length||hasPendingQuickFilters()||
     ['settingsBackdrop','pickerBackdrop','distanceHelpBackdrop','timeModalBackdrop','localityPickerBackdrop'].some(id=>!$(id).hidden))return;
  const criteria=$('expandSearchCriteria').textContent;
  const radius=nextExpansionRadius(displayedSearch.radius);
@@ -424,7 +423,6 @@ $('expandSearchRadius').addEventListener('click',()=>{
  const radius=nextExpansionRadius(displayedSearch.radius);
  if(!radius)return;
  const {origin}=displayedSearch;
- expandedSearch=true;
  $('radius').value=pageRadius.value=String(radius);
  updateSearchControls();
  $('expandSearch').close();
@@ -1021,7 +1019,6 @@ function stopLoading(){
 async function search({countUsage=true,origin}={}){
  if(!schedulesLoaded||searchInProgress)return;
  if(countUsage)tomorrowRevealed=false;
- if(countUsage&&!origin)expandedSearch=false;
  searchInProgress=true;
  showLoading();
  try{
@@ -1227,7 +1224,6 @@ window.addEventListener('bag-day-test-clock-changed',async()=>{
  $('searchDate').value='';
  quickDateDraft=null;
  lastExpansionCriteria='';
- expandedSearch=false;
  clearResults();
  updateSearchControls();
  await search({countUsage:false,origin});

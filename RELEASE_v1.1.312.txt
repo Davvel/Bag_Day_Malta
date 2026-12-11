@@ -1,0 +1,4 @@
+Frontend v1.1.312
+Changed: Each empty wider Mass search offers the next radius, with tomorrow as the only option at 40 km when eligible.
+Verified: Focused checks covered the full widening sequence, the evening cutoff, dismissal, and stopping when today has results.
+Pending: Verify in a phone browser before publishing.
