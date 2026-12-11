@@ -1,0 +1,4 @@
+Frontend v1.1.311
+Changed: Home Settings offers Google sign-in and sign-out and shows the release version beside its title.
+Verified: Mocked account flow covered sign-in, sign-out, the Test Mode event, and version placement. Syntax and asset checks passed.
+Pending: Verify with a live Google session on a phone before publishing.
