@@ -468,7 +468,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .home-progress svg{width:17px;height:17px;flex:none}
 .home-share-link{color:#24614e}
 [data-theme=dark] .home-share-link{color:#9bcbb7}
-#supporterHeart{min-width:44px;justify-content:center;anchor-name:--supporter-heart}
+#supporterHeart{min-width:44px;justify-content:center}
 #supporterHeart svg{fill:currentColor;width:18px;height:18px}
 #supporterHeart[data-tier=bronze]{color:#986033}
 #supporterHeart[data-tier=silver]{color:#526a80}
@@ -481,11 +481,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 [data-theme=dark] #homeStreak svg{fill:#ffb878}
 .share-family-status{margin:0 0 6px;font-size:.83rem}
 .share-family-status:empty{display:none}
-#supporterDetails,#shareCopyDialog{width:min(320px,calc(100% - 24px));padding:14px 16px}
-#supporterDetails:popover-open{display:block}
+#supporterDetails,#shareCopyDialog{box-sizing:border-box;width:min(320px,calc(100vw - 24px));padding:14px 16px}
 #supporterDetails h2,#shareCopyDialog h2{font-size:1.02rem}
 #supporterDetails p{margin:6px 0}
 #shareCopyMessage{width:100%;margin-top:8px;font:inherit;color:inherit;background:transparent}
-@supports (position-area:top center){
-  #supporterDetails:popover-open{position-anchor:--supporter-heart;position-area:top center;position-try-fallbacks:flip-block;inset:auto;margin:6px}
-}

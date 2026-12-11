@@ -24,7 +24,6 @@
     heart.hidden = !tier;
     if (!tier) {
       if (details.open) details.close();
-      details.hidePopover?.();
       return;
     }
     heart.dataset.tier = tiers[tier].toLowerCase();
@@ -76,19 +75,14 @@
   heart.addEventListener('click', () => {
     refreshHeart();
     if (heart.hidden) return;
-    if (details.togglePopover) details.togglePopover();
-    else if (!details.open) details.showModal();
-    heart.setAttribute('aria-expanded', String(details.open || Boolean(details.togglePopover && details.matches(':popover-open'))));
+    if (!details.open) details.showModal();
+    heart.setAttribute('aria-expanded', 'true');
   });
-  $('closeSupporterDetails').onclick = () => {
-    if (details.hidePopover) details.hidePopover();
-    else details.close();
+  $('closeSupporterDetails').onclick = () => details.close();
+  details.addEventListener('close', () => {
+    heart.setAttribute('aria-expanded', 'false');
     (heart.hidden ? share : heart).focus();
-  };
-  details.addEventListener('toggle', event => {
-    heart.setAttribute('aria-expanded', String(event.newState === 'open'));
   });
-  details.addEventListener('close', () => heart.setAttribute('aria-expanded', 'false'));
   window.addEventListener('storage', event => {
     if (event.key !== key && event.key !== null) return;
     record = read();

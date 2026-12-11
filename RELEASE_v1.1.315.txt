@@ -1,0 +1,4 @@
+Frontend v1.1.315
+Changed: The supporter heart opens a small centered dialog with a viewport-based width and the shared Close button.
+Verified: A Chrome fixture showed readable text and correct close/focus behavior at 320 px in light mode and 390 px in dark mode.
+Pending: Verify on the original phone before publishing.
