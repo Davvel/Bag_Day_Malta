@@ -65,6 +65,22 @@
     message.textContent = state.days === 7
       ? 'Well done! You used Bag Day seven days in a row and earned 1 Week Point!' : '';
   }
+  function cueProgress() {
+    if (state.days===7) {
+      large.node.classList.add('week-complete');
+      return;
+    }
+    const next = large.segments[state.days];
+    next.classList.add('next-wedge');
+    if (!reducedMotion()) {
+      next.animate([
+        {transform:'rotate(0)'},
+        {transform:'rotate(-2.5deg)',offset:.28},
+        {transform:'rotate(2.5deg)',offset:.6},
+        {transform:'rotate(0)'}
+      ], {duration:520,easing:'ease-in-out'});
+    }
+  }
   function animateMini({days, fadedDays}) {
     if (reducedMotion()) return;
     if (fadedDays > 1) {
@@ -124,6 +140,8 @@
     flights.replaceChildren();
     sparks.replaceChildren();
     confetti.replaceChildren();
+    large.node.classList.remove('week-complete');
+    for (const segment of large.segments) segment.classList.remove('next-wedge');
     large.number.nextElementSibling?.remove();
     for (const element of [large.node,large.number,...large.segments]) {
       for (const animation of element.getAnimations()) animation.cancel();
@@ -182,7 +200,7 @@
       }
     }
     if (play && !reducedMotion()) void celebrate();
-    else { drawMini(); showProgress(); }
+    else { drawMini(); showProgress(); cueProgress(); }
     window.BAG_DAY_BACK?.sync();
   }
   function restoreFocus() {
@@ -199,6 +217,10 @@
         await Promise.race([fade.finished.catch(() => {}),wait(duration + 60)]);
       }
     }
+    sequence++;
+    celebrationRunning = false;
+    drawMini();
+    clearEffects();
     dialog.close();
     dialog.removeAttribute('data-dismissing');
     restoreFocus();
@@ -216,15 +238,7 @@
   button.onclick = () => open(Boolean(pendingCelebration));
   dialog.addEventListener('click', dismiss);
   dialog.addEventListener('cancel', event => { event.preventDefault(); void dismiss(); });
-  dialog.addEventListener('close', () => {
-    clearTimeout(dismissTimer);
-    sequence++;
-    celebrationRunning = false;
-    drawMini();
-    clearEffects();
-    restoreFocus();
-    window.BAG_DAY_BACK?.sync();
-  });
+  dialog.addEventListener('close', () => window.BAG_DAY_BACK?.sync());
   window.BAG_DAY_BACK?.register('weekStreak',{isOpen:()=>dialog.open,close:dismiss});
   document.addEventListener('close', scheduleCelebration, true);
 

@@ -1,0 +1,4 @@
+Frontend v1.1.326
+Changed: The next grey wedge wiggles once, completed rings glow until dismissal, and confetti finishes its last drop 120 ms sooner.
+Verified: Chrome checks passed at phone widths in both themes and with reduced motion, including auto-dismissal without celebration replay.
+Pending: Verify on a phone before publishing.
