@@ -1,0 +1,4 @@
+Frontend v1.1.322
+Changed: The 7-Day Challenge has a white panel rim, fine wedge outlines, beveled shading, and a focus cue around the panel instead of the title.
+Verified: Chrome checks passed at 320 px and 390 px in light and dark themes, including celebration and dismissal.
+Pending: Verify on a phone before publishing.

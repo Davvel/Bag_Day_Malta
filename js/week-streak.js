@@ -11,23 +11,31 @@
   const rollTime = 850;
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-  const ring = (node, radius, inset) => {
+  const sweep = 360 / 7;
+  function ringPoint(radius, angle) {
+    const radians = (angle - 90) * Math.PI / 180;
+    return [50 + radius * Math.cos(radians), 50 + radius * Math.sin(radians)];
+  }
+  const ring = (node, radius, inset, thickness = 0) => {
     const svg = node.querySelector('svg');
-    const circle = angle => {
-      const radians = (angle - 90) * Math.PI / 180;
-      return (50 + radius * Math.cos(radians)) + ' ' + (50 + radius * Math.sin(radians));
-    };
+    const arc = (r, to, direction) => ' A ' + r + ' ' + r + ' 0 0 ' + direction + ' ' + ringPoint(r,to).join(' ');
     const segments = Array.from({length:7}, (_, index) => {
-      const start = index * 360 / 7;
+      const start = index * sweep + inset;
+      const end = (index + 1) * sweep - inset;
       const path = document.createElementNS(svg.namespaceURI, 'path');
-      path.setAttribute('d', 'M ' + circle(start + inset) + ' A ' + radius + ' ' + radius + ' 0 0 1 ' + circle(start + 360 / 7 - inset));
+      const outer = radius + thickness / 2;
+      const inner = radius - thickness / 2;
+      const edge = 'M ' + ringPoint(outer,start).join(' ') + arc(outer,end,1);
+      path.setAttribute('d', thickness ? edge + ' L ' + ringPoint(inner,end).join(' ') + arc(inner,start,0) + ' Z' : edge);
+      if (thickness) path.classList.add('week-wedge');
       svg.append(path);
       return path;
     });
     return {node, segments, number:node.querySelector('strong')};
   };
   const mini = ring($('homeWeekRing'), 43, 5);
-  const large = ring($('detailWeekRing'), 40.5, 3.5);
+  const largeRadius = 40.5;
+  const large = ring($('detailWeekRing'), largeRadius, 3.5, 15.75);
   const flights = document.createElementNS(large.segments[0].namespaceURI, 'g');
   large.node.querySelector('svg').append(flights);
   let state, playedPreview, pendingCelebration, openTimer, celebrationRunning, sequence = 0;
@@ -75,13 +83,13 @@
       confetti.append(fleck);
     }
   }
-  function sparkAt(segment) {
-    const midpoint = segment.getPointAtLength(segment.getTotalLength() / 2);
+  function sparkAt(index) {
+    const [x,y] = ringPoint(largeRadius, (index + .5) * sweep);
     const burst = document.createElement('span');
     burst.className = 'week-impact';
-    burst.style.left = midpoint.x + '%';
-    burst.style.top = midpoint.y + '%';
-    const outward = Math.atan2(midpoint.y - 50, midpoint.x - 50);
+    burst.style.left = x + '%';
+    burst.style.top = y + '%';
+    const outward = Math.atan2(y - 50, x - 50);
     for (let index = 0; index < 5; index++) {
       const spark = document.createElement('span');
       const direction = outward + (index - 2) * .67;
@@ -115,7 +123,7 @@
     draw(large, 0, state.weeks - 1);
     large.node.setAttribute('aria-label', 'Completing day seven');
     message.textContent = 'You completed the week!';
-    for (const segment of large.segments) {
+    for (const [index, segment] of large.segments.entries()) {
       if (current !== sequence) return;
       const incoming = segment.cloneNode();
       incoming.classList.add('filled');
@@ -128,7 +136,7 @@
       if (current !== sequence) return;
       incoming.remove();
       segment.classList.add('filled');
-      sparkAt(segment);
+      sparkAt(index);
       segment.animate([
         {transform:'scale(.96)'},
         {transform:'scale(1.05)',offset:.52},
