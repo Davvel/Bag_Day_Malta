@@ -108,12 +108,15 @@
     const council=document.getElementById('councilPanel'),panel=document.getElementById('sponsorPanel');
     if(!panel)return;
     if(council){
-    council.replaceChildren();
+    const identitySlot=council.querySelector('#councilIdentity');
+    if(identitySlot)council.querySelector('.council-actions')?.remove();
+    else council.replaceChildren();
     const details=councilRows.find(r=>canonical(r.locality||r.council)===canonical(locality));
     const name=document.createElement('strong');name.textContent=details?.councilname||locality+' Local Council';const emblem=document.createElement('span');emblem.className='council-emblem';emblem.innerHTML='<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12 16 5l12 7H4ZM7 14v11m6-11v11m6-11v11m6-11v11M4 27h24"/></svg>';emblem.setAttribute('aria-hidden','true');const identity=document.createElement('div');identity.className='council-identity';identity.append(name);
     const website=safeURL(details?.website||details?.websiteurl),home=website?document.createElement('a'):document.createElement('div');home.className='council-home-link';home.append(emblem,identity);
     if(website){home.href=website;home.target='_blank';home.rel='noopener noreferrer';home.setAttribute('aria-label','Open '+name.textContent+' website (opens in a new tab)');home.title='Open '+name.textContent+' website';home.addEventListener('click',()=>window.BAG_DAY_ANALYTICS?.event('council_website_click',{placement_locality:locality}))}
-    council.append(home);
+    if(identitySlot)identitySlot.replaceChildren(home);
+    else council.append(home);
     const actions=document.createElement('div');actions.className='council-actions';
     const actionContent=(node,icon,label)=>{
       const image=document.createElement('img');image.src=new URL('icons/council-'+icon+'.svg',siteRoot).href;image.alt='';image.width=26;image.height=26;

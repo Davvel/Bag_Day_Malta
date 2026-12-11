@@ -24,7 +24,7 @@
   record.firstDay||=today;
   record.longest=Math.max(record.longest,record.current);
   try{localStorage.setItem(key,JSON.stringify(record));}catch(_){}
-  return record;
+  return {...record,creditedToday:true};
  }
  window.BAG_DAY_STREAK={snapshot,visit};
 })();

@@ -1,0 +1,4 @@
+Frontend v1.1.316
+Changed: Share and streak now sit in the council header. The heart rewards and former row below the bag card are removed.
+Verified: Chrome fixtures at 320 px and 390 px covered both themes, tap targets, daily credit, and the locality copy fallback.
+Pending: Verify the native share sheet on a phone before publishing.

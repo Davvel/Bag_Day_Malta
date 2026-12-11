@@ -505,8 +505,12 @@
     window.BAG_DAY_SHARING.update(locality);
     const streak=document.hidden||welcomeNeeded||settingsPage?window.BAG_DAY_STREAK.snapshot():window.BAG_DAY_STREAK.visit();
     const streakLabel=streak.current+' '+(streak.current===1?'day':'days');
-    $('homeStreakLabel').textContent=streakLabel;
+    $('homeStreakLabel').textContent=streak.current;
     $('homeStreak').setAttribute('aria-label','Daily-use streak: '+streakLabel);
+    if(streak.creditedToday&&!reducedMotion()){
+      const flame=$('homeStreak').querySelector('svg');
+      flame.animate([{transform:'translateY(0)'},{transform:'translateY(-3px) scale(1.12)'},{transform:'translateY(0)'}],{duration:420,easing:'ease-out'});
+    }
     recordSupportUsage();
     const c=t(),date=shownDate();
     dayOffset=Math.round((date-maltaToday())/86400000);
