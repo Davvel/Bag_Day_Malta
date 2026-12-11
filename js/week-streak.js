@@ -9,6 +9,7 @@
   const landingTime = 150;
   const reboundTime = 100;
   const rollTime = 850;
+  const previewPlaybackKey = 'bag-day-test-streak-played-v1';
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const sweep = 360 / 7;
@@ -38,7 +39,16 @@
   const large = ring($('detailWeekRing'), largeRadius, 3.5, 15.75);
   const flights = document.createElementNS(large.segments[0].namespaceURI, 'g');
   large.node.querySelector('svg').append(flights);
-  let state, playedPreview, pendingCelebration, openTimer, celebrationRunning, sequence = 0;
+  let state, playedPreview, pendingCelebration, openTimer, dismissTimer, celebrationRunning, sequence = 0;
+
+  function previewPlayed(id) {
+    if (playedPreview === id) return true;
+    try { return sessionStorage.getItem(previewPlaybackKey) === String(id); } catch { return false; }
+  }
+  function rememberPreview(id) {
+    playedPreview = id;
+    try { sessionStorage.setItem(previewPlaybackKey, String(id)); } catch {}
+  }
 
   function draw(target, days, weeks) {
     target.segments.forEach((segment, index) => segment.classList.toggle('filled', index < days));
@@ -162,8 +172,17 @@
     if (!state || dialog.open) return;
     pendingCelebration = null;
     dialog.showModal();
-    if (earned && !reducedMotion()) void celebrate();
-    else showProgress();
+    dismissTimer = setTimeout(dismiss, 10000);
+    let play = false;
+    if (earned) {
+      if (state.previewId === undefined) play = window.BAG_DAY_STREAK.claimCelebration();
+      else if (!previewPlayed(state.previewId)) {
+        rememberPreview(state.previewId);
+        play = true;
+      }
+    }
+    if (play && !reducedMotion()) void celebrate();
+    else { drawMini(); showProgress(); }
     window.BAG_DAY_BACK?.sync();
   }
   function restoreFocus() {
@@ -171,6 +190,7 @@
   }
   async function dismiss() {
     if (!dialog.open || dialog.hasAttribute('data-dismissing')) return;
+    clearTimeout(dismissTimer);
     if (!reducedMotion()) {
       dialog.setAttribute('data-dismissing', '');
       const fade = dialog.getAnimations().find(animation => animation.animationName === 'week-dismiss');
@@ -197,6 +217,7 @@
   dialog.addEventListener('click', dismiss);
   dialog.addEventListener('cancel', event => { event.preventDefault(); void dismiss(); });
   dialog.addEventListener('close', () => {
+    clearTimeout(dismissTimer);
     sequence++;
     celebrationRunning = false;
     drawMini();
@@ -216,9 +237,10 @@
       let next = canVisit && !preview && !test?.active ? streak.visit() : streak.snapshot();
       if (preview) {
         const days = preview.scenario === 'missed' ? 1 : Number(preview.scenario);
-        const play = canVisit && preview.id !== playedPreview;
-        if (play) playedPreview = preview.id;
-        next = {days,weeks:next.weeks+Number(days===7),creditedToday:play,earnedWeek:play&&days===7,fadedDays:preview.scenario==='missed'?5:0};
+        const play = canVisit && !previewPlayed(preview.id);
+        if (play && days!==7) rememberPreview(preview.id);
+        next = {days,weeks:next.weeks+Number(days===7),creditedToday:play&&(!pendingCelebration||state?.previewId!==preview.id),
+          celebrationPending:play&&days===7,fadedDays:preview.scenario==='missed'?5:0};
       }
       const displayChanged = !state || state.days !== next.days || state.weeks !== next.weeks || state.previewId !== preview?.id;
       if (displayChanged) {
@@ -227,7 +249,7 @@
         if (dialog.open) { sequence++; clearEffects(); }
       }
       state = {...next,previewId:preview?.id};
-      if (next.earnedWeek) pendingCelebration = true;
+      if (canVisit) pendingCelebration = Boolean(next.celebrationPending && (preview || !test?.active));
       drawMini();
       button.setAttribute('aria-label', title + ': ' + state.weeks + ' ' + pointLabel(state.weeks) + ', day ' + state.days + ' of 7');
       if (dialog.open && displayChanged) showProgress();

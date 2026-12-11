@@ -1,0 +1,4 @@
+Frontend v1.1.324
+Changed: The challenge panel fades out in 340 ms, and confetti finishes its last drop sooner.
+Verified: Timing and versioned stylesheet references checked.
+Pending: Verify the timing on a phone before publishing.

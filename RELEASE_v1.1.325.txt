@@ -1,0 +1,4 @@
+Frontend v1.1.325
+Changed: The challenge fades out after ten seconds. An earned celebration is marked as played in the browser when it opens, and the complete ring remains available on tap.
+Verified: Reload and legacy-record checks passed, along with Chrome tests for auto-dismissal, reduced motion, and isolated Test Mode replay.
+Pending: Verify on a phone before publishing.

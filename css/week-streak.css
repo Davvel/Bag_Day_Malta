@@ -68,7 +68,7 @@
 #weekStreakDialog:has(#weekStreakTitle:focus-visible) { outline: 2px solid #70d7b6; outline-offset: 3px; }
 [data-theme=light] #weekStreakDialog:has(#weekStreakTitle:focus-visible) { outline-color: #29785f; }
 #weekStreakDialog[data-dismissing],
-#weekStreakDialog[data-dismissing]::backdrop { animation: week-dismiss 270ms ease-out both; }
+#weekStreakDialog[data-dismissing]::backdrop { animation: week-dismiss 340ms ease-out both; }
 @keyframes week-dismiss {
   from { opacity: 1; }
   to { opacity: 0; }
@@ -103,13 +103,13 @@
   border-radius: 2px;
   background: var(--colour);
   opacity: 0;
-  animation: week-confetti 2.65s linear both;
+  animation: week-confetti 2.45s linear both;
 }
 @keyframes week-confetti {
   0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.5); animation-timing-function: ease-out; }
   10% { opacity: 1; }
-  24% { opacity: 1; transform: translate(var(--drift-x), var(--burst-y)) rotate(calc(var(--turn) / 2)); }
-  78% { opacity: 1; transform: translate(var(--drift-x), var(--drift-y)) rotate(calc(var(--turn) * .8)); animation-timing-function: ease-in; }
+  26% { opacity: 1; transform: translate(var(--drift-x), var(--burst-y)) rotate(calc(var(--turn) / 2)); }
+  84.4% { opacity: 1; transform: translate(var(--drift-x), var(--drift-y)) rotate(calc(var(--turn) * .8)); animation-timing-function: ease-in; }
   100% { opacity: 0; transform: translate(var(--drift-x), var(--fall-y)) rotate(var(--turn)); }
 }
 @media (prefers-reduced-motion: reduce) {
