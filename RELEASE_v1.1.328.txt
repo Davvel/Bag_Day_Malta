@@ -1,0 +1,4 @@
+Frontend v1.1.328
+Changed: The completed ring’s glow fades fully out and returns to peak brightness every 1.5 seconds, with a soft steady glow for reduced motion.
+Verified: Chrome checks covered peak and dim states, stationary wedges, both themes, and reduced motion.
+Pending: Verify on a phone before publishing.

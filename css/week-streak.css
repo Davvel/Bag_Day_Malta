@@ -42,9 +42,18 @@
   inset: -14px;
   background: radial-gradient(circle closest-side, #3cebad00 46%, #3cebad38 62%, #50ffc477 78%, #3cebad00 100%);
   pointer-events: none;
+  animation: week-halo-breathe 1.5s ease-in-out infinite;
 }
 .week-ring-large.week-complete .week-wedge.filled {
-  filter: drop-shadow(0 0 3px #8dffdb) drop-shadow(0 0 9px #31efacc9);
+  animation: week-wedge-breathe 1.5s ease-in-out infinite;
+}
+@keyframes week-halo-breathe {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+@keyframes week-wedge-breathe {
+  0%, 100% { filter: drop-shadow(0 0 3px #8dffdb) drop-shadow(0 0 9px #31efacc9); }
+  50% { filter: drop-shadow(0 0 3px #8dffdb00) drop-shadow(0 0 9px #31efac00); }
 }
 .week-idle-inner { stop-color: #3a5666; }
 .week-idle-face { stop-color: #577587; }
@@ -121,4 +130,6 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #weekConfetti, #weekSparks { display: none; }
+  .week-ring-large.week-complete::before { animation: none; opacity: .35; }
+  .week-ring-large.week-complete .week-wedge.filled { animation: none; filter: drop-shadow(0 0 3px #4fc4a380); }
 }
