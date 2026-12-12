@@ -91,13 +91,13 @@ function churchLink(href,label,text,mark){
  const action=document.createElement('span');
  action.className='church-link-mark';
  action.setAttribute('aria-hidden','true');
- action.textContent=mark;
+ action.innerHTML=mark;
  link.append(text,action);
  return link;
 }
 function directionsLink(church){
  const url='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+church.lat+','+church.lon;
- return churchLink(url,church.locality+', directions to '+church.name,church.locality,'\u{1F4CD}');
+ return churchLink(url,church.locality+', directions to '+church.name,church.locality,'<svg class="church-directions-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 21.5 12 12 21.5 2.5 12Z"/><path d="M9 15v-4h6m-2-2 2 2-2 2"/></svg>');
 }
 function churchWebsiteLink(church){
  const value=church.website||church.listing;
@@ -227,7 +227,7 @@ function churchRow(results,now){
  separator.setAttribute('aria-hidden','true');
  meta.append(locality,separator,distanceHelpButton(distanceText));
  locationStrip.append(meta);
- card.append(schedule,title,locationStrip);
+ card.append(title,locationStrip,schedule);
  return card;
 }
 function clearResults(){

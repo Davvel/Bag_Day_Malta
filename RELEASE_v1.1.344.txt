@@ -1,0 +1,4 @@
+Frontend v1.1.344
+Moved the church and locality above the Mass schedule, inset the schedule by 8 px, and added a directions arrow.
+Verified JavaScript syntax and diff whitespace.
+Pending visual verification at phone widths.
