@@ -294,6 +294,14 @@ function startingSoonApplies(search,currentMinute){
  const last=midnight+search.preset.to-(search.mode==='anytime'?0:1);
  return first<=currentMinute+recommendationWindowMinutes&&last>currentMinute;
 }
+function syncTomorrowHeading(search,now){
+ const heading=$('tomorrowTitle');
+ const tomorrow=followingDay(now.slice(0,10));
+ heading.hidden=search.start!==tomorrow;
+ if(heading.hidden)return;
+ const period=search.mode==='morning'?' Morning':search.mode==='evening'?' Evening':'';
+ heading.textContent='Tomorrow'+period+' — '+weekdayName.format(new Date(tomorrow+'T12:00:00Z'));
+}
 function renderChurchResults(){
  if(!displayedSearch)return;
  const currentMinute=currentWallMinutes();
@@ -309,12 +317,7 @@ function renderChurchResults(){
  const byTime=(a,b)=>a.time.localeCompare(b.time)||a.distance-b.distance;
  $('status').textContent='';
  renderEmptySearch(matches.length,now,currentMinute);
- const tomorrowHeading=$('tomorrowTitle');
- const nextDay=followingDay(now.slice(0,10));
- tomorrowHeading.hidden=!matches.length||displayedSearch.start!==nextDay||displayedSearch.mode!=='morning';
- if(!tomorrowHeading.hidden){
-  tomorrowHeading.textContent='Tomorrow Morning – '+weekdayName.format(new Date(nextDay+'T12:00:00Z'));
- }
+ syncTomorrowHeading(displayedSearch,now);
  const panel=$('recommendation');
  panel.replaceChildren();
  $('results').replaceChildren();
@@ -427,7 +430,7 @@ function offerSearchExpansion(){
 }
 $('expandSearch').addEventListener('close',()=>{
  if(searchInProgress||$('expandSearch').open)return;
- if(!$('upcoming').hidden&&!$('tomorrowTitle').hidden)return;
+ if(!$('tomorrowTitle').hidden)return;
  const action=[$('searchEveningInline'),$('seeTomorrowInline')].find(button=>!button.hidden);
  (action||$('context')).focus();
 });
@@ -444,7 +447,7 @@ async function revealTomorrow(){
  $('expandSearch').close();
  await search({origin});
  const title=$('tomorrowTitle');
- if(!$('expandSearch').open)(title.hidden||$('upcoming').hidden?$('context'):title).focus();
+ if(!$('expandSearch').open)(title.hidden?$('context'):title).focus();
 }
 $('seeTomorrowInDialog').addEventListener('click',revealTomorrow);
 $('seeTomorrowInline').addEventListener('click',revealTomorrow);
@@ -1276,7 +1279,9 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateTime
 window.addEventListener('bag-day-test-clock-changed',async()=>{
  while(searchInProgress)await new Promise(resolve=>setTimeout(resolve,100));
  const origin=displayedSearch?.origin;
- $('searchDate').value='';
+ const appliedDate=$('searchDate').value&&displayedSearch?.start;
+ const today=maltaNow().slice(0,10);
+ $('searchDate').value=appliedDate&&appliedDate>=today?appliedDate:'';
  quickDateDraft=null;
  lastExpansionCriteria='';
  clearResults();
