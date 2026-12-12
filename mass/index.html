@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.340"></script>
+<head><script src="../app-config.js?v=1.1.341"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -82,10 +82,11 @@
     .church-location{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 10px 0;padding:6px 5px 6px 8px;border-radius:9px;background:color-mix(in srgb,var(--panel),var(--accent) 10%)}
     .church-meta{display:flex;align-items:center;gap:5px;min-width:0;margin:0;color:var(--ink);font-size:15px;line-height:1.3}
     .church-meta strong,.church-distance{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    .church-meta strong{flex:0 2 auto;font-weight:850;font-size:16px}
+    .church-meta strong{flex:0 2 auto;font-weight:850;font-size:1.2rem}
     .church-distance{flex:0 0 auto;max-width:calc(100% - 28px);min-height:32px;padding:3px 0;border:0;border-radius:4px;background:none;color:var(--ink);font:inherit;font-size:17px;text-align:left;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
     .church-distance:hover{color:var(--mint)}
-    .church-link-action{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;min-height:44px;padding-inline:5px;border:1px solid var(--edge);border-radius:8px;background:var(--page);color:var(--mint);font:700 .75rem/1.2 system-ui;white-space:nowrap}
+    .locality-pin{margin-inline-start:.18em;font-size:.78em}
+    .church-link-action{display:inline-grid;place-items:center;flex:none;width:44px;height:44px}
     .church-link-action svg{width:26px;height:24px;flex:none}
     .church-location .directions-link{display:flex;flex:none;width:auto;height:auto;min-height:44px;border:0;border-radius:8px;background:none}
     .church-location .directions-link:hover .church-link-action{border-color:var(--mint)}
@@ -490,7 +491,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.340"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.341"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
