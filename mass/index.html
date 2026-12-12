@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.350"></script>
+<head><script src="../app-config.js?v=1.1.351"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -87,12 +87,13 @@
     .icon-link{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--accent);border-radius:12px;background:#123d5b;color:#e8fffb;text-decoration:none}
     .icon-link:focus-visible,button:focus-visible{outline:3px solid #f5cf66;outline-offset:3px}
     .mass-report-dialog{width:min(calc(100% - 28px),420px);max-height:calc(100dvh - 28px);padding:20px;border:1px solid var(--edge);border-radius:16px;background:var(--panel);color:var(--ink)}
-    .mass-report-dialog:has(.mass-report-google){color-scheme:dark;border:2px solid #fff;border-radius:20px;box-shadow:0 22px 70px #0009;background:#102e44;color:#f1f7fc}
+    .mass-report-dialog:has(.mass-report-google){--report-inset:20px;padding:var(--report-inset);color-scheme:dark;border:2px solid #fff;border-radius:20px;box-shadow:0 22px 70px #0009;background:#102e44;color:#f1f7fc}
     .mass-report-google{display:flex;justify-content:center;margin-block:16px 8px}
     .mass-report-google+[role=status]:empty{display:none}
+    .mass-report-dialog:has(.mass-report-google) .filter-panel-header{margin:calc(-1 * var(--report-inset)) calc(-1 * var(--report-inset)) 12px;padding:8px var(--report-inset);background:#173f54;border-radius:inherit;border-end-start-radius:0;border-end-end-radius:0}
     .mass-report-dialog:has(.mass-report-google) .filter-panel-header h2{margin:0}
     .mass-report-dialog:has(.mass-report-google)>p{margin:6px 0}
-    @media(max-width:430px){.mass-report-dialog:has(.mass-report-google){padding:16px;border-radius:17px}}
+    @media(max-width:430px){.mass-report-dialog:has(.mass-report-google){--report-inset:16px;border-radius:17px}}
     .mass-report-dialog::backdrop{background:#020b14b8;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
     .mass-report-dialog h2{margin:0 0 12px;font-size:20px}
     .mass-report-dialog button{min-height:44px;padding:8px 12px;border:1px solid var(--edge);border-radius:8px;background:var(--page);color:var(--ink);font:inherit;cursor:pointer}
