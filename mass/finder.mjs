@@ -1,7 +1,7 @@
 import {readCached,checkSchedules} from './cache.mjs?v=1.1.252';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes,massEntryId} from './schedule.mjs?v=1.1.285';
-import {openMassReport,showMassConfirmation} from './reporting.mjs?v=1.1.307';
+import {openMassReport,showMassConfirmation} from './reporting.mjs?v=1.1.349';
 import {massStillVisible,reachableRecommendation,orderChurchGroups} from './arrival.mjs?v=1.1.257';
 
 const $=id=>document.getElementById(id);
@@ -202,7 +202,14 @@ function churchRow(results,now){
   const hasStarted=date===today&&offset<0;
   row.append(timeToggle);
   row.append(language);
-  if(!hasStarted&&mass.entryId&&church.reportingEnabled===true){
+  if(hasStarted){
+   const started=document.createElement('span');
+   started.className='started';
+   const minutesAgo=Math.ceil(-offset);
+   started.textContent='Started '+minutesAgo+' min ago';
+   row.append(started);
+  }
+  if(mass.entryId&&church.reportingEnabled===true){
    row.classList.add('church-time-reportable');
    const flag=document.createElement('button');
    flag.type='button';
@@ -212,13 +219,6 @@ function churchRow(results,now){
    flag.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 1c5-4 9 4 14 0v10c-5 4-9-4-14 0"/></svg>';
    flag.onclick=()=>openMassReport({churchId:church.id,churchName:church.name,entryId:mass.entryId,time:clock,occurrenceDate:date,viewedDate:displayedSearch.start});
    row.append(flag);
-  }
-  if(hasStarted){
-   const started=document.createElement('span');
-   started.className='started';
-   const minutesAgo=Math.ceil(-offset);
-   started.textContent='Started '+minutesAgo+' min ago';
-   row.append(started);
   }
   if(clock==='00:00'){
    const note=document.createElement('span');

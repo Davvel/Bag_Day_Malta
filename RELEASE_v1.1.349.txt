@@ -1,0 +1,4 @@
+Frontend v1.1.349
+Centered Google sign-in in the high-contrast report dialog and restored flags on reportable started Mass rows.
+Verified JavaScript syntax, diff whitespace, and reporting asset version references.
+Pending browser verification of Google sign-in.

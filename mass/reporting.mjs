@@ -93,7 +93,11 @@ export async function openMassReport(mass){
  if(!navigator.onLine){notice('Report a Mass time','Connect to the internet to report a Mass time.');return}
  const operation=++generation,box=element('div'),status=element('p','Loading Google sign-in\u2026');
  status.setAttribute('role','status');
- show('Sign in to report an incorrect Mass time',box,status,button('Cancel',()=>dialog.close()));
+ box.className='mass-report-google';
+ const cancel=button('Cancel',()=>dialog.close());
+ cancel.className='mass-report-cancel';
+ show('Report Incorrect Mass Time',element('p',mass.churchName+' \u00b7 '+mass.time),
+  element('p','Sign in to send a correction.'),box,status,cancel);
  try{
   const [config]=await Promise.all([request('report-config'),loadGoogle()]);
   if(!dialog.open||generation!==operation)return;
