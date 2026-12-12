@@ -80,7 +80,7 @@ function searchPreset(mode,from,to){
  const minutes=clock=>wallMinutes('1970-01-01T'+clock);
  return {label:from+'–'+to,from:minutes(from),to:minutes(to)+1};
 }
-function iconLink(href,label,svg,className=''){
+function iconLink(href,label,caption,svg,className){
  const link=document.createElement('a');
  link.className='icon-link '+className;
  link.href=href;
@@ -88,12 +88,17 @@ function iconLink(href,label,svg,className=''){
  link.rel='noopener noreferrer';
  link.setAttribute('aria-label',label);
  link.title=label;
- link.innerHTML=svg;
+ const action=document.createElement('span');
+ action.className='church-link-action';
+ action.innerHTML=svg;
+ action.append(caption);
+ link.append(action);
  return link;
 }
 function directionsLink(church){
  const url='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+church.lat+','+church.lon;
- return iconLink(url,'Get driving directions to '+church.name,'<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.3 10.1 20 2.8c.8-.4 1.6.4 1.2 1.2l-7.3 16.7c-.4.9-1.7.7-1.9-.2l-1.4-6.7-6.7-1.4c-.9-.2-1.1-1.5-.2-1.9Zm8.7 2.8 1.1 5.2 5.7-12.9-12.9 5.7 5.2 1.1 4.1-4.1 1 1-4.2 4Z"/></svg>');
+ return iconLink(url,'Directions to '+church.name,'Directions',
+  '<svg viewBox="0 0 32 28" aria-hidden="true"><path d="m2 6 9-3 10 3 9-3v17l-9 3-10-3-9 3Z" fill="#d0f0e2" stroke="#468474" stroke-width="1.5" stroke-linejoin="round"/><path d="M11 3v17M21 6v17M4 13l5-3 8 2 4-2 7 2" fill="none" stroke="#72a795" stroke-width="1.3"/><path d="m11 18 2-4h9l3 4 2 1v5H9v-5Z" fill="#df4946" stroke="#8e292b" stroke-width="1.2" stroke-linejoin="round"/><path d="m14 15.5-1 2.5h10l-2-2.5Z" fill="#ffefea"/><circle cx="13" cy="24" r="2" fill="#263e4d"/><circle cx="23" cy="24" r="2" fill="#263e4d"/></svg>','directions-link');
 }
 function churchWebsiteLink(church){
  const value=church.website||church.listing;
@@ -101,7 +106,8 @@ function churchWebsiteLink(church){
  try{
   const url=new URL(value);
   if(!['https:','http:'].includes(url.protocol))return null;
-  return iconLink(url.href,'Open church page for '+church.name,'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h7v7M21 3 10 14"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>','website-link');
+  return iconLink(url.href,'Church info for '+church.name,'Church info',
+   '<svg viewBox="0 0 32 28" aria-hidden="true"><circle cx="17" cy="13" r="11" fill="#c6e8f4" stroke="#477f99" stroke-width="1.5"/><path d="M6 13h22M8 8h18M8 18h18M17 2c-7 5-7 17 0 22m0-22c7 5 7 17 0 22" fill="none" stroke="#689bb0" stroke-width="1"/><path d="M12 9v6l-7 5h2v6h16v-6h2l-7-5V9l-3-3Z" fill="#fff3db" stroke="#24485b" stroke-width="1.5" stroke-linejoin="round"/><path d="M15 3v5m-2-3h4m-3 21v-4a1.5 1.5 0 0 1 3 0v4" fill="none" stroke="#24485b" stroke-width="1.4" stroke-linecap="round"/></svg>','website-link');
  }catch{return null}
 }
 const cardDate=new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
@@ -227,11 +233,6 @@ function churchRow(results,now){
  separator.setAttribute('aria-hidden','true');
  meta.append(locality,separator,distanceHelpButton(distanceText));
  const directions=directionsLink(church);
- const directionsLabel=document.createElement('span');
- directionsLabel.className='church-directions-label';
- directionsLabel.textContent='Directions';
- directions.prepend(directionsLabel);
- directions.setAttribute('aria-label','Directions to '+church.name);
  locationStrip.append(meta,directions);
  card.append(title,locationStrip,schedule);
  return card;
