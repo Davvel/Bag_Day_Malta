@@ -92,12 +92,15 @@ function churchLink(href,label,text,mark){
  action.className='church-link-mark';
  action.setAttribute('aria-hidden','true');
  action.innerHTML=mark;
- link.append(text,action);
+ const labelText=document.createElement('span');
+ labelText.className='church-link-text';
+ labelText.textContent=text;
+ link.append(labelText,action);
  return link;
 }
 function directionsLink(church){
  const url='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+church.lat+','+church.lon;
- return churchLink(url,church.locality+', directions to '+church.name,church.locality,'<svg class="church-directions-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5 21.5 12 12 21.5 2.5 12Z"/><path d="M9 15v-4h6m-2-2 2 2-2 2"/></svg>');
+ return churchLink(url,church.locality+', directions to '+church.name,church.locality,'<svg class="church-directions-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg>');
 }
 function churchWebsiteLink(church){
  const value=church.website||church.listing;
@@ -105,7 +108,7 @@ function churchWebsiteLink(church){
  try{
   const url=new URL(value);
   if(!['https:','http:'].includes(url.protocol))return null;
-  return churchLink(url.href,church.name+', church website',church.name,'\u2197');
+  return churchLink(url.href,church.name+', church website',church.name, '<svg class="church-directions-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h7v7m0-7-10 10m8-1v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>' );
  }catch{return null}
 }
 const cardDate=new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
@@ -141,7 +144,14 @@ function churchRow(results,now){
  const title=document.createElement('h3');
  title.className='church-name';
  const website=churchWebsiteLink(church);
- title.append(website||church.name);
+ title.title=church.name;
+ if(website)title.append(website);
+ else{
+  const name=document.createElement('span');
+  name.className='church-link-text';
+  name.textContent=church.name;
+  title.append(name);
+ }
  if(/^\d{4}-\d{2}-\d{2}$/.test(church.confirmation?.date||'')&&Number.isFinite(Date.parse(church.confirmation.date))){
   title.classList.add('church-confirmed');
   const badge=document.createElement('button');
@@ -170,7 +180,7 @@ function churchRow(results,now){
    dateHeading.textContent=dateLabel+cardDate.format(new Date(date+'T12:00:00Z'));
    times=document.createElement('ul');
    times.className='church-day';
-   schedule.append(times);
+   schedule.append(dateHeading,times);
   }
   const row=document.createElement('li');
   row.className='church-time-row';
@@ -187,14 +197,7 @@ function churchRow(results,now){
   language.textContent=languageLabel(mass.languages);
   const offset=mass.minutes-current;
   row.append(timeToggle);
-  if(dateHeading)row.append(dateHeading);
-  if(date===today&&offset<0){
-   row.classList.add('church-time-started');
-   const started=document.createElement('span');
-   started.className='started';
-   started.textContent='Started '+(-offset)+' min ago';
-   row.append(started);
-  }
+  row.append(language);
   if(mass.entryId&&church.reportingEnabled===true){
    row.classList.add('church-time-reportable');
    const flag=document.createElement('button');
@@ -206,7 +209,14 @@ function churchRow(results,now){
    flag.onclick=()=>openMassReport({churchId:church.id,churchName:church.name,entryId:mass.entryId,time:clock,occurrenceDate:date,viewedDate:displayedSearch.start});
    row.append(flag);
   }
-  row.append(language);
+  if(date===today&&offset<0){
+   row.classList.add('church-time-started');
+   const started=document.createElement('span');
+   started.className='started';
+   const minutesAgo=Math.ceil(-offset);
+   started.textContent='Started '+minutesAgo+(minutesAgo===1?' minute ago':' minutes ago');
+   row.append(started);
+  }
   if(clock==='00:00'){
    const note=document.createElement('span');
    note.className='church-time-note';
@@ -227,7 +237,7 @@ function churchRow(results,now){
  separator.setAttribute('aria-hidden','true');
  meta.append(locality,separator,distanceHelpButton(distanceText));
  locationStrip.append(meta);
- card.append(title,locationStrip,schedule);
+ card.append(title,schedule,locationStrip);
  return card;
 }
 function clearResults(){
@@ -302,8 +312,8 @@ function renderChurchResults(){
  const panel=$('recommendation');
  panel.replaceChildren();
  $('results').replaceChildren();
- panel.hidden=!recommendIfSoon;
- if(recommendIfSoon){
+ panel.hidden=!recommendation;
+ if(recommendation){
   const header=document.createElement('header');
   header.className='recommendation-header';
   const title=document.createElement('h2');
@@ -311,21 +321,12 @@ function renderChurchResults(){
   title.textContent='Starting Soon';
   header.append(title);
   panel.append(header);
-  if(recommendation){
-   const minutes=Math.ceil(recommendation.minutes-currentMinute);
-   const countdown=document.createElement('span');
-   countdown.className='recommendation-countdown';
-   countdown.textContent='In '+minutes+(minutes===1?' minute':' minutes');
-   header.append(countdown);
-   panel.append(churchRow([recommendation],now));
-  }else{
-   const message=document.createElement('p');
-   const matchingSoon=visibleMatches.some(row=>row.minutes>currentMinute&&row.minutes<=currentMinute+recommendationWindowMinutes);
-   message.textContent=matchingSoon
-    ?'No reachable Mass starts in the next 45 minutes.'
-    :'No Mass matches your filters in the next 45 minutes.';
-   panel.append(message);
-  }
+  const minutes=Math.ceil(recommendation.minutes-currentMinute);
+  const countdown=document.createElement('span');
+  countdown.className='recommendation-countdown';
+  countdown.textContent='In '+minutes+' min';
+  header.append(countdown);
+  panel.append(churchRow([recommendation],now));
  }
  const remaining=visibleMatches.filter(result=>result!==recommendation);
  $('sortMode').hidden=!remaining.length&&!recommendation;

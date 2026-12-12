@@ -1,0 +1,4 @@
+Frontend v1.1.345
+Updated church headers, indented times, clickable localities, and the conditional Starting Soon panel.
+Verified syntax, diff whitespace, and the five-minute result cutoff.
+Pending visual verification at phone widths.
