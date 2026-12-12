@@ -91,11 +91,12 @@ function churchLink(href,label,text,mark){
  const action=document.createElement('span');
  action.className='church-link-mark';
  action.setAttribute('aria-hidden','true');
- action.innerHTML=mark;
+ action.innerHTML=mark||'';
  const labelText=document.createElement('span');
  labelText.className='church-link-text';
  labelText.textContent=text;
- link.append(labelText,action);
+ link.append(labelText);
+ if(mark)link.append(action);
  return link;
 }
 function directionsLink(church){
@@ -138,6 +139,7 @@ document.addEventListener('click',event=>{
 });
 function churchRow(results,now){
  const result=results[0];
+ const showDates=results.some(mass=>mass.time.slice(0,10)!==displayedSearch.start);
  const church=result.church;
  const card=document.createElement('article');
  card.className='church-row';
@@ -180,7 +182,8 @@ function churchRow(results,now){
    dateHeading.textContent=dateLabel+cardDate.format(new Date(date+'T12:00:00Z'));
    times=document.createElement('ul');
    times.className='church-day';
-   schedule.append(dateHeading,times);
+   if(showDates)schedule.append(dateHeading);
+   schedule.append(times);
   }
   const row=document.createElement('li');
   row.className='church-time-row';
@@ -230,12 +233,15 @@ function churchRow(results,now){
  const meta=document.createElement('p');
  meta.className='church-meta';
  const locality=document.createElement('strong');
- locality.append(directionsLink(church));
+ const directions=directionsLink(church);
+ locality.append(directions);
  const distanceText=cardDistance.format(result.distance)+' km from '+displayedSearch.distanceOrigin;
  const separator=document.createElement('span');
  separator.textContent='·';
  separator.setAttribute('aria-hidden','true');
- meta.append(locality,separator,distanceHelpButton(distanceText));
+ const distance=churchLink(directions.href,distanceText+', directions to '+church.name,distanceText);
+ distance.className='church-distance';
+ meta.append(locality,separator,distance);
  locationStrip.append(meta);
  card.append(title,schedule,locationStrip);
  return card;
@@ -397,7 +403,7 @@ let lastExpansionCriteria='';
 function offerSearchExpansion(){
  const dialog=$('expandSearch');
  if(searchInProgress||!displayedSearch||displayedMatches.length||hasPendingQuickFilters()||
-    ['settingsBackdrop','pickerBackdrop','distanceHelpBackdrop','timeModalBackdrop','localityPickerBackdrop'].some(id=>!$(id).hidden))return;
+    ['settingsBackdrop','pickerBackdrop','timeModalBackdrop','localityPickerBackdrop'].some(id=>!$(id).hidden))return;
  const search=displayedSearch;
  const now=maltaNow(),current=currentWallMinutes();
  const eveningAvailable=canSearchEvening(now,current);
@@ -505,30 +511,8 @@ function syncFilterControls(){
 }
 let settingsSnapshot=null;
 let settingsReturnFocus=null;
-function distanceHelpButton(distanceText){
- const button=document.createElement('button');
- button.type='button';
- button.className='church-distance';
- button.textContent=distanceText;
- button.title=distanceText;
- button.setAttribute('aria-haspopup','dialog');button.setAttribute('aria-controls','distanceHelp');
- button.addEventListener('click',()=>showDistanceHelp(button));
- return button;
-}
-let helpReturnFocus=null;
-function showDistanceHelp(trigger){
- helpReturnFocus=trigger;
- $('distanceHelpBackdrop').hidden=false;syncModalState();$('closeDistanceHelp').focus();
-}
-function hideDistanceHelp(){
- $('distanceHelpBackdrop').hidden=true;syncModalState();
- const trigger=helpReturnFocus?.isConnected?helpReturnFocus:$('context');
- trigger?.focus();
-}
-$('closeDistanceHelp').addEventListener('click',hideDistanceHelp);
-$('distanceHelpBackdrop').addEventListener('click',event=>{if(event.target===$('distanceHelpBackdrop'))hideDistanceHelp()});
 function syncModalState(){
- const active=!$('localityPickerBackdrop').hidden?'localityPickerBackdrop':!$('distanceHelpBackdrop').hidden?'distanceHelpBackdrop':!$('timeModalBackdrop').hidden?'timeModalBackdrop':!$('pickerBackdrop').hidden?'pickerBackdrop':!$('settingsBackdrop').hidden?'settingsBackdrop':null;
+ const active=!$('localityPickerBackdrop').hidden?'localityPickerBackdrop':!$('timeModalBackdrop').hidden?'timeModalBackdrop':!$('pickerBackdrop').hidden?'pickerBackdrop':!$('settingsBackdrop').hidden?'settingsBackdrop':null;
  const locked=document.body.classList.contains('radius-locked');
  document.body.style.overflow=active?'hidden':'';
  for(const child of document.body.children)child.inert=active?child.id!==active:locked&&quickFilterBackdrop.has(child);
@@ -1020,14 +1004,13 @@ document.addEventListener('keydown',event=>{
  if($('expandSearch').open)return;
  if(event.key==='Escape'){
   if(!$('localityPickerBackdrop').hidden){event.preventDefault();closeLocalityChoices()}
-  else if(!$('distanceHelpBackdrop').hidden){event.preventDefault();hideDistanceHelp()}
   else if(!$('timeModalBackdrop').hidden){event.preventDefault();closeTimeModal()}
   else if(!$('pickerBackdrop').hidden){event.preventDefault();closeDateTimePicker()}
   else if(!$('settingsBackdrop').hidden){event.preventDefault();hideSettings(true)}
   return;
  }
  if(event.key!=='Tab')return;
- const container=!$('localityPickerBackdrop').hidden?$('localityPicker'):!$('distanceHelpBackdrop').hidden?$('distanceHelp'):!$('timeModalBackdrop').hidden?$('timeModal'):!$('pickerBackdrop').hidden?document.querySelector('.date-time-picker'):!$('settingsBackdrop').hidden?$('settings'):null;
+ const container=!$('localityPickerBackdrop').hidden?$('localityPicker'):!$('timeModalBackdrop').hidden?$('timeModal'):!$('pickerBackdrop').hidden?document.querySelector('.date-time-picker'):!$('settingsBackdrop').hidden?$('settings'):null;
  if(!container)return;
  const focusable=[...container.querySelectorAll('button:not([disabled]),select:not([disabled]),input:not([disabled]),a[href]')].filter(item=>item.tabIndex>=0&&item.getClientRects().length>0);
  if(!focusable.length)return;
