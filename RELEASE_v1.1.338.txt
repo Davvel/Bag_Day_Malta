@@ -1,0 +1,4 @@
+Frontend v1.1.338
+Changed: The wider-search button says “Try to find a mass within” and shows the offered distance.
+Verified: Checked the 5 km and 10 km labels, JavaScript syntax, and versioned asset references.
+Pending: Publish when ready.

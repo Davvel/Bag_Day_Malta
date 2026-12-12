@@ -1,0 +1,4 @@
+Frontend v1.1.337
+Changed: Choosing tomorrow morning starts an actual 2 km search and updates both distance controls and the summary.
+Verified: Focused checks covered the transition from 10 km and 40 km, the morning filter, and a manual change to 1 km.
+Pending: Verify on a phone before publishing.

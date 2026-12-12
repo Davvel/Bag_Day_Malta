@@ -19,8 +19,6 @@ let churches=[];
 let schedulesLoaded=false;
 let searchId=0;
 let displayedMatches=[];
-let tomorrowMatches=[];
-let tomorrowRevealed=false;
 let displayedSearch=null;
 let selectedChurchId='';
 let displayedRecommendation=null;
@@ -37,6 +35,9 @@ function wallMinutes(value){
  const [year,month,day]=date.split('-').map(Number);
  const [hour,minute]=time.slice(0,5).split(':').map(Number);
  return Date.UTC(year,month-1,day,hour,minute)/60000;
+}
+function followingDay(day){
+ return new Date(Date.parse(day+'T00:00:00Z')+86400000).toISOString().slice(0,10);
 }
 function currentWallMinutes(){
  if(window.BAG_DAY_TEST_CLOCK?.active)return wallMinutes(maltaNow());
@@ -239,12 +240,11 @@ function clearResults(){
  $('expandSearch').close();
  $('recommendation').replaceChildren();$('recommendation').hidden=true;
  $('results').replaceChildren();$('upcoming').hidden=true;
- $('tomorrowMasses').hidden=true;$('tomorrowResults').replaceChildren();
- tomorrowMatches=[];
- tomorrowRevealed=false;
+ $('tomorrowTitle').hidden=true;
  displayedMatches=[];displayedSearch=null;displayedRecommendation=null;
  $('emptySearch').hidden=true;
  $('seeTomorrowInline').hidden=true;
+ $('searchEveningInline').hidden=true;
  syncChurchFilter();
 }
 function fitCardDistances(){
@@ -298,9 +298,13 @@ function renderChurchResults(){
  const byChurch=$('sortMode').value==='church';
  const byTime=(a,b)=>a.time.localeCompare(b.time)||a.distance-b.distance;
  $('status').textContent='';
- const tomorrowAvailable=canShowTomorrow(now,currentMinute);
- renderEmptySearch(matches.length,tomorrowAvailable);
- renderTomorrow(tomorrowAvailable,now);
+ renderEmptySearch(matches.length,now,currentMinute);
+ const tomorrowHeading=$('tomorrowTitle');
+ const nextDay=followingDay(now.slice(0,10));
+ tomorrowHeading.hidden=!matches.length||displayedSearch.start!==nextDay||displayedSearch.mode!=='morning';
+ if(!tomorrowHeading.hidden){
+  tomorrowHeading.textContent='Tomorrow Morning – '+weekdayName.format(new Date(nextDay+'T12:00:00Z'));
+ }
  const panel=$('recommendation');
  panel.replaceChildren();
  $('results').replaceChildren();
@@ -352,73 +356,108 @@ function renderChurchResults(){
 }
 function canShowTomorrow(now,currentMinute){
  const start=displayedSearch?.start;
- return Boolean(start===now.slice(0,10)&&!displayedMatches.length&&tomorrowMatches.length&&currentMinute>wallMinutes(start+'T19:00'));
+ return start===now.slice(0,10)&&!displayedMatches.length&&currentMinute>wallMinutes(start+'T19:00');
 }
-function renderTomorrow(available,now){
- const visible=available&&tomorrowRevealed;
- $('tomorrowMasses').hidden=!visible;
- const results=$('tomorrowResults');
- results.replaceChildren();
- if(!visible)return;
- $('tomorrowTitle').textContent='Tomorrow Morning – '+weekdayName.format(new Date(displayedSearch.nextDay+'T12:00:00Z'));
- for(const mass of tomorrowMatches)results.append(churchRow([mass],now));
+function canSearchEvening(now,currentMinute){
+ const search=displayedSearch;
+ return search?.start===now.slice(0,10)&&search.mode==='morning'&&!displayedMatches.length&&
+  currentMinute>=wallMinutes(search.start+'T00:00')+timePresets.morning.to;
 }
-function renderEmptySearch(matchCount,tomorrowAvailable){
+const statusClock=new Intl.DateTimeFormat('en-GB',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'UTC'});
+function renderEmptySearch(matchCount,now,currentMinute){
  const panel=$('emptySearch');
+ const tomorrowAvailable=canShowTomorrow(now,currentMinute);
+ const eveningAvailable=canSearchEvening(now,currentMinute);
  $('seeTomorrowInline').hidden=!tomorrowAvailable;
- panel.hidden=!!matchCount||(tomorrowAvailable&&tomorrowRevealed);
+ $('searchEveningInline').hidden=!eveningAvailable;
+ panel.hidden=!!matchCount;
  if(panel.hidden)return;
- const {start,locality,language,radius,preset,locationLabel,originLabel}=displayedSearch;
- const criteria=['Within '+radius+' km of '+locationLabel,shortDate(start,true),preset.label,locality&&'Only '+locality,language].filter(Boolean).join(' · ');
- const title=tomorrowAvailable?'No Masses found for today':'No Masses found';
- $('emptySearchMessage').textContent=title+'. '+criteria;
- $('expandSearchTitle').textContent='No mass found within '+radius+' km';
+ const {start,locality,language,radius,preset,originLabel,originLocality,usingGps,mode}=displayedSearch;
+ const today=now.slice(0,10);
+ const day=start===today?'Today':start===followingDay(today)?'Tomorrow':shortDate(start,true);
+ const criteria=[day,preset.label,language||'Any language',locality&&'Only '+locality].filter(Boolean).join(' · ');
+ const title='No mass found within '+radius+' km';
+ const finalSearch=!eveningAvailable&&!tomorrowAvailable&&!nextExpansionRadius(radius);
+ const message=finalSearch?'Sorry, no Mass was found with your current filters.':title+'.';
+ if($('emptySearchMessage').textContent!==message)$('emptySearchMessage').textContent=message;
+ $('emptySearchFilters').textContent='Filters: '+criteria+(finalSearch?' · '+radius+' km':'');
+ $('expandSearchFilters').textContent='Filters: '+criteria;
+ $('expandSearchTitle').textContent=title;
  $('expandSearchCriteria').textContent='Searched from '+originLabel;
- const changes=[];
- if(radius<maximumRadius)changes.push('increasing the search distance');
- if(locality)changes.push('choosing All localities');
- if(language)changes.push('selecting Any language');
- changes.push('changing the date or time');
- $('emptySearchHint').textContent='Try '+new Intl.ListFormat('en-GB',{type:'disjunction'}).format(changes)+'.';
+ const gps=usingGps?'GPS on'+(originLocality?' ('+originLocality+')':''):'GPS off · Searching from '+originLocality;
+ $('emptySearchClock').textContent=shortDate(today)+' · '+statusClock.format(new Date(now+'Z'))+' Malta time · '+gps;
+ let hint='';
+ if(eveningAvailable)hint='Morning is selected. No upcoming morning Mass today.';
+ else if(start===today&&mode==='morning')hint='No upcoming morning Mass today.';
+ else if(start===today&&mode==='evening')hint='Looking for evening Masses today.';
+ else if(start===today&&mode==='anytime')hint=currentMinute>=wallMinutes(today+'T00:00')+timePresets.evening.from
+  ?'Looking for Mass later today.':'Looking for upcoming Masses at any time today.';
+ $('emptySearchHint').textContent=hint;
+ $('emptySearchHint').hidden=!hint;
 }
 function nextExpansionRadius(radius){
- return [5,10,maximumRadius].find(distance=>distance>radius);
+ return [5,10].find(distance=>distance>radius);
 }
 let lastExpansionCriteria='';
 function offerSearchExpansion(){
  const dialog=$('expandSearch');
- if(tomorrowRevealed||searchInProgress||!displayedSearch||displayedMatches.length||hasPendingQuickFilters()||
+ if(searchInProgress||!displayedSearch||displayedMatches.length||hasPendingQuickFilters()||
     ['settingsBackdrop','pickerBackdrop','distanceHelpBackdrop','timeModalBackdrop','localityPickerBackdrop'].some(id=>!$(id).hidden))return;
  const search=displayedSearch;
- const radius=nextExpansionRadius(search.radius);
- const tomorrowAvailable=canShowTomorrow(maltaNow(),currentWallMinutes());
- const offerKey=JSON.stringify([search.start,search.radius,search.locationLabel,search.locality,search.language,search.preset.label,tomorrowAvailable]);
- if(!radius&&!tomorrowAvailable){
+ const now=maltaNow(),current=currentWallMinutes();
+ const eveningAvailable=canSearchEvening(now,current);
+ const radius=eveningAvailable?undefined:nextExpansionRadius(search.radius);
+ const tomorrowAvailable=canShowTomorrow(now,current);
+ const offerKey=JSON.stringify([search.start,search.radius,search.originLabel,search.locality,search.language,search.preset.label,tomorrowAvailable,eveningAvailable]);
+ if(!radius&&!tomorrowAvailable&&!eveningAvailable){
   if(dialog.open)dialog.close();
   return;
  }
  if(offerKey===lastExpansionCriteria)return;
  lastExpansionCriteria=offerKey;
  $('expandSearchRadius').hidden=!radius;
- if(radius)$('expandRadiusLabel').textContent='Find Mass within '+radius+' km';
+ if(radius){
+  const tomorrowMorning=search.mode==='morning'&&search.start===followingDay(now.slice(0,10));
+  $('expandRadiusLabel').textContent=(tomorrowMorning?'Try tomorrow morning within ':'Try to find a mass within ')+radius+' km';
+ }
  $('seeTomorrowInDialog').hidden=!tomorrowAvailable;
+ $('searchEveningInDialog').hidden=!eveningAvailable;
  if(!dialog.open)dialog.showModal();
 }
 $('expandSearch').addEventListener('close',()=>{
  if(searchInProgress||$('expandSearch').open)return;
- if(!$('tomorrowMasses').hidden)return;
- ($('seeTomorrowInline').hidden?$('context'):$('seeTomorrowInline')).focus();
+ if(!$('upcoming').hidden&&!$('tomorrowTitle').hidden)return;
+ const action=[$('searchEveningInline'),$('seeTomorrowInline')].find(button=>!button.hidden);
+ (action||$('context')).focus();
 });
 $('expandSearchClose').addEventListener('click',()=>$('expandSearch').close());
-function revealTomorrow(){
+async function revealTomorrow(){
  if(searchInProgress||!canShowTomorrow(maltaNow(),currentWallMinutes()))return;
- tomorrowRevealed=true;
+ const {origin,nextDay}=displayedSearch;
+ $('radius').value=pageRadius.value=String(defaultRadius);
+ $('searchDate').value=nextDay;
+ setTimeMode('morning');
+ quickDateDraft=null;
+ quickTimeDraft=null;
+ updateSearchControls();
  $('expandSearch').close();
- renderChurchResults();
- $('tomorrowTitle').focus();
+ await search({origin});
+ const title=$('tomorrowTitle');
+ if(!$('expandSearch').open)(title.hidden||$('upcoming').hidden?$('context'):title).focus();
 }
 $('seeTomorrowInDialog').addEventListener('click',revealTomorrow);
 $('seeTomorrowInline').addEventListener('click',revealTomorrow);
+function searchThisEvening(){
+ if(searchInProgress||!canSearchEvening(maltaNow(),currentWallMinutes()))return;
+ const {origin}=displayedSearch;
+ setTimeMode('evening');
+ quickTimeDraft=null;
+ updateSearchControls();
+ $('expandSearch').close();
+ void search({origin});
+}
+$('searchEveningInline').addEventListener('click',searchThisEvening);
+$('searchEveningInDialog').addEventListener('click',searchThisEvening);
 $('expandSearchRadius').addEventListener('click',()=>{
  if(searchInProgress||!displayedSearch)return;
  const radius=nextExpansionRadius(displayedSearch.radius);
@@ -914,7 +953,7 @@ for(const type of ['click','focusin'])document.addEventListener(type,event=>{
 });
 const pageRadius=$('pageRadius').querySelector('input');
 const quickTimeButtons=[...$('quickTimeFilters').querySelectorAll('button')];
-const quickFilterBackdrop=new Set(document.querySelectorAll('.page-header,#massDataNotice,#status,#resultsToolbar,#recommendation,#emptySearch,#upcoming,#tomorrowMasses,#sponsorDock'));
+const quickFilterBackdrop=new Set(document.querySelectorAll('.page-header,#massDataNotice,#status,#resultsToolbar,#recommendation,#emptySearch,#upcoming,#sponsorDock'));
 let quickTimeDraft=null;
 let quickDateDraft=null;
 let applyingFilters=false;
@@ -1021,7 +1060,6 @@ function stopLoading(){
 }
 async function search({countUsage=true,origin,wideningRadius}={}){
  if(!schedulesLoaded||searchInProgress)return;
- if(countUsage)tomorrowRevealed=false;
  searchInProgress=true;
  showLoading(wideningRadius?'Searching within '+wideningRadius+' km…':undefined);
  const feedbackDelay=wideningRadius?new Promise(resolve=>setTimeout(resolve,1500)):null;
@@ -1095,7 +1133,7 @@ async function runSearch({preserveRadiusDraft,origin}){
   })
   .catch(error=>console.warn('Mass finder sponsor banner failed',error));
  const date=start;
- const nextDay=new Date(Date.parse(date+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+ const nextDay=followingDay(date);
  const midnight=wallMinutes(date+'T00:00');
  // Read tomorrow too: its 00:00 service also belongs at the end of today's list.
  const dates=[date,nextDay];
@@ -1117,17 +1155,11 @@ async function runSearch({preserveRadiusDraft,origin}){
    const nextMidnight=time===nextDay+'T00:00';
    return (nextMidnight&&mode==='anytime')||(minutes>=midnight+preset.from&&minutes<midnight+preset.to);
   });
- const nextMidnight=wallMinutes(nextDay+'T00:00');
- const tomorrowRadius=Math.min(radius,defaultRadius);
- tomorrowMatches=nearby.filter(({minutes,distance})=>
-  distance<=tomorrowRadius&&minutes>=nextMidnight+timePresets.morning.from&&minutes<nextMidnight+timePresets.morning.to
- ).sort((a,b)=>a.minutes-b.minutes||a.distance-b.distance);
  displayedMatches=matches;
  const distanceOrigin=usingGps?'you':home.name;
  const originLocality=usingGps?nearestLocality(latitude,longitude):home.name;
- const locationLabel=usingGps?(originLocality||'your location')+' (GPS)':originLocality;
  const originLabel=usingGps?'your location'+(originLocality?' ('+originLocality+')':''):originLocality;
- displayedSearch={start,nextDay,locality:selectedLocality,language:MASS_LANGUAGES[languageCode],radius,preset,distanceOrigin,locationLabel,originLabel,mode,origin:{latitude,longitude}};
+ displayedSearch={start,nextDay,locality:selectedLocality,language:MASS_LANGUAGES[languageCode],radius,preset,distanceOrigin,originLocality,originLabel,usingGps,mode,origin:{latitude,longitude}};
  if(matches.length){
   lastExpansionCriteria='';
   $('expandSearch').close();

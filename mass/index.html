@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.335"></script>
+<head><script src="../app-config.js?v=1.1.339"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -31,6 +31,8 @@
     :root[data-theme=light] .empty-search{border-color:#b52f3b}
     .empty-search p{margin:0}
     .empty-search p+p{margin-top:5px;color:var(--muted);font-size:14px}
+    #emptySearchMessage{font-weight:750}
+    #expandSearchFilters{color:var(--muted);font-size:14px}
     .settings-data-date{grid-column:1/-1;margin:4px 0 0;color:var(--muted);font-size:13px}
     .search-modal-backdrop{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:clamp(14px,4vh,36px);background:#020b14b8;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
     .search-modal-backdrop[hidden]{display:none}
@@ -216,9 +218,8 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .empty-search-action{min-height:52px;padding:10px 14px;border:1px solid var(--mint);border-radius:10px;background:var(--mint);color:var(--page);font:inherit;font-weight:700;line-height:1.3;text-align:start;cursor:pointer}
     .empty-search-action:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px}
     .empty-search-action svg{width:24px;height:24px;flex:none}
-    #seeTomorrowInline{margin-top:12px}
-    #tomorrowMasses{border-top:3px solid var(--mint);margin-top:16px;padding-top:12px}
-    #tomorrowTitle{margin:0 0 12px;font-size:clamp(16px,5vw,22px)}
+    .empty-search .empty-search-actions:has(button:not([hidden])){margin-top:12px}
+    #tomorrowTitle{border-top:3px solid var(--mint);margin:16px 0 12px;padding-top:12px;font-size:clamp(16px,5vw,22px)}
     #distanceHelpBackdrop{z-index:1000}#distanceHelp p{color:var(--muted)}
     #pageRadius{align-items:center}
     .picker-backdrop{background:#020b14e8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -446,31 +447,36 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   </div>
   <section id="recommendation" hidden aria-labelledby="startingSoonTitle"></section>
   <div id="emptySearch" class="empty-search" hidden>
-    <div role="status">
-      <p id="emptySearchMessage"></p>
-      <p id="emptySearchHint"></p>
+    <p id="emptySearchMessage" role="status"></p>
+    <p id="emptySearchFilters"></p>
+    <p id="emptySearchHint" hidden></p>
+    <p id="emptySearchClock"></p>
+    <div class="empty-search-actions">
+      <button id="searchEveningInline" class="empty-search-action" type="button" aria-controls="upcoming" hidden>Search this evening</button>
+      <button id="seeTomorrowInline" class="empty-search-action" type="button" aria-controls="upcoming" hidden>Check for mass tomorrow morning</button>
     </div>
-    <button id="seeTomorrowInline" class="empty-search-action" type="button" aria-controls="tomorrowMasses" hidden>Check for mass tomorrow morning</button>
   </div>
   <section id="upcoming" hidden aria-label="Upcoming Masses">
+    <h2 id="tomorrowTitle" tabindex="-1" hidden></h2>
     <div id="results"></div>
   </section>
-  <section id="tomorrowMasses" hidden aria-labelledby="tomorrowTitle">
-    <h2 id="tomorrowTitle" tabindex="-1"></h2>
-    <div id="tomorrowResults"></div>
-  </section>
-  <dialog id="expandSearch" class="filter-panel" aria-labelledby="expandSearchTitle" aria-describedby="expandSearchCriteria">
+  <dialog id="expandSearch" class="filter-panel" aria-labelledby="expandSearchTitle" aria-describedby="expandSearchCriteria expandSearchFilters">
     <header class="filter-panel-header">
       <h2 id="expandSearchTitle" class="filter-panel-title">No mass found</h2>
       <button id="expandSearchClose" class="bag-close" type="button" aria-label="Close search expansion" autofocus></button>
     </header>
     <p id="expandSearchCriteria"></p>
+    <p id="expandSearchFilters"></p>
     <div class="empty-search-actions">
       <button id="expandSearchRadius" class="empty-search-action" type="button" hidden>
         <span id="expandRadiusLabel"></span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke-dasharray="2 3"/><path d="M17 10c0 3-5 7-5 7s-5-4-5-7a5 5 0 0 1 10 0Z"/><circle cx="12" cy="10" r="1"/></svg>
       </button>
-      <button id="seeTomorrowInDialog" class="empty-search-action" type="button" aria-controls="tomorrowMasses" hidden>
+      <button id="searchEveningInDialog" class="empty-search-action" type="button" aria-controls="upcoming" hidden>
+        <span>Search this evening</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15.1A8.4 8.4 0 0 1 8.9 4a8.6 8.6 0 1 0 11.1 11.1Z"/></svg>
+      </button>
+      <button id="seeTomorrowInDialog" class="empty-search-action" type="button" aria-controls="upcoming" hidden>
         <span>Check for mass tomorrow morning</span>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 6h8m-3-3 3 3-3 3"/></svg>
       </button>
@@ -484,7 +490,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.335"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.339"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>

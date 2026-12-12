@@ -1,0 +1,4 @@
+Frontend v1.1.339
+Changed: Empty Mass searches show applied filters, Malta time and GPS status, with evening and tomorrow actions and a final empty message.
+Verified: Focused checks covered the evening option, the 19:00 cutoff, tomorrow’s 2/5/10 km sequence, and Chrome layout in both themes.
+Pending: Verify on a phone before publishing.

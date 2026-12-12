@@ -1,0 +1,4 @@
+Frontend v1.1.336
+Changed: The empty-search popup stops widening at 10 km. Manual distance controls still allow 40 km.
+Verified: Focused checks covered the 5 km and 10 km offers, tomorrow-only and inline states, and the manual maximum.
+Pending: Verify on a phone before publishing.
