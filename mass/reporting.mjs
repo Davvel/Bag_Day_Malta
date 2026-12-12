@@ -24,10 +24,14 @@ function button(text,action){
  return node;
 }
 function show(title,...content){
+ const header=typeof title==='string'?reportHeading(title):title;
+ dialog.replaceChildren(header,...content);
+ if(!dialog.open)dialog.showModal();
+}
+function reportHeading(title){
  const heading=element('h2',title);
  heading.id='massReportTitle';
- dialog.replaceChildren(heading,...content);
- if(!dialog.open)dialog.showModal();
+ return heading;
 }
 function notice(title,text){
  const close=button('',()=>dialog.close());
@@ -94,10 +98,14 @@ export async function openMassReport(mass){
  const operation=++generation,box=element('div'),status=element('p','Loading Google sign-in\u2026');
  status.setAttribute('role','status');
  box.className='mass-report-google';
- const cancel=button('Cancel',()=>dialog.close());
- cancel.className='mass-report-cancel';
- show('Report Incorrect Mass Time',element('p',mass.churchName+' \u00b7 '+mass.time),
-  element('p','Sign in to send a correction.'),box,status,cancel);
+ const header=element('header');
+ header.className='filter-panel-header';
+ const close=button('',()=>dialog.close());
+ close.className='bag-close';
+ close.setAttribute('aria-label','Close report dialog');
+ header.append(reportHeading('Report Incorrect Mass Time'),close);
+ show(header,element('p',mass.churchName+' \u00b7 '+(mass.displayTime||mass.time)),
+  element('p','Sign in to send a correction.'),box,status);
  try{
   const [config]=await Promise.all([request('report-config'),loadGoogle()]);
   if(!dialog.open||generation!==operation)return;

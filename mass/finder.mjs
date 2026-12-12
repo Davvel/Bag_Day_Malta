@@ -1,7 +1,7 @@
 import {readCached,checkSchedules} from './cache.mjs?v=1.1.252';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes,massEntryId} from './schedule.mjs?v=1.1.285';
-import {openMassReport,showMassConfirmation} from './reporting.mjs?v=1.1.349';
+import {openMassReport,showMassConfirmation} from './reporting.mjs?v=1.1.350';
 import {massStillVisible,reachableRecommendation,orderChurchGroups} from './arrival.mjs?v=1.1.257';
 
 const $=id=>document.getElementById(id);
@@ -217,7 +217,7 @@ function churchRow(results,now){
    flag.setAttribute('aria-label','Report an incorrect Mass time at '+church.name+' at '+clock);
    flag.setAttribute('aria-haspopup','dialog');
    flag.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4m0 1c5-4 9 4 14 0v10c-5 4-9-4-14 0"/></svg>';
-   flag.onclick=()=>openMassReport({churchId:church.id,churchName:church.name,entryId:mass.entryId,time:clock,occurrenceDate:date,viewedDate:displayedSearch.start});
+   flag.onclick=()=>openMassReport({churchId:church.id,churchName:church.name,entryId:mass.entryId,time:clock,displayTime:time.textContent,occurrenceDate:date,viewedDate:displayedSearch.start});
    row.append(flag);
   }
   if(clock==='00:00'){
