@@ -143,12 +143,7 @@ function churchRow(results,now){
  const title=document.createElement('h3');
  title.className='church-name';
  const website=churchWebsiteLink(church);
- if(website){
-  const name=document.createElement('span');
-  name.textContent=church.name;
-  website.prepend(name);
-  title.append(website);
- }else title.textContent=church.name;
+ title.textContent=church.name;
  if(/^\d{4}-\d{2}-\d{2}$/.test(church.confirmation?.date||'')&&Number.isFinite(Date.parse(church.confirmation.date))){
   title.classList.add('church-confirmed');
   const badge=document.createElement('button');
@@ -167,16 +162,18 @@ function churchRow(results,now){
  const tomorrow=new Date(Date.parse(today+'T00:00:00Z')+86400000).toISOString().slice(0,10);
  const current=wallMinutes(now);
  let day='', times;
+ let singleLanguage;
  for(const mass of results){
   const date=mass.time.slice(0,10),clock=mass.time.slice(11,16);
+  let dateHeading;
   if(date!==day){
-   const dateHeading=document.createElement('h4');
+   dateHeading=document.createElement('span');
    dateHeading.className='church-date';
    const dateLabel=date===today?'Today, ':date===tomorrow?'Tomorrow, ':'';
    dateHeading.textContent=dateLabel+cardDate.format(new Date(date+'T12:00:00Z'));
    times=document.createElement('ul');
    times.className='church-day';
-   schedule.append(dateHeading,times);
+   schedule.append(times);
   }
   const row=document.createElement('li');
   row.className='church-time-row';
@@ -193,6 +190,7 @@ function churchRow(results,now){
   language.textContent=languageLabel(mass.languages);
   const offset=mass.minutes-current;
   row.append(timeToggle);
+  if(dateHeading)row.append(dateHeading);
   if(date===today&&offset<0){
    row.classList.add('church-time-started');
    const started=document.createElement('span');
@@ -200,7 +198,7 @@ function churchRow(results,now){
    started.textContent='Started '+(-offset)+' min ago';
    row.append(started);
   }
-  row.append(language);
+  if(results.length===1)singleLanguage=language;
   if(mass.entryId&&church.reportingEnabled===true){
    row.classList.add('church-time-reportable');
    const flag=document.createElement('button');
@@ -212,6 +210,7 @@ function churchRow(results,now){
    flag.onclick=()=>openMassReport({churchId:church.id,churchName:church.name,entryId:mass.entryId,time:clock,occurrenceDate:date,viewedDate:displayedSearch.start});
    row.append(flag);
   }
+  if(results.length>1)row.append(language);
   if(clock==='00:00'){
    const note=document.createElement('span');
    note.className='church-time-note';
@@ -238,8 +237,16 @@ function churchRow(results,now){
  separator.setAttribute('aria-hidden','true');
  meta.append(locality,separator,distanceHelpButton(distanceText));
  const directions=directionsLink(church);
- locationStrip.append(meta,directions);
- card.append(title,locationStrip,schedule);
+ locationStrip.append(meta);
+ const footer=document.createElement('div');
+ footer.className='church-footer';
+ if(singleLanguage)footer.append(singleLanguage);
+ const actions=document.createElement('div');
+ actions.className='church-actions';
+ if(website)actions.append(website);
+ actions.append(directions);
+ footer.append(actions);
+ card.append(schedule,title,locationStrip,footer);
  return card;
 }
 function clearResults(){

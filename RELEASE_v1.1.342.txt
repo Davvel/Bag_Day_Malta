@@ -1,0 +1,4 @@
+Frontend v1.1.342
+Changed to a time-first Mass card with a unified background and grouped location actions.
+Verified JavaScript syntax, versioned asset references, and diff whitespace.
+Pending visual verification at phone widths.
