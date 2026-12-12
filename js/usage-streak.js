@@ -24,8 +24,7 @@
 
   function snapshot(date = new Date()) {
     const record = read();
-    const gap = calendarDay(dateFormat.format(date)) - calendarDay(record.lastDay);
-    const days = gap > 1 || (gap === 1 && record.days === 7) ? 0 : record.days;
+    const days = record.days === 7 && dateFormat.format(date) > record.lastDay ? 0 : record.days;
     return {...record, days};
   }
 
@@ -35,12 +34,11 @@
     if (record.lastDay && today <= record.lastDay) {
       return {...record, celebrationPending:today===record.lastDay&&record.celebrationPending===true};
     }
-    const missed = record.lastDay && calendarDay(today) - calendarDay(record.lastDay) > 1;
-    const days = !missed && record.days < 7 ? record.days + 1 : 1;
+    const days = record.days % 7 + 1;
     const earnedWeek = days === 7;
     const updated = {weeks:record.weeks + Number(earnedWeek), days, lastDay:today, celebrationPending:earnedWeek};
     write(updated);
-    return {...updated, creditedToday:true, fadedDays:missed ? record.days : 0};
+    return {...updated, creditedToday:true};
   }
 
   function claimCelebration(date = new Date()) {

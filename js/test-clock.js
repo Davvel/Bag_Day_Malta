@@ -15,7 +15,7 @@
   const read = () => {
     try { return sessionStorage.getItem(storageKey); } catch { return null; }
   };
-  const validScenario = value => typeof value === 'string' && /^(?:[1-7]|missed)$/.test(value);
+  const validScenario = value => typeof value === 'string' && /^[1-7]$/.test(value);
   const isRefreshStreak = preview => Number.isSafeInteger(preview?.refreshWeeks) && preview.refreshWeeks >= 0;
   const newPreviewId = previous => Math.max(Date.now(), (previous?.id ?? 0) + 1);
   function readStreak() {
@@ -71,8 +71,7 @@
     else stamp.removeAttribute('datetime');
     const previewLabel = banner.querySelector('[data-test-streak]');
     const refreshStreak = isRefreshStreak(streakPreview);
-    previewLabel.textContent = !streakPreview ? '' : streakPreview.scenario === 'missed'
-      ? 'Streak preview · After a missed day'
+    previewLabel.textContent = !streakPreview ? ''
       : (refreshStreak?'Refresh streak test':'Streak preview') + ' · Day ' + streakPreview.scenario + ' of 7';
     if (!section) return;
     section.hidden = !allowed;

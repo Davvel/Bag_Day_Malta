@@ -4,6 +4,7 @@
   const dialog = $('weekStreakDialog');
   const title = $('weekStreakTitle').textContent;
   const message = $('weekStreakMessage');
+  const progress = $('weekStreakProgress');
   const confetti = $('weekConfetti');
   const sparks = $('weekSparks');
   const landingTime = 150;
@@ -39,7 +40,7 @@
   const large = ring($('detailWeekRing'), largeRadius, 3.5, 15.75);
   const flights = document.createElementNS(large.segments[0].namespaceURI, 'g');
   large.node.querySelector('svg').append(flights);
-  let state, playedPreview, pendingCelebration, openTimer, dismissTimer, celebrationRunning, sequence = 0;
+  let state, playedPreview, pendingCelebration, openTimer, celebrationRunning, homeOpened = false, sequence = 0;
 
   function previewPlayed(id) {
     if (playedPreview === id) return true;
@@ -61,9 +62,10 @@
   const pointLabel = weeks => weeks === 1 ? 'Week Point' : 'Week Points';
   function showProgress() {
     draw(large, state.days, state.weeks);
-    large.node.setAttribute('aria-label', state.weeks + ' ' + pointLabel(state.weeks) + ', day ' + state.days + ' of 7');
+    large.node.setAttribute('aria-label', state.weeks + ' ' + pointLabel(state.weeks));
+    progress.textContent = state.days + ' of 7 days collected';
     message.textContent = state.days === 7
-      ? 'Well done! You used Bag Day seven days in a row and earned 1 Week Point!' : '';
+      ? 'Well done! You collected seven visit days and earned 1 Week Point!' : '';
   }
   function cueProgress() {
     if (state.days===7) {
@@ -72,14 +74,8 @@
     }
     large.segments[state.days].classList.add('next-wedge');
   }
-  function animateMini({days, fadedDays}) {
+  function animateMini(days) {
     if (reducedMotion()) return;
-    if (fadedDays > 1) {
-      const green = getComputedStyle(mini.segments[0]).stroke;
-      for (const segment of mini.segments.slice(1, fadedDays)) {
-        segment.animate([{stroke:green},{stroke:getComputedStyle(segment).stroke}], {duration:520, easing:'ease-out'});
-      }
-    }
     mini.segments[days - 1].animate([{opacity:1},{opacity:.26},{opacity:1},{opacity:.4},{opacity:1}], {duration:480});
   }
   function celebrateWithConfetti() {
@@ -142,8 +138,9 @@
     celebrationRunning = true;
     const current = ++sequence;
     draw(large, 0, state.weeks - 1);
-    large.node.setAttribute('aria-label', 'Completing day seven');
-    message.textContent = 'You completed the week!';
+    large.node.setAttribute('aria-label', 'Collecting your seventh day');
+    progress.textContent = '7 of 7 days collected';
+    message.textContent = '';
     for (const [index, segment] of large.segments.entries()) {
       if (current !== sequence) return;
       const incoming = segment.cloneNode();
@@ -181,7 +178,6 @@
     if (!state || dialog.open) return;
     pendingCelebration = null;
     dialog.showModal();
-    dismissTimer = setTimeout(dismiss, 10000);
     let play = false;
     if (earned) {
       if (state.previewId === undefined) play = window.BAG_DAY_STREAK.claimCelebration();
@@ -199,7 +195,6 @@
   }
   async function dismiss() {
     if (!dialog.open || dialog.hasAttribute('data-dismissing')) return;
-    clearTimeout(dismissTimer);
     if (!reducedMotion()) {
       dialog.setAttribute('data-dismissing', '');
       const fade = dialog.getAnimations().find(animation => animation.animationName === 'week-dismiss');
@@ -241,11 +236,11 @@
       const streak = window.BAG_DAY_STREAK;
       let next = canVisit && !preview && !test?.active ? streak.visit() : streak.snapshot();
       if (preview) {
-        const days = preview.scenario === 'missed' ? 1 : Number(preview.scenario);
+        const days = Number(preview.scenario);
         const play = canVisit && days>0 && !previewPlayed(preview.id);
         if (play && days!==7) rememberPreview(preview.id);
         next = {days,weeks:preview.refreshWeeks??(next.weeks+Number(days===7)),creditedToday:play&&(!pendingCelebration||state?.previewId!==preview.id),
-          celebrationPending:play&&days===7,fadedDays:preview.scenario==='missed'?5:0};
+          celebrationPending:play&&days===7};
       }
       const displayChanged = !state || state.days !== next.days || state.weeks !== next.weeks || state.previewId !== preview?.id;
       if (displayChanged) {
@@ -256,9 +251,12 @@
       state = {...next,previewId:preview?.id};
       if (canVisit) pendingCelebration = Boolean(next.celebrationPending && (preview || !test?.active));
       drawMini();
-      button.setAttribute('aria-label', title + ': ' + state.weeks + ' ' + pointLabel(state.weeks) + ', day ' + state.days + ' of 7');
-      if (dialog.open && displayChanged) showProgress();
-      if (next.creditedToday) animateMini(next);
+      button.setAttribute('aria-label', 'Weeks. ' + title + ': ' + state.weeks + ' ' + pointLabel(state.weeks) + ', ' + state.days + ' of 7 days collected');
+      if (dialog.open && displayChanged) { showProgress(); cueProgress(); }
+      if (canVisit && !homeOpened) {
+        homeOpened = true;
+        mini.node.classList.add('week-ring-intro');
+      } else if (next.creditedToday) animateMini(next.days);
       if (canVisit) scheduleCelebration();
     }
   };

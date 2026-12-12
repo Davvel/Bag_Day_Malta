@@ -17,6 +17,12 @@
 }
 .week-ring path.filled { stroke: #58e3a8; }
 .week-ring-small { width: 34px; }
+#councilPanel .home-quick-actions button { grid-template-rows: 34px auto; }
+.week-ring-intro svg { animation: week-ring-intro .5s ease-in-out 3; }
+@keyframes week-ring-intro {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .43; }
+}
 .week-ring-large { position: relative; width: min(212px, 100%); margin: 8px auto 0; }
 .week-ring-large svg { overflow: visible; }
 .week-ring-large .week-wedge {
@@ -98,6 +104,8 @@
 #weekStreakDialog header,
 .week-streak-body { position: relative; z-index: 1; }
 .week-streak-body { text-align: center; }
+#weekStreakProgress { margin: 14px 0 2px; font-size: .95rem; font-weight: 750; }
+.week-streak-tagline { margin: 0; color: #b6d6de; font-size: .8rem; }
 
 #weekSparks { position: absolute; inset: 0; pointer-events: none; }
 .week-impact { position: absolute; }
@@ -136,6 +144,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #weekConfetti, #weekSparks { display: none; }
+  .week-ring-intro svg { animation: none; }
   .week-ring-large .week-wedge.next-wedge { animation: none; }
   .week-ring-large.week-complete::before { animation: none; opacity: .35; }
   .week-ring-large.week-complete .week-wedge.filled { animation: none; filter: drop-shadow(0 0 3px #4fc4a380); }

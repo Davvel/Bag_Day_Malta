@@ -1,0 +1,4 @@
+Frontend v1.1.333
+Changed: Collect seven visit days at your own pace. Home labels the ring Weeks, and the popup shows progress and stays open until dismissed.
+Verified: Saved progress, missed days, repeat visits, rollover, and Chrome checks for both themes, three opening pulses, reduced motion, and dismissal.
+Pending: Verify on a phone before publishing.
