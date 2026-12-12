@@ -789,6 +789,7 @@ $('resetSearch').addEventListener('click',()=>{
  updateSearchControls();hideSettings(false);search();
 });
 $('gpsEnabled').addEventListener('change',()=>{
+ $('searchGpsHelp').hidden=true;
  if(!$('gpsEnabled').checked){
   $('place').value=offlineDefaultPlace();
   $('radius').value=String(maximumRadius);
@@ -1036,7 +1037,7 @@ function stopLoading(){
  for(const control of $('pageRadius').querySelectorAll('button,select'))control.disabled=false;
  syncRadiusStepper(pageRadius);
 }
-async function search({countUsage=true,origin,wideningRadius}={}){
+async function search({countUsage=true,origin,wideningRadius,fromSettings=false}={}){
  if(!schedulesLoaded||searchInProgress)return;
  searchInProgress=true;
  showLoading(wideningRadius?'Searching within '+wideningRadius+' km…':undefined);
@@ -1045,6 +1046,7 @@ async function search({countUsage=true,origin,wideningRadius}={}){
  try{
   if(await runSearch({preserveRadiusDraft:!countUsage,origin})){
    if(feedbackDelay)await feedbackDelay;
+   if(fromSettings)hideSettings(false);
    renderChurchResults();
    if(countUsage&&!window.BAG_DAY_TEST_CLOCK?.active)window.BAG_DAY_ANALYTICS?.event('mass_search');
   }
@@ -1099,7 +1101,11 @@ async function runSearch({preserveRadiusDraft,origin}){
    latitude=coordinates.latitude;longitude=coordinates.longitude;
    updateContext(start,all?'All localities (GPS)':'GPS location · nearest locality '+nearestLocality(latitude,longitude),effectiveRadius,preset,selectedLocality);
   }catch{
-   if(sequence===searchId){clearResults();updateContext(start,'Location unavailable',effectiveRadius,preset,selectedLocality);$('status').textContent='Try GPS again or use your saved home locality.';showSettings()}
+   if(sequence===searchId){clearResults();updateContext(start,'Location unavailable',effectiveRadius,preset,selectedLocality);$('status').textContent='Location is unavailable.';showSettings();
+    const help=$('searchGpsHelp');
+    help.textContent='Location is unavailable. Turn on Location Services and allow Bag Day Malta to use your location, or turn off GPS here to search from your saved home locality.';
+    help.hidden=false;
+    help.focus();}
    return;
   }
  }
@@ -1149,9 +1155,9 @@ async function runSearch({preserveRadiusDraft,origin}){
 $('filters').addEventListener('submit',event=>{
  event.preventDefault();
  updateSearchControls();
- if($('applySearch').disabled)return;
- hideSettings(false);
- search();
+ if($('applySearch').disabled||searchInProgress)return;
+ $('searchGpsHelp').hidden=true;
+ search({fromSettings:true});
 });
 function applySchedules(data){
  churches=data.churches;

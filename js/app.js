@@ -65,6 +65,12 @@
   let lastGpsAttempt = 0;
 
   let locationFailed = false;
+  const gpsHelp='Location is unavailable. Turn on Location Services and allow Bag Day Malta to use your location, or choose your locality manually.';
+  function updateGpsHelp(){
+    const status=$('homeGpsHelp');
+    status.textContent=followLocation&&locationFailed?gpsHelp:'';
+    status.hidden=!status.textContent;
+  }
   // Saved drafts distinguish interrupted first-use setup from existing installs.
   const welcomeDraftKey='bag-day-welcome-draft-v1';
   const welcomeCompleteKey='bag-day-welcome-complete-v1';
@@ -86,12 +92,12 @@
   }
   function suggestWelcomeLocality(){
     if(!welcomeNeeded)return;
-    if(detected && !$('welcomeLocality').value){
+    if(!locationFailed && detected && !$('welcomeLocality').value){
       suggestedHome=detected;
       $('welcomeLocality').value=detected;
       $('welcomeNext').disabled=false;
     }
-    $('welcomeGps').textContent=detected?'Suggested locality: '+detected+'. Confirm below.':'Location is unavailable. Choose your home from the list.';
+    $('welcomeGps').textContent=!locationFailed&&detected?'Suggested locality: '+detected+'. Confirm below.':gpsHelp;
   }
   $('welcomeLocality').onchange=()=>{
     suggestedHome=$('welcomeLocality').value;
@@ -874,7 +880,7 @@
     return null;
   }
 
-  function detectionUnavailable() {analyticsEvent('gps_unavailable');locationFailed=true;suggestWelcomeLocality();}
+  function detectionUnavailable() {analyticsEvent('gps_unavailable');locationFailed=true;updateGpsHelp();suggestWelcomeLocality();}
   function detectLocation() {
     if(!navigator.geolocation){detectionUnavailable();return;}
     if(Date.now()-lastGpsAttempt<60000)return;
@@ -891,6 +897,7 @@
         if(!newlyDetected){detectionUnavailable();return;}
         detected=newlyDetected;
         locationFailed=false;
+        updateGpsHelp();
         // GPS may establish a home only before a home has been saved.
         // A manual choice made while GPS was pending always wins.
         if(welcomeNeeded)suggestWelcomeLocality();
@@ -922,11 +929,11 @@
   $('timeOverlay').onclick=e=>{if(e.target===$('timeOverlay'))closeTimeInfo();};
   $('keepLocalityMode').onchange=()=>{
     if(!$('keepLocalityMode').checked)return;
-    followLocation=false;temporaryView=null;localStorage.setItem(followLocationKey,'false');render();
+    followLocation=false;temporaryView=null;localStorage.setItem(followLocationKey,'false');updateGpsHelp();render();
   };
   $('followLocationMode').onchange=()=>{
     if(!$('followLocationMode').checked)return;
-    followLocation=true;temporaryView=null;localStorage.setItem(followLocationKey,'true');analyticsEvent('follow_location_enabled');detectLocation();render();
+    followLocation=true;temporaryView=null;localStorage.setItem(followLocationKey,'true');analyticsEvent('follow_location_enabled');lastGpsAttempt=0;updateGpsHelp();detectLocation();render();
   };
   $('closeSettings').onclick=closeSettings;
   $('homeLocalitySelect').onchange=()=>saveHomeLocality($('homeLocalitySelect').value);

@@ -1,0 +1,4 @@
+Frontend v1.1.352
+Explained unavailable GPS in onboarding and Settings, and kept Mass Settings open on location failure.
+Verified JavaScript syntax, status wiring, and diff whitespace.
+Pending verification on a device with Location Services turned off.

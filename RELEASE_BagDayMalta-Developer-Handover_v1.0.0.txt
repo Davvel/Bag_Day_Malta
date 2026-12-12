@@ -1,0 +1,4 @@
+Developer handover v1.0.0
+Added the frontend and backend developer handover.
+Checked against the local checkouts and original handover.
+No application release required.
