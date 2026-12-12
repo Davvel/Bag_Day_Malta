@@ -1,0 +1,4 @@
+Frontend v1.1.353
+Disabled location-dependent search actions until a usable location is available and added GPS recovery.
+Verified JavaScript syntax, asset references and whitespace.
+Pending browser verification with Location Services turned off.
