@@ -26,6 +26,12 @@
  back.onclick=close;
  window.addEventListener('pagehide',()=>{if(opening)close();});
  window.addEventListener('pageshow',()=>{if(opening)close();});
- layer.hidden=true;button.hidden=true;readSwitch();setInterval(readSwitch,30000);
+ layer.hidden=true;button.hidden=true;
+ const initialAvailability=readSwitch();
+ window.BAG_DAY_GAME={openOnLaunch:async()=>{
+  await initialAvailability;
+  if(enabled)button.click();
+ }};
+ setInterval(readSwitch,30000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)readSwitch();});
 })();

@@ -114,8 +114,8 @@ button.donation-card{width:100%;font-family:inherit;text-align:left;cursor:point
 @media(max-width:440px){.organised-settings .settings-section{padding:13px}.organised-settings .saved-home{overflow-wrap:anywhere}}
 
 /* v21: one compact native home-locality picker; choices save immediately. */
-#homeLocalitySelect{width:100%;min-height:46px;font:inherit;font-size:16px;color:#123453;background:#fff;border:1px solid #b9cddb;border-radius:10px;padding:10px 12px;cursor:pointer}
-#homeLocalitySelect:focus-visible{outline:3px solid #2782d0;outline-offset:3px}
+:is(#homeLocalitySelect,#defaultSection){width:100%;min-height:46px;font:inherit;font-size:16px;color:#123453;background:#fff;border:1px solid #b9cddb;border-radius:10px;padding:10px 12px;cursor:pointer}
+:is(#homeLocalitySelect,#defaultSection):focus-visible{outline:3px solid #2782d0;outline-offset:3px}
 
 /* v22: a short coffee invitation, sum, and optional hide control at the bottom. */
 .coffee-invitation{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:650;font-size:1.08rem;margin:18px 0}
@@ -503,7 +503,7 @@ body{background:radial-gradient(circle at 85% 2%,var(--page-glow) 0,transparent 
 [data-theme=dark] .organised-settings .settings-section{background:var(--surface);border-color:var(--border)}
 [data-theme=dark] .organised-settings h3,[data-theme=dark] .organised-settings .behaviour-option strong{color:var(--ink)}
 [data-theme=dark] .section-help,[data-theme=dark] .organised-settings .section-help,[data-theme=dark] .settings-credit,[data-theme=dark] .small-label,[data-theme=dark] .welcome-progress,[data-theme=dark] .welcome-dialog p{color:var(--secondary)}
-[data-theme=dark] #homeLocalitySelect,[data-theme=dark] .settings input[type=search],[data-theme=dark] .welcome-dialog select{background:var(--card);color:var(--ink);border-color:#506985}
+[data-theme=dark] :is(#homeLocalitySelect,#defaultSection),[data-theme=dark] .settings input[type=search],[data-theme=dark] .welcome-dialog select{background:var(--card);color:var(--ink);border-color:#506985}
 [data-theme=dark] .behaviour-option:hover{background:var(--raised)}
 [data-theme=dark] .organised-settings .behaviour-option+.behaviour-option{border-color:var(--border)}
 [data-theme=dark] .settings-grip{background:#506985}

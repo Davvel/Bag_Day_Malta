@@ -31,11 +31,30 @@
   const splashEnabled = window.BAG_DAY_CONFIG?.splashEnabled === true;
   splash.hidden = !splashEnabled;
   appContent.inert = splashEnabled;
+  const defaultSectionKey='bag-day-default-section-v1';
+  const defaultSection=$('defaultSection');
+  const sectionRoutes=new Map([['mass','mass/'],['notices','noticeboard/'],['reuse','reuse/']]);
+  function syncDefaultSection(){
+    let saved;
+    try{saved=localStorage.getItem(defaultSectionKey);}catch(_){}
+    defaultSection.value=sectionRoutes.has(saved)||saved==='game'?saved:'home';
+  }
+  syncDefaultSection();
+  defaultSection.onchange=()=>{
+    try{localStorage.setItem(defaultSectionKey,defaultSection.value);}catch(_){}
+  };
   function finishSplash() {
     splash.hidden = true;
     appContent.inert = false;
     if(welcomeNeeded){openWelcome();return;}
     if(settingsPage){openSettings();return;}
+    const entry=document.documentElement.dataset.entryScreen;
+    const internalReferrer=document.referrer&&document.referrer.startsWith(location.origin+'/');
+    if(entry!=='return'&&!internalReferrer&&!location.search&&!location.hash){
+      const route=sectionRoutes.get(defaultSection.value);
+      if(route){location.assign(route);return;}
+      if(defaultSection.value==='game')window.BAG_DAY_GAME?.openOnLaunch();
+    }
     queueSupportInvitation();
   }
 
@@ -1076,7 +1095,7 @@
     const savedFollow=localStorage.getItem(followLocationKey)==='true';
     if(saved!==selected||savedFollow!==followLocation)temporaryView=null;
     if(names.includes(saved))selected=saved;
-    followLocation=savedFollow;syncHelp();syncAnalyticsChoices();applyAppearance();render();
+    followLocation=savedFollow;syncDefaultSection();syncHelp();syncAnalyticsChoices();applyAppearance();render();
   });
   render();
   loadDonation();
