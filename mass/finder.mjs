@@ -199,9 +199,10 @@ function churchRow(results,now){
   language.className='church-time-language';
   language.textContent=languageLabel(mass.languages);
   const offset=mass.minutes-current;
+  const hasStarted=date===today&&offset<0;
   row.append(timeToggle);
   row.append(language);
-  if(mass.entryId&&church.reportingEnabled===true){
+  if(!hasStarted&&mass.entryId&&church.reportingEnabled===true){
    row.classList.add('church-time-reportable');
    const flag=document.createElement('button');
    flag.type='button';
@@ -212,13 +213,15 @@ function churchRow(results,now){
    flag.onclick=()=>openMassReport({churchId:church.id,churchName:church.name,entryId:mass.entryId,time:clock,occurrenceDate:date,viewedDate:displayedSearch.start});
    row.append(flag);
   }
-  if(date===today&&offset<0){
-   row.classList.add('church-time-started');
+  if(hasStarted){
+   const statusLine=document.createElement('div');
+   statusLine.className='church-time-status';
    const started=document.createElement('span');
    started.className='started';
    const minutesAgo=Math.ceil(-offset);
-   started.textContent='Started '+minutesAgo+(minutesAgo===1?' minute ago':' minutes ago');
-   row.append(started);
+   started.textContent='Started '+minutesAgo+' min ago';
+   statusLine.append(started);
+   row.append(statusLine);
   }
   if(clock==='00:00'){
    const note=document.createElement('span');

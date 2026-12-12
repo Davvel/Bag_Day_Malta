@@ -1,0 +1,4 @@
+Frontend v1.1.347
+Added a pale-yellow Started badge with black text and hid the report flag on started rows.
+Verified JavaScript syntax and diff whitespace.
+Pending visual verification in the browser.
