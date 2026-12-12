@@ -460,7 +460,11 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #settingsDialog .settings-title-line{display:flex;align-items:baseline;gap:8px}
 #settingsDialog .settings-title-line h2{flex:0 1 auto}
 #settingsDialog .settings-version{font-size:.75rem;font-weight:600;white-space:nowrap}
-#settingsDialog [data-account-text]{min-height:44px;padding:8px 12px;border-color:#587692;background:transparent;color:inherit;font-size:.875rem}
+#settingsDialog .settings-account-action{text-align:center;margin-top:8px}
+#settingsDialog .settings-account-action [data-account-text]{min-height:44px;padding:4px 12px;border:0;background:transparent;color:#48677c;font-size:.82rem}
+[data-theme=dark] #settingsDialog .settings-account-action [data-account-text]{color:#b3c9d9}
+#settingsDialog .settings-account-action [data-account-text]:hover{text-decoration:underline}
+#settingsDialog .settings-account-action+.settings-credit{margin-top:0}
 
 #councilPanel .council-heading{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
 .home-quick-actions{display:flex;align-items:center;gap:2px;border-inline-start:1px solid #a8d9ef55;padding-inline-start:5px}

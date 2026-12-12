@@ -1,0 +1,4 @@
+Frontend v1.1.334
+Changed: Removed the REUSE section from Settings and moved the account action above the copyright as a quiet text button.
+Verified: Chrome fixtures at phone widths covered both themes, signed-in and signed-out states, and the Home Give Away link.
+Pending: Verify on a phone before publishing.
