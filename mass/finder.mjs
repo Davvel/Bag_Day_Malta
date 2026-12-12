@@ -214,14 +214,11 @@ function churchRow(results,now){
    row.append(flag);
   }
   if(hasStarted){
-   const statusLine=document.createElement('div');
-   statusLine.className='church-time-status';
    const started=document.createElement('span');
    started.className='started';
    const minutesAgo=Math.ceil(-offset);
    started.textContent='Started '+minutesAgo+' min ago';
-   statusLine.append(started);
-   row.append(statusLine);
+   row.append(started);
   }
   if(clock==='00:00'){
    const note=document.createElement('span');

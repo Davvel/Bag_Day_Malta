@@ -1,0 +1,4 @@
+Frontend v1.1.348
+Moved the Started badge to the right of its Mass row.
+Verified syntax and traced report flag eligibility to the locality setting.
+Tas-Silg reporting requires enablement for Marsaxlokk.
