@@ -1,0 +1,4 @@
+Frontend v1.1.343
+Changed Mass cards to link church names and localities directly, with visible report flags and languages beside each time.
+Verified JavaScript syntax and diff whitespace.
+Pending visual verification at phone widths.
