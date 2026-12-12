@@ -1,0 +1,4 @@
+Frontend v1.1.335
+Changed: Shortened the Mass Finder empty-search popup and tomorrow heading.
+Verified: Focused checks covered the dynamic radius, GPS and saved-home labels, dismissal, and weekday heading.
+Pending: Verify on a phone before publishing.
