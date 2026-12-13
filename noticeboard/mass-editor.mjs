@@ -256,8 +256,9 @@ export async function massDesk(root,page,token,back,reviewContext){
   function addDay(parent,title,times,langs,ids,showEdit=false){
    const group=document.createElement('section');group.className='mass-day-group';const heading=document.createElement('h3');heading.textContent=title;
    const rows=document.createElement('div');rows.className='mass-time-rows';group.append(heading,rows);
-   rows.insertAdjacentHTML('beforebegin','<div class="mass-time-labels" aria-hidden="true"><span>Time</span><span>Language</span></div>');
-   const add=document.createElement('button');add.type='button';add.className='mass-secondary';add.textContent='Add Mass';add.onclick=()=>addTime(rows,'',[],'',showEdit);group.append(add);parent.append(group);
+   if(showEdit)rows.insertAdjacentHTML('beforebegin','<div class="mass-time-labels" aria-hidden="true"><span>Time</span><span>Language</span></div>');
+   else rows.insertAdjacentHTML('afterbegin','<p class="mass-day-empty">No Mass scheduled</p>');
+   const add=document.createElement('button');add.type='button';add.className='mass-secondary mass-add-time';add.textContent='+ Add Mass';add.onclick=()=>{addTime(rows,'',[],'',showEdit);rows.lastElementChild.querySelector('input').focus();};group.append(add);parent.append(group);
    for(const time of times||[])addTime(rows,time,langs?.[time]||[],ids?.[time]||'',showEdit);return rows;
   }
   const seasonal=document.createElement('section');seasonal.className='mass-seasonal-editor';
@@ -272,7 +273,17 @@ export async function massDesk(root,page,token,back,reviewContext){
    group.innerHTML='<legend>'+season[0].toUpperCase()+season.slice(1)+' timetable</legend><div class="mass-season-options"><label class="mass-checkbox-label"><input type="checkbox" class="season-enabled" '+(entry.enabled?'checked':'')+'> Use this '+season+' timetable</label>'+field('Source URL',season+'Source',entry.source,'url')+field('Source last updated (leave blank if unknown)',season+'Updated',entry.sourceUpdated,'date')+field('Valid from (optional)',season+'ValidFrom',entry.validFrom,'date')+field('Valid until (optional)',season+'ValidUntil',entry.validUntil,'date')+'<label class="mass-checkbox-label"><input type="checkbox" class="season-review" '+(entry.review!==false?'checked':'')+'> Needs review</label></div>';
    if(entry.basis==='published-regular'){const note=document.createElement('p');note.textContent='The source publishes one regular timetable. These hours are provisionally used for this season; no separate seasonal hours were disclosed.';group.append(note)}
    const fullDays={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
-   const rows={};for(const day of days)rows[day]=addDay(group,fullDays[day],entry.times?.[day],entry.languages?.[day],c.entryIds?.[season+':'+day]);
+   const options=group.querySelector('.mass-season-options');
+   const timetableDetails=document.createElement('details');
+   timetableDetails.className='mass-edit-management mass-timetable-details';
+   timetableDetails.innerHTML='<summary>Timetable details</summary>';
+   timetableDetails.append(options,...group.querySelectorAll(':scope > p'));
+   const week=document.createElement('div');
+   week.className='mass-week-grid';
+   week.innerHTML='<div class="mass-week-labels" aria-hidden="true"><span>Day</span><span>Time</span><span>Language</span></div>';
+   const rows={};
+   for(const day of days)rows[day]=addDay(week,fullDays[day],entry.times?.[day],entry.languages?.[day],c.entryIds?.[season+':'+day]);
+   group.append(week,timetableDetails);
    seasonEditors[season]={group,rows};seasonal.append(group);
   }
   const changeover=document.createElement('details');
@@ -352,7 +363,12 @@ export async function massDesk(root,page,token,back,reviewContext){
      const {group,rows}=seasonEditors[season];const seasonalTimes={},seasonalLanguages={};
      for(const day of days){const result=collect(rows[day]);seasonalTimes[day]=result.times;entryIds[season+':'+day]=result.entryIds;if(Object.keys(result.languages).length)seasonalLanguages[day]=result.languages}
      const validFrom=values[season+'ValidFrom']||null,validUntil=values[season+'ValidUntil']||null;
-     if(validFrom&&validUntil&&validFrom>validUntil)throw Error('Check the '+season+' validity dates.');
+     if(validFrom&&validUntil&&validFrom>validUntil){
+     showSection(group);
+     group.querySelector('.mass-timetable-details').open=true;
+     form.elements[season+'ValidUntil'].focus();
+     throw Error('Check the '+season+' validity dates.');
+    }
      schedules[season]={enabled:group.querySelector('.season-enabled').checked,times:seasonalTimes,languages:seasonalLanguages,source:values[season+'Source'],sourceUpdated:values[season+'Updated']||null,validFrom,validUntil,review:group.querySelector('.season-review').checked};
     }
     const seasonRule=mode.value==='eu-dst'?{mode:'eu-dst'}:mode.value==='last-sunday'?{mode:'last-sunday',summerMonth:Number(values.summerMonth),winterMonth:Number(values.winterMonth)}:{mode:'annual',summerStart:values.summerStart,winterStart:values.winterStart};

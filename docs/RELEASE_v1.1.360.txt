@@ -1,0 +1,4 @@
+Frontend v1.1.360
+Put the weekly schedule first in the church editor and collapsed timetable metadata.
+Verified JavaScript syntax, version references and whitespace.
+Signed-in browser verification remains pending.
