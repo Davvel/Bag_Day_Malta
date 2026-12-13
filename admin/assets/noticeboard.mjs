@@ -1,4 +1,4 @@
-import {renderNoticeOptions} from './notice-options.mjs?v=1.1.252';
+import {renderNoticeOptions} from './notice-options.mjs?v=1.1.361';
 import {noticeStatus,publishedPages,mapLimited} from '../../noticeboard/publication.mjs?v=1.1.252';
 import {editorURL,EDITOR_ROUTES} from '../../noticeboard/routes.mjs?v=1.1.252';
 import {matrixRows,SECTION_NAMES} from './noticeboard-model.mjs?v=1.1.252';

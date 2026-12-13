@@ -22,7 +22,24 @@ async function resumeEditor(){
  try{profile=await request('/noticeboard/me',{token});await enter()}
  catch(error){if(error.status===401)setEditorToken('');login(error.message)}
 }
-function updateEditorTitle(){const brand=document.querySelector('.editor-desk .brand');if(brand&&activeSection){brand.dataset.section=activeSection;brand.innerHTML=icon(sections[activeSection].icon)+'<span>Bag Day Malta</span>'}const title=(activeSection?sections[activeSection].name:'Community')+' Noticeboard Editor';const header=document.querySelector('#noticeboardTitle');if(header)header.textContent=title;document.title=title+' · Bag Day Malta'}
+function updateEditorTitle(){
+ const brand=document.querySelector('.editor-desk .brand');
+ if(brand&&activeSection){
+  brand.dataset.section=activeSection;
+  brand.innerHTML=icon(sections[activeSection].icon)+'<span>Bag Day Malta</span>';
+ }
+ const title=(activeSection?sections[activeSection].name:'Community')+' Noticeboard Editor';
+ const header=document.querySelector('#noticeboardTitle');
+ if(header)header.textContent=title;
+ document.title=title+' · Bag Day Malta';
+ const badge=document.querySelector('#staffVersion');
+ const version=globalThis.BAG_DAY_CONFIG?.staffVersions?.[activeSection];
+ if(badge){
+  badge.hidden=!version;
+  badge.textContent=version?'v'+version:'';
+  if(version)badge.setAttribute('aria-label',sections[activeSection].name+' portal version '+version);
+ }
+}
 updateEditorTitle();
 function publishedTime(value){return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Malta',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(value)).replaceAll('/','-').replace(',','')}
 const massQuery=new URLSearchParams(location.search);

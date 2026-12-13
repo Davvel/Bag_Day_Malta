@@ -1,0 +1,4 @@
+Frontend v1.1.361
+Added separate version values for the Church, Council and Police portals and Bag Day Admin.
+For later releases, change only the affected staff versions in app-config.js as well as the overall release version when applicable.
+Verified module syntax and staff-only version label wiring.
