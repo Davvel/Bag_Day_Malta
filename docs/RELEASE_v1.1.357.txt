@@ -1,0 +1,4 @@
+Frontend v1.1.357
+Reorganized the locality Mass editor into an Excel-style timetable and separate Reporting view.
+Verified timetable rendering, church filtering, JavaScript syntax and diff whitespace.
+Browser verification of the signed-in workbook workflow remains pending.

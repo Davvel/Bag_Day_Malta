@@ -1,4 +1,4 @@
-import {setupMassCuration} from './mass-curation.mjs?v=1.1.356';
+import {setupMassCuration} from './mass-curation.mjs?v=1.1.357';
 import {openMassReview} from './mass-report-review.mjs?v=1.1.307';
 import {esc,request} from './shared.mjs?v=1.1.252';
 import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.252';
@@ -84,30 +84,47 @@ export async function massDesk(root,page,token,back,reviewContext){
    <section class="mass-publication" aria-label="Publication">
     <div><p id="massPublicationStatus" role="status"></p><small>Public Mass times update at 10 pm Malta time when there are saved changes.</small></div>
    </section>
-   <section aria-labelledby="massCurationHeading" data-mass-curation>
-    <h2 id="massCurationHeading">Review locality Mass times</h2>
-    <label>Locality workbook <input type="file" accept=".xlsx"></label>
-    <div><button type="button" class="mass-secondary" data-import-preview>Compare Excel with saved times</button>
-    <button type="button" class="mass-secondary" data-visibility-review>Preview public timetable</button></div>
-    <p role="status"></p><div data-curation-results></div>
-   </section>
-   <section class="mass-publication" data-reporting-settings hidden aria-label="Locality Mass reporting"></section>
-   <section class="mass-local-reports" aria-labelledby="massLocalReportsHeading">
-    <div class="mass-section-heading"><h2 id="massLocalReportsHeading">Mass time reports</h2><label>Status <select></select></label></div>
-    <p role="status" class="mass-report-feedback"></p><div data-report-results aria-live="polite"></div><div class="mass-report-pages" data-report-pages></div>
-   </section>
-   <section aria-labelledby="massChurchesHeading">
-    <div class="mass-section-heading"><h2 id="massChurchesHeading">Churches</h2><button type="button" id="newChurch" class="mass-secondary">Add church</button></div>
+   <nav class="mass-review-tabs" aria-label="Mass editor views">
+    <button type="button" class="mass-secondary" data-review-tab aria-pressed="true" aria-controls="massScheduleView">Timetable</button>
+    <button type="button" class="mass-secondary" data-reports-tab aria-pressed="false" aria-controls="massReportsView">Reporting</button>
+   </nav>
+   <section id="massScheduleView" aria-labelledby="massCurationHeading" data-mass-curation>
+    <div class="mass-section-heading"><h2 id="massCurationHeading">Review locality Mass times</h2><button type="button" id="newChurch" class="mass-secondary">Add church</button></div>
+    <div class="mass-grid-tools">
+     <label>Locality workbook <input type="file" accept=".xlsx"></label>
+     <button type="button" class="mass-secondary" data-import-preview>Compare Excel</button>
+     <button type="button" class="mass-secondary" data-visibility-review>Preview public timetable</button>
+    </div>
+    <p role="status"></p><div class="mass-grid-tools" data-curation-actions></div>
     <form class="mass-filters" role="search">
      <label>Find a church<input type="search" id="massChurchSearch" placeholder="Search by name"></label>
      <label class="mass-review-filter"><input type="checkbox" id="review"> Needs review (${churches.filter(row=>row.reasons.length).length})</label>
     </form>
     <p class="mass-result-count" role="status"></p>
-    <ul class="mass-church-list" id="churchList"></ul>
+    <div data-curation-results></div>
    </section>
+   <div id="massReportsView" hidden>
+    <section class="mass-publication" data-reporting-settings hidden aria-label="Locality Mass reporting"></section>
+    <section class="mass-local-reports" aria-labelledby="massLocalReportsHeading">
+     <div class="mass-section-heading"><h2 id="massLocalReportsHeading">Mass time reports</h2><label>Status <select></select></label></div>
+     <p role="status" class="mass-report-feedback"></p><div data-report-results aria-live="polite"></div><div class="mass-report-pages" data-report-pages></div>
+    </section>
+   </div>
    <details id="massResearch"><summary>Research awaiting review (${pending.length})</summary><p>Add verified times to the church schedule. Use specific dates for monthly services.</p><div></div></details>`;
   root.querySelector('[data-back]').onclick=()=>{root.classList.remove('mass-desk');back()};
-  setupMassCuration(root.querySelector('[data-mass-curation]'),call,page.locality_name);
+  const timetable=root.querySelector('[data-mass-curation]');
+  const reporting=root.querySelector('#massReportsView');
+  const timetableTab=root.querySelector('[data-review-tab]');
+  const reportingTab=root.querySelector('[data-reports-tab]');
+  function switchView(showReporting){
+   timetable.hidden=showReporting;
+   reporting.hidden=!showReporting;
+   timetableTab.setAttribute('aria-pressed',String(!showReporting));
+   reportingTab.setAttribute('aria-pressed',String(showReporting));
+  }
+  timetableTab.onclick=()=>switchView(false);
+  reportingTab.onclick=()=>switchView(true);
+  const drawGrid=setupMassCuration(timetable,call,page.locality_name,churches.map(row=>row.church),edit);
   const filter=root.querySelector('#review');
   const input=root.querySelector('#massChurchSearch');
   const status=root.querySelector('#massPublicationStatus');
@@ -117,28 +134,10 @@ export async function massDesk(root,page,token,back,reviewContext){
    const query=normalized(search.trim());
    const visible=churches.filter(({church,reasons})=>
     (!onlyReview||reasons.length)&&normalized(church.name).includes(query));
-   const container=root.querySelector('#churchList');
-   container.replaceChildren();
    root.querySelector('.mass-result-count').textContent=visible.length
     ?visible.length+' of '+churches.length+' churches'
     :churches.length?'No churches match these filters.':'No churches added yet.';
-   for(const {church,reasons} of visible){
-    const row=document.createElement('li');
-    const name=document.createElement('strong');
-    name.textContent=church.name;
-    const detail=document.createElement('small');
-    detail.textContent=reasons.join(' · ');
-    const description=document.createElement('div');
-    description.append(name,detail);
-    const button=document.createElement('button');
-    button.type='button';
-    button.className='mass-secondary';
-    button.textContent='Edit schedule';
-    button.setAttribute('aria-label','Edit schedule for '+church.name);
-    button.onclick=()=>edit(church);
-    row.append(description,button);
-    container.append(row);
-   }
+   drawGrid(visible.map(({church})=>church.id));
   }
   filter.checked=onlyReview;
   input.value=search;

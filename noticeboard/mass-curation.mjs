@@ -5,60 +5,135 @@ const timesLabel=value=>value===null||value===undefined?'Not recorded':Object.ke
  ?Object.entries(value).map(([time,codes])=>time+(codes.join(',')==='mt'?'':' ('+codes.join(', ')+')')).join(', '):'No Mass';
 const groupLabel=group=>timesLabel(Object.fromEntries(group.times.map(time=>[time,[...(group.languages[time]?.length?group.languages[time]:['mt'])].sort()])));
 
-export function setupMassCuration(panel,call,locality){
+const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const periodNames=['Winter','Summer','Event'];
+const weekdayNames=new Intl.DateTimeFormat('en-GB',{weekday:'long',timeZone:'UTC'});
+const dateNames=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'UTC'});
+
+function savedGroups(church){
+ const groups=new Map();
+ for(const period of ['winter','summer']){
+  const rule=church.schedules?.[period];
+  for(const [key,times] of Object.entries(rule?.times||{})){
+   groups.set(period+':'+key,{times,languages:rule.languages?.[key]||{},enabled:rule.enabled});
+  }
+ }
+ for(const [date,times] of Object.entries(church.exceptions||{})){
+  groups.set('date:'+date,{times,languages:church.exceptionLanguages?.[date]||{},enabled:true});
+ }
+ return groups;
+}
+function visibility(church,scope,group){
+ if(!group)return '';
+ if(!group.times.length)return scope.startsWith('date:')
+  ?church.visibility?.[scope]==='No Mass'?'Public':'Private':'';
+ const published=group.times.filter(time=>{
+  const record=church.visibility?.[scope+'|'+time];
+  return record?.value==='Public'&&record.entryId===church.entryIds?.[scope]?.[time];
+ }).length;
+ return published===0?'Private':published===group.times.length?'Public':'Mixed visibility';
+}
+
+export function setupMassCuration(panel,call,locality,initialChurches,editChurch){
  const file=panel.querySelector('input[type=file]'),feedback=panel.querySelector('[role=status]'),details=panel.querySelector('[data-curation-results]');
+ const actions=panel.querySelector('[data-curation-actions]');
  const preview=panel.querySelector('[data-import-preview]'),review=panel.querySelector('[data-visibility-review]');
- let rows,comparison;
+ let rows,comparison,publication;
+ let churches=initialChurches,visibleIds=new Set(churches.map(church=>church.id));
  function perform(button,action){
   button.onclick=async()=>{
    if(panel.dataset.busy)return;
    panel.dataset.busy='true';
    button.disabled=true;
+   file.disabled=true;
    feedback.textContent='Working…';
    try{await action()}catch(error){feedback.textContent=error.message}
-   finally{delete panel.dataset.busy;button.disabled=false;}
+   finally{delete panel.dataset.busy;button.disabled=false;file.disabled=false;}
   };
  }
- function renderTable(headers,body){
-  details.innerHTML='<div style="overflow:auto"><table><thead><tr>'+headers.map(value=>'<th scope="col">'+esc(value)+'</th>').join('')+
-   '</tr></thead><tbody>'+body.map(row=>'<tr>'+row.map(value=>'<td>'+esc(String(value??''))+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ function renderGrid(){
+  const compared=new Map(comparison?.map(row=>[row.id+'|'+row.scope,row])||[]);
+  const published=new Map(publication?.churches.map(church=>[church.id,church])||[]);
+  const headings=publication?['Public now','After approval']:['Current','Modified'];
+  const header='<thead><tr><th rowspan="2" scope="col">Day or date</th>'+periodNames.map(period=>'<th scope="colgroup" colspan="2">'+period+'</th>').join('')+'<th rowspan="2" scope="col">Review</th></tr><tr>'+
+   periodNames.map(()=>headings.map(label=>'<th scope="col">'+label+'</th>').join('')).join('')+'</tr></thead>';
+  const grid=churches.filter(church=>visibleIds.has(church.id)).map(church=>{
+   const saved=savedGroups(church),record=published.get(church.id);
+   const before=new Map(record?.current.map(group=>[group.scope,group])||[]);
+   const after=new Map(record?.proposed.map(group=>[group.scope,group])||[]);
+   const dates=new Set([...saved.keys(),...after.keys()].filter(key=>key.startsWith('date:')).map(key=>key.slice(5)));
+   for(const row of comparison||[])if(row.id===church.id&&row.scope?.startsWith('date:'))dates.add(row.scope.slice(5));
+   const renderRow=(label,scopes)=>{
+    const notes=[];
+    const cells=scopes.map((scope,index)=>{
+     if(!scope)return '<td></td><td></td>';
+     const period=periodNames[index],draft=compared.get(church.id+'|'+scope),group=saved.get(scope);
+     const current=publication?before.get(scope):group;
+     const proposed=after.get(scope);
+     const visibleGroup=(value)=>value&&(value.times.length||scope.startsWith('date:'));
+     const source=current&&(!publication||visibleGroup(current))?groupLabel(current):'';
+     const detail=publication?(visibleGroup(proposed)?groupLabel(proposed):''):
+      draft&&draft.status!=='Unchanged'?(draft.target===undefined?draft.excel:timesLabel(draft.target)):'';
+     const status=visibility(church,scope,group);
+     if(status)notes.push(period+' '+status);
+     if(draft?.status==='Conflict')notes.push(period+' conflict. '+draft.message);
+     else if(draft&&draft.status!=='Unchanged')notes.push(period+' '+draft.status);
+     else if(publication&&visibleGroup(proposed)&&!draft)notes.push(period+' missing from workbook');
+     const changed=publication?source!==detail:draft?.status==='Update'||draft?.status==='Conflict'||draft?.status==='Reference differs';
+     return '<td>'+esc(source||'—')+'</td><td'+(changed?' class="mass-grid-changed"':'')+'>'+esc(detail||'—')+'</td>';
+    }).join('');
+    return '<tr><th scope="row">'+esc(label)+'</th>'+cells+'<td>'+esc(notes.join(' · '))+'</td></tr>';
+   };
+   const rowsHtml=weekdays.map((day,index)=>renderRow(weekdayNames.format(new Date(Date.UTC(2026,0,5+index))),['winter:'+day,'summer:'+day,null])).join('')+
+    [...dates].sort().map(date=>{
+     const day=new Date(date+'T12:00Z');
+     return renderRow(Number.isNaN(day.getTime())?date:dateNames.format(day),[null,null,'date:'+date]);
+    }).join('');
+   return '<tbody><tr class="mass-grid-church"><th colspan="8" scope="rowgroup"><div><strong>'+esc(church.name)+'</strong><button type="button" class="mass-secondary" data-grid-edit="'+esc(church.id)+'">Edit schedule</button></div></th></tr>'+rowsHtml+'</tbody>';
+  }).join('');
+  const conflicts=comparison?.filter(row=>row.status==='Conflict')||[];
+  details.innerHTML=(grid?'<div class="mass-grid-scroll" tabindex="0" role="region" aria-label="Locality timetable"><table class="mass-review-grid"><colgroup span="1"></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup><colgroup span="1"></colgroup>'+header+grid+'</table></div>':'')+
+   (conflicts.length?'<ul>'+conflicts.map(row=>'<li>'+esc((row.church||'Unknown church')+' · '+(row.scope||'Unknown schedule')+' · '+row.message)+'</li>').join('')+'</ul>':'');
+  for(const button of details.querySelectorAll('[data-grid-edit]')){
+   button.onclick=()=>editChurch(churches.find(church=>church.id===button.dataset.gridEdit));
+  }
  }
- file.onchange=()=>{rows=null;comparison=null;details.replaceChildren();feedback.textContent='';};
+ file.onchange=()=>{rows=null;comparison=null;publication=null;actions.replaceChildren();feedback.textContent='';renderGrid();};
  perform(preview,async()=>{
-  details.replaceChildren();
+  actions.replaceChildren();
   if(!file.files[0])throw Error('Choose an Excel workbook first.');
   rows=await readMassWorkbook(file.files[0]);
   const data=await call('/import-preview','POST',{rows});
   comparison=data.comparison;
-  renderTable(['Church','Schedule','Excel','Saved','Result'],comparison.map(row=>[row.church,row.scope,row.target===undefined?row.excel:timesLabel(row.target),timesLabel(row.saved),row.status+(row.message?' · '+row.message:'')]));
+  publication=null;
+  renderGrid();
   const conflicts=comparison.filter(row=>row.status==='Conflict').length;
   const updates=comparison.filter(row=>row.status==='Update').length;
   feedback.textContent=conflicts?conflicts+' conflicts to resolve.':updates?updates+' schedules to update.':'No updates needed.';
   if(conflicts||!updates)return;
   const button=document.createElement('button');
-  button.type='button';button.textContent='Apply Private corrections';details.prepend(button);
+  button.type='button';button.textContent='Apply Private corrections';actions.append(button);
   perform(button,async()=>{
    await call('/import-apply','POST',{rows,token:data.token});
-   const refreshed=await call('/import-preview','POST',{rows});
+   const [refreshed,snapshot]=await Promise.all([call('/import-preview','POST',{rows}),call()]);
    comparison=refreshed.comparison;
-   renderTable(['Church','Schedule','Excel','Saved','Result'],comparison.map(row=>[row.church,row.scope,row.target===undefined?row.excel:timesLabel(row.target),timesLabel(row.saved),row.status]));
+   churches=snapshot.churches;
+   renderGrid();
+   actions.replaceChildren();
    feedback.textContent='Corrections saved. Review publication before making the locality Public.';
   });
  });
  perform(review,async()=>{
-  details.replaceChildren();
+  actions.replaceChildren();
   if(file.files[0]&&!rows)throw Error('Compare the selected workbook first.');
   if(rows)comparison=(await call('/import-preview','POST',{rows})).comparison;
   const data=await call('/visibility');
-  const workbook=new Map(comparison?.map(row=>[row.id+'|'+row.scope,row])||[]);
-  const body=data.churches.flatMap(church=>church.proposed.filter(group=>group.times.length||group.kind==='exception').map(group=>{
-   const excel=workbook.get(church.id+'|'+group.scope),current=church.current.find(item=>item.scope===group.scope);
-   const afterApproval=groupLabel(group);
-   const fromExcel=excel&&timesLabel(excel.target);
-   const comparisonLabel=!excel?'Missing from workbook':fromExcel===afterApproval?'Matches Excel':'Differs from Excel';
-   return [church.name,group.scope,fromExcel||'Not in workbook',current&&(current.times.length||current.kind==='exception')?groupLabel(current):'Private',afterApproval,comparisonLabel];
-  }));
-  renderTable(['Church','Schedule','Excel','Currently Public','After approval','Comparison'],body);
+  publication=data;
+  renderGrid();
+  const back=document.createElement('button');
+  back.type='button';back.className='mass-secondary';back.textContent='Back to workbook view';
+  back.onclick=()=>{publication=null;actions.replaceChildren();feedback.textContent='';renderGrid();review.focus()};
+  actions.append(back);
   const needsReview=comparison?.some(row=>['Update','Conflict'].includes(row.status));
   feedback.textContent=needsReview?'Resolve or apply the workbook changes before setting visibility.':
    data.churchCount+' churches and '+data.timeCount+' Mass times in the locality preview.';
@@ -70,12 +145,16 @@ export function setupMassCuration(panel,call,locality){
   const button=document.createElement('button');
   button.type='button';button.disabled=true;button.textContent='Set Visibility of '+locality+' to Public';
   checkbox.onchange=()=>{button.disabled=!checkbox.checked};
-  details.prepend(box,button);
+  actions.append(box,button);
   perform(button,async()=>{
    if(!checkbox.checked)return;
    await call('/visibility','POST',{token:data.token});
-   details.replaceChildren();
+   actions.replaceChildren();
+   churches=(await call()).churches;
+   publication=null;
+   renderGrid();
    feedback.textContent='Visibility saved. The next publication will update the app.';
   });
  });
+ return ids=>{visibleIds=new Set(ids);renderGrid()};
 }
