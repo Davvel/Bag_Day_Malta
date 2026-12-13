@@ -1,3 +1,4 @@
+import {setupMassCuration} from './mass-curation.mjs?v=1.1.356';
 import {openMassReview} from './mass-report-review.mjs?v=1.1.307';
 import {esc,request} from './shared.mjs?v=1.1.252';
 import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.252';
@@ -83,6 +84,13 @@ export async function massDesk(root,page,token,back,reviewContext){
    <section class="mass-publication" aria-label="Publication">
     <div><p id="massPublicationStatus" role="status"></p><small>Public Mass times update at 10 pm Malta time when there are saved changes.</small></div>
    </section>
+   <section aria-labelledby="massCurationHeading" data-mass-curation>
+    <h2 id="massCurationHeading">Review locality Mass times</h2>
+    <label>Locality workbook <input type="file" accept=".xlsx"></label>
+    <div><button type="button" class="mass-secondary" data-import-preview>Compare Excel with saved times</button>
+    <button type="button" class="mass-secondary" data-visibility-review>Preview public timetable</button></div>
+    <p role="status"></p><div data-curation-results></div>
+   </section>
    <section class="mass-publication" data-reporting-settings hidden aria-label="Locality Mass reporting"></section>
    <section class="mass-local-reports" aria-labelledby="massLocalReportsHeading">
     <div class="mass-section-heading"><h2 id="massLocalReportsHeading">Mass time reports</h2><label>Status <select></select></label></div>
@@ -99,6 +107,7 @@ export async function massDesk(root,page,token,back,reviewContext){
    </section>
    <details id="massResearch"><summary>Research awaiting review (${pending.length})</summary><p>Add verified times to the church schedule. Use specific dates for monthly services.</p><div></div></details>`;
   root.querySelector('[data-back]').onclick=()=>{root.classList.remove('mass-desk');back()};
+  setupMassCuration(root.querySelector('[data-mass-curation]'),call,page.locality_name);
   const filter=root.querySelector('#review');
   const input=root.querySelector('#massChurchSearch');
   const status=root.querySelector('#massPublicationStatus');

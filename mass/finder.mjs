@@ -271,8 +271,8 @@ function fitCardDistances(){
 }
 window.addEventListener('resize',fitCardDistances);
 // Build choices from the full result set, never from the church-filtered subset.
-function syncChurchFilter(matches=[]){
- const churchesById=new Map(matches.map(row=>[row.church.id,row.church]));
+function syncChurchFilter(matches=displayedMatches){
+ const churchesById=new Map(churches.map(church=>[church.id,church]));
  if(!churchesById.has(selectedChurchId))selectedChurchId='';
  const choices=[...churchesById.values()].sort((a,b)=>a.name.localeCompare(b.name)||a.locality.localeCompare(b.locality));
  const names=new Map();
@@ -285,6 +285,16 @@ function syncChurchFilter(matches=[]){
  $('clearChurchFilter').hidden=!selectedChurchId;
  $('churchFilterBar').hidden=!choices.length;
  $('resultsToolbar').hidden=!choices.length;
+ const selected=churchesById.get(selectedChurchId);
+ const hasTimes=selected&&(
+  Object.values(selected.schedules||{}).some(rule=>rule.enabled&&Object.values(rule.times||{}).some(times=>times.length))||
+  Object.values(selected.exceptions||{}).some(times=>times.length)
+ );
+ const notice=$('catalogueNotice');
+ const noMatches=displayedSearch&&!matches.some(row=>row.church.id===selectedChurchId);
+ notice.hidden=!selected||!!hasTimes&&!noMatches;
+ notice.textContent=notice.hidden?'':selected.name+(hasTimes?' — No published Mass times match these filters.':' — No published Mass times yet.');
+
 }
 function startingSoonApplies(search,currentMinute){
  if(!search)return false;
@@ -310,13 +320,14 @@ function renderChurchResults(){
  const matches=displayedMatches;
  const recommendIfSoon=matches.length>0&&startingSoonApplies(displayedSearch,currentMinute);
  displayedRecommendation=recommendIfSoon?reachableRecommendation(matches,currentMinute,recommendationWindowMinutes):null;
- syncChurchFilter(matches);
+ syncChurchFilter();
  const visibleMatches=selectedChurchId?matches.filter(row=>row.church.id===selectedChurchId):matches;
  const recommendation=selectedChurchId?(recommendIfSoon?reachableRecommendation(visibleMatches,currentMinute,recommendationWindowMinutes):null):displayedRecommendation;
  const byChurch=$('sortMode').value==='church';
  const byTime=(a,b)=>a.time.localeCompare(b.time)||a.distance-b.distance;
  $('status').textContent='';
  renderEmptySearch(matches.length,now,currentMinute);
+ if(!$('catalogueNotice').hidden)$('emptySearch').hidden=true;
  syncTomorrowHeading(displayedSearch,now);
  const panel=$('recommendation');
  panel.replaceChildren();
@@ -405,7 +416,7 @@ function nextExpansionRadius(radius){
 let lastExpansionCriteria='';
 function offerSearchExpansion(){
  const dialog=$('expandSearch');
- if(searchInProgress||!displayedSearch||displayedMatches.length||hasPendingQuickFilters()||
+ if(!$('catalogueNotice').hidden||searchInProgress||!displayedSearch||displayedMatches.length||hasPendingQuickFilters()||
     ['settingsBackdrop','pickerBackdrop','timeModalBackdrop','localityPickerBackdrop'].some(id=>!$(id).hidden))return;
  const search=displayedSearch;
  const now=maltaNow(),current=currentWallMinutes();
@@ -1030,8 +1041,8 @@ $('pageRadius').addEventListener('submit',async event=>{
  catch(error){console.error('Mass refresh failed',error);clearResults();$('status').textContent='Could not refresh Mass schedules. Try again.';searchInProgress=false;stopLoading()}
 });
 
-$('churchFilter').addEventListener('change',()=>{selectedChurchId=$('churchFilter').value;renderChurchResults()});
-$('clearChurchFilter').addEventListener('click',()=>{selectedChurchId='';renderChurchResults();$('churchFilter').focus()});
+$('churchFilter').addEventListener('change',()=>{selectedChurchId=$('churchFilter').value;syncChurchFilter();renderChurchResults()});
+$('clearChurchFilter').addEventListener('click',()=>{selectedChurchId='';syncChurchFilter();renderChurchResults();$('churchFilter').focus()});
 const sortMode=$('sortMode');
 const savedSortMode=readPreference(sortModeKey);
 sortMode.value=[...sortMode.options].some(option=>option.value===savedSortMode)?savedSortMode:'church';
@@ -1197,6 +1208,7 @@ $('filters').addEventListener('submit',event=>{
 });
 function applySchedules(data){
  churches=data.churches;
+ syncChurchFilter();
  const place=$('place').value,language=$('language').value;
  while($('place').options.length>2)$('place').remove(2);
  populateLocalities();

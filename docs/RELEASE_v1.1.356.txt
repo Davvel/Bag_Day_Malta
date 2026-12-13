@@ -1,0 +1,4 @@
+Frontend v1.1.356 · API v1.1.62
+Added locality Mass workbook comparison, Private import, Public approval and a church catalogue.
+Verified scoped import and visibility behavior with the API Mass tests.
+Production migration and publication were not run.
