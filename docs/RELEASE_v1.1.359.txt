@@ -1,0 +1,4 @@
+Frontend v1.1.359 · API v1.1.63
+Added the latest modification date for each Mass time and date filters in the Church Portal.
+Existing Mass times have an unknown date until a tracked field changes. Identical imports keep their previous date.
+Verified with local Mass API tests. Production deployment was not run.

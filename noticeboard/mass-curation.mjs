@@ -10,6 +10,21 @@ const periodNames=['Winter','Summer','Event'];
 const weekdayNames=new Intl.DateTimeFormat('en-GB',{weekday:'long',timeZone:'UTC'});
 const dateNames=new Intl.DateTimeFormat('en-GB',{dateStyle:'medium',timeZone:'UTC'});
 
+const maltaDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Malta',dateStyle:'short'});
+const maltaDateTime=new Intl.DateTimeFormat('en-MT',{timeZone:'Europe/Malta',dateStyle:'medium',timeStyle:'short'});
+function modificationDate(value){
+ const timestamp=new Date(value||'');
+ return Number.isNaN(timestamp.getTime())?null:timestamp;
+}
+function savedTimeCell(times,group,timestamps){
+ return times.map(clock=>{
+  const timestamp=modificationDate(timestamps[clock]);
+  const label=timesLabel({[clock]:group.languages[clock]?.length?group.languages[clock]:['mt']});
+  const date=timestamp?'<time datetime="'+timestamp.toISOString()+'">'+esc(maltaDateTime.format(timestamp))+'</time>':'Unknown';
+  return '<div class="mass-slot-modified">'+esc(label)+'<small>Last modified · '+date+'</small></div>';
+ }).join('');
+}
+
 function savedGroups(church){
  const groups=new Map();
  for(const period of ['winter','summer']){
@@ -37,6 +52,9 @@ function visibility(church,scope,group){
 export function setupMassCuration(panel,call,locality,initialChurches,editChurch){
  const file=panel.querySelector('input[type=file]'),feedback=panel.querySelector('[role=status]'),details=panel.querySelector('[data-curation-results]');
  const actions=panel.querySelector('[data-curation-actions]');
+ const modifiedFrom=panel.querySelector('[data-modified-from]');
+ const modifiedTo=panel.querySelector('[data-modified-to]');
+ const modifiedStatus=panel.querySelector('[data-modified-status]');
  const preview=panel.querySelector('[data-import-preview]'),review=panel.querySelector('[data-visibility-review]');
  let rows,comparison,publication;
  let churches=initialChurches,visibleIds=new Set(churches.map(church=>church.id));
@@ -52,12 +70,24 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
   };
  }
  function renderGrid(){
+  const from=modifiedFrom.value,to=modifiedTo.value;
+  modifiedFrom.disabled=modifiedTo.disabled=!!publication;
+  const filterModified=!publication&&!!(from||to);
+  const invalidRange=filterModified&&!!(from&&to&&from>to);
+  let matchingTimes=0;
+  function inRange(value){
+   if(invalidRange)return false;
+   const timestamp=modificationDate(value);
+   if(!timestamp)return false;
+   const date=maltaDay.format(timestamp);
+   return (!from||date>=from)&&(!to||date<=to);
+  }
   const compared=new Map(comparison?.map(row=>[row.id+'|'+row.scope,row])||[]);
   const published=new Map(publication?.churches.map(church=>[church.id,church])||[]);
   const headings=publication?['Public now','After approval']:['Current','Modified'];
   const header='<thead><tr><th rowspan="2" scope="col">Day or date</th>'+periodNames.map(period=>'<th scope="colgroup" colspan="2">'+period+'</th>').join('')+'<th rowspan="2" scope="col">Review</th></tr><tr>'+
    periodNames.map(()=>headings.map(label=>'<th scope="col">'+label+'</th>').join('')).join('')+'</tr></thead>';
-  const grid=churches.filter(church=>visibleIds.has(church.id)).map(church=>{
+  const grid=churches.filter(church=>publication||visibleIds.has(church.id)).map(church=>{
    const saved=savedGroups(church),record=published.get(church.id);
    const before=new Map(record?.current.map(group=>[group.scope,group])||[]);
    const after=new Map(record?.proposed.map(group=>[group.scope,group])||[]);
@@ -65,13 +95,19 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
    for(const row of comparison||[])if(row.id===church.id&&row.scope?.startsWith('date:'))dates.add(row.scope.slice(5));
    const renderRow=(label,scopes)=>{
     const notes=[];
+    let rowMatches=0;
     const cells=scopes.map((scope,index)=>{
      if(!scope)return '<td></td><td></td>';
      const period=periodNames[index],draft=compared.get(church.id+'|'+scope),group=saved.get(scope);
      const current=publication?before.get(scope):group;
      const proposed=after.get(scope);
      const visibleGroup=(value)=>value&&(value.times.length||scope.startsWith('date:'));
+     const timestamps=church.lastModified?.[scope]||{};
+     const clocks=(current?.times||[]).filter(clock=>!filterModified||inRange(timestamps[clock]));
+     rowMatches+=clocks.length;
      const source=current&&(!publication||visibleGroup(current))?groupLabel(current):'';
+     if(filterModified&&!clocks.length)return '<td></td><td></td>';
+     const sourceCell=!publication&&clocks.length?savedTimeCell(clocks,current,timestamps):esc(source||'—');
      const detail=publication?(visibleGroup(proposed)?groupLabel(proposed):''):
       draft&&draft.status!=='Unchanged'?(draft.target===undefined?draft.excel:timesLabel(draft.target)):'';
      const status=visibility(church,scope,group);
@@ -80,8 +116,10 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
      else if(draft&&draft.status!=='Unchanged')notes.push(period+' '+draft.status);
      else if(publication&&visibleGroup(proposed)&&!draft)notes.push(period+' missing from workbook');
      const changed=publication?source!==detail:draft?.status==='Update'||draft?.status==='Conflict'||draft?.status==='Reference differs';
-     return '<td>'+esc(source||'—')+'</td><td'+(changed?' class="mass-grid-changed"':'')+'>'+esc(detail||'—')+'</td>';
+     return '<td>'+sourceCell+'</td><td'+(changed?' class="mass-grid-changed"':'')+'>'+esc(detail||'—')+'</td>';
     }).join('');
+    if(filterModified&&!rowMatches)return '';
+    matchingTimes+=rowMatches;
     return '<tr><th scope="row">'+esc(label)+'</th>'+cells+'<td>'+esc(notes.join(' · '))+'</td></tr>';
    };
    const rowsHtml=weekdays.map((day,index)=>renderRow(weekdayNames.format(new Date(Date.UTC(2026,0,5+index))),['winter:'+day,'summer:'+day,null])).join('')+
@@ -89,8 +127,10 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
      const day=new Date(date+'T12:00Z');
      return renderRow(Number.isNaN(day.getTime())?date:dateNames.format(day),[null,null,'date:'+date]);
     }).join('');
+   if(!rowsHtml)return '';
    return '<tbody><tr class="mass-grid-church"><th colspan="8" scope="rowgroup"><div><strong>'+esc(church.name)+'</strong><button type="button" class="mass-secondary" data-grid-edit="'+esc(church.id)+'">Edit schedule</button></div></th></tr>'+rowsHtml+'</tbody>';
   }).join('');
+  modifiedStatus.textContent=publication?'The publication preview includes the whole locality.':invalidRange?'The end date must be on or after the start date.':filterModified?matchingTimes+' Mass '+(matchingTimes===1?'time':'times')+' last modified in this date range.':'';
   const conflicts=comparison?.filter(row=>row.status==='Conflict')||[];
   details.innerHTML=(grid?'<div class="mass-grid-scroll" tabindex="0" role="region" aria-label="Locality timetable"><table class="mass-review-grid"><colgroup span="1"></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup><colgroup span="1"></colgroup>'+header+grid+'</table></div>':'')+
    (conflicts.length?'<ul>'+conflicts.map(row=>'<li>'+esc((row.church||'Unknown church')+' · '+(row.scope||'Unknown schedule')+' · '+row.message)+'</li>').join('')+'</ul>':'');
@@ -98,6 +138,7 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
    button.onclick=()=>editChurch(churches.find(church=>church.id===button.dataset.gridEdit));
   }
  }
+ modifiedFrom.onchange=modifiedTo.onchange=renderGrid;
  file.onchange=()=>{rows=null;comparison=null;publication=null;actions.replaceChildren();feedback.textContent='';renderGrid();};
  perform(preview,async()=>{
   actions.replaceChildren();

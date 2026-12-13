@@ -225,3 +225,19 @@ html[data-theme="dark"] .mass-heading p { color: var(--desk-muted); }
   }
   .mass-edit-header .mass-section-picker button { min-width: 0; padding-inline: 8px; }
 }
+
+.mass-modified-filters {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:end;
+  gap:8px 12px;
+  min-width:0;
+  padding:8px 12px;
+  border:1px solid var(--desk-line,var(--mass-border));
+  border-radius:8px;
+}
+.mass-modified-filters legend { font-weight:650; }
+.mass-modified-filters label { display:grid; gap:4px; min-width:0; }
+.mass-modified-filters [role="status"]:empty { display:none; }
+.mass-slot-modified + .mass-slot-modified { margin-top:6px; }
+.mass-slot-modified small { display:block; font-size:.78rem; color:var(--desk-muted,inherit); }

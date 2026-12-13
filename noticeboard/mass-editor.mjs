@@ -1,4 +1,4 @@
-import {setupMassCuration} from './mass-curation.mjs?v=1.1.357';
+import {setupMassCuration} from './mass-curation.mjs?v=1.1.359';
 import {openMassReview} from './mass-report-review.mjs?v=1.1.307';
 import {esc,request} from './shared.mjs?v=1.1.252';
 import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.252';
@@ -100,6 +100,12 @@ export async function massDesk(root,page,token,back,reviewContext){
      <label>Find a church<input type="search" id="massChurchSearch" placeholder="Search by name"></label>
      <label class="mass-review-filter"><input type="checkbox" id="review"> Needs review (${churches.filter(row=>row.reasons.length).length})</label>
     </form>
+    <fieldset class="mass-modified-filters">
+     <legend>Last modified</legend>
+     <label>From <input type="date" data-modified-from></label>
+     <label>To <input type="date" data-modified-to></label>
+     <p data-modified-status role="status"></p>
+    </fieldset>
     <p class="mass-result-count" role="status"></p>
     <div data-curation-results></div>
    </section>
