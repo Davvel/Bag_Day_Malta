@@ -1,3 +1,4 @@
+import {portalVersion} from './staff-version.mjs?v=1.1.362';
 import {setupMassCuration} from './mass-curation.mjs?v=1.1.359';
 import {openMassReview} from './mass-report-review.mjs?v=1.1.307';
 import {esc,request} from './shared.mjs?v=1.1.252';
@@ -79,7 +80,7 @@ export async function massDesk(root,page,token,back,reviewContext){
    <header class="mass-heading">
     <button type="button" class="mass-secondary" data-back>← Church menu</button>
     <p>${locality}</p>
-    <h1>Mass times</h1>
+    <h1>Mass times${portalVersion('church')}</h1>
    </header>
    <section class="mass-publication" aria-label="Publication">
     <div><p id="massPublicationStatus" role="status"></p><small>Public Mass times update at 10 pm Malta time when there are saved changes.</small></div>
@@ -194,7 +195,7 @@ export async function massDesk(root,page,token,back,reviewContext){
  }
  function edit(c){
   const field=(title,key,value,type='text')=>'<label>'+title+'<input name="'+key+'" type="'+type+'" '+(type==='number'?'step="any"':'')+' value="'+esc(String(value??''))+'"></label>';
-  root.innerHTML='<h1>'+esc(c.name||'Add church')+'</h1><form class="mass-edit-form">'+field('Church name','name',c.name)+field('Address','address',c.address)+field('Latitude','lat',c.lat,'number')+field('Longitude','lon',c.lon,'number')+'<p>Leave language unrecorded when it is not known. Set it for each Mass separately.</p><fieldset><legend>Special dates</legend><p>A date override replaces every regular Mass for that day. A date with no times means no Masses. Languages on special dates are set separately.</p><div id="specialMassDates"></div><button id="addSpecialMassDate" type="button">Add special date</button></fieldset>'+'<label><input name="review" type="checkbox" '+(c.review?'checked':'')+'> Needs review</label><p role="alert"></p><button id="saveMass" type="submit">Save changes</button> <button type="button" id="cancelMass">Cancel</button> '+(c.id?'<button type="button" id="deleteMass">Delete church</button>':'')+'</form>';
+  root.innerHTML='<h1>'+esc(c.name||'Add church')+portalVersion('church')+'</h1><form class="mass-edit-form">'+field('Church name','name',c.name)+field('Address','address',c.address)+field('Latitude','lat',c.lat,'number')+field('Longitude','lon',c.lon,'number')+'<p>Leave language unrecorded when it is not known. Set it for each Mass separately.</p><fieldset><legend>Special dates</legend><p>A date override replaces every regular Mass for that day. A date with no times means no Masses. Languages on special dates are set separately.</p><div id="specialMassDates"></div><button id="addSpecialMassDate" type="button">Add special date</button></fieldset>'+'<label><input name="review" type="checkbox" '+(c.review?'checked':'')+'> Needs review</label><p role="alert"></p><button id="saveMass" type="submit">Save changes</button> <button type="button" id="cancelMass">Cancel</button> '+(c.id?'<button type="button" id="deleteMass">Delete church</button>':'')+'</form>';
   const form=root.querySelector('form'),error=form.querySelector('[role=alert]');form.elements.name.required=true;
   const heading=root.querySelector('h1');
   heading.className='mass-editor-title';

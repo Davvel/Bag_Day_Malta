@@ -1,0 +1,4 @@
+Frontend v1.1.362
+Moved staff portal versions into the visible page headings.
+Church, Council and Police are v1.1.362. Bag Day Admin remains v1.1.361.
+Verified version labels, module syntax and whitespace locally.

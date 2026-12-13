@@ -1,4 +1,5 @@
-import {massDesk} from './mass-editor.mjs?v=1.1.360';
+import {portalVersion} from './staff-version.mjs?v=1.1.362';
+import {massDesk} from './mass-editor.mjs?v=1.1.362';
 import {mountCouncilConcerns} from '../concerns/council.mjs?v=1.1.307';
 import {openNoticeWizard} from './wizard.mjs?v=1.1.307';
 import {loadOptions} from './options.mjs?v=1.1.252';
@@ -32,13 +33,7 @@ function updateEditorTitle(){
  const header=document.querySelector('#noticeboardTitle');
  if(header)header.textContent=title;
  document.title=title+' · Bag Day Malta';
- const badge=document.querySelector('#staffVersion');
- const version=globalThis.BAG_DAY_CONFIG?.staffVersions?.[activeSection];
- if(badge){
-  badge.hidden=!version;
-  badge.textContent=version?'v'+version:'';
-  if(version)badge.setAttribute('aria-label',sections[activeSection].name+' portal version '+version);
- }
+
 }
 updateEditorTitle();
 function publishedTime(value){return new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Malta',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date(value)).replaceAll('/','-').replace(',','')}
@@ -53,7 +48,7 @@ let legacyPageId=location.pathname.match(/^\/EditorPage[1-9]\d*\/?$/)?.[0].repla
 function message(text,type='error'){let el=document.querySelector('#message');if(!el){el=document.createElement('p');el.id='message';el.className='status error';el.setAttribute('role','alert');root.prepend(el)}el.className='status '+type;el.textContent=text}
 async function run(fn){if(busy)return;busy=true;const controls=[...root.querySelectorAll('button,select')].filter(b=>!b.disabled);controls.forEach(b=>b.disabled=true);try{await fn()}catch(e){if(e.status===401){setEditorToken('');login(e.message)}else message(e.message)}finally{busy=false;controls.forEach(b=>{if(b.isConnected)b.disabled=false})}}
 function login(error=''){
- root.innerHTML=`<section class="desk-hero login-hero ${activeSection||''}"><h1>${esc(activeSection?sections[activeSection].name+' noticeboard':'Community noticeboards')}</h1><p>Sign in with your assigned Google account to manage notices.</p><div id="google"></div><p id="message" class="hint" role="status">${esc(error||'Loading Google sign-in…')}</p></section>`;
+ root.innerHTML=`<section class="desk-hero login-hero ${activeSection||''}"><h1>${esc(activeSection?sections[activeSection].name+' noticeboard':'Community noticeboards')}${portalVersion(activeSection)}</h1><p>Sign in with your assigned Google account to manage notices.</p><div id="google"></div><p id="message" class="hint" role="status">${esc(error||'Loading Google sign-in…')}</p></section>`;
  request('/auth/public/client-config').then(c=>{if(!c.google_client_id)throw Error('Google sign-in is not configured');const load=()=>{google.accounts.id.initialize({client_id:c.google_client_id,callback:r=>run(async()=>{const auth=await request('/noticeboard/login',{method:'POST',body:{credential:r.credential}});setEditorToken(auth.token);profile=await request('/noticeboard/me',{token});await enter()})});google.accounts.id.renderButton(document.querySelector('#google'),{theme:'outline',size:'large'});if(!error)document.querySelector('#message').textContent=''};if(window.google?.accounts)load();else{let s=document.querySelector('#google-script');if(!s){s=document.createElement('script');s.id='google-script';s.src='https://accounts.google.com/gsi/client';s.async=true;document.head.append(s)}s.onload=load;s.onerror=()=>message('Google sign-in could not load. Please reconnect and refresh.')}}).catch(e=>message(e.message));
 }
 function availableLinks(){return Object.keys(EDITOR_ROUTES).filter(k=>profile.pages.some(p=>p.section===k)).map(k=>`<p><a class="secondary" href="/${EDITOR_ROUTES[k]}/">${sections[k].name} noticeboard</a></p>`).join('')}
@@ -70,10 +65,10 @@ async function enter(){
  await loadOptions();
  if(legacyPageId){const old=profile.pages.find(p=>p.page_id===legacyPageId);if(!old){root.innerHTML=`<h1>Noticeboard access</h1><p>This link is not assigned to your Google account.</p>${availableLinks()}${signoutButton()}`;bindSignout();return}activeSection=old.section;pageId=old.page_id;legacyPageId=null;history.replaceState(history.state,'',editorDestination(old));}
  if(!activeSection){root.innerHTML=`<h1>Your noticeboards</h1>${availableLinks()}${signoutButton()}`;bindSignout();return}
- const allowed=authorisedPages(profile.pages,activeSection);if(!allowed.length){root.innerHTML=`<h1>${sections[activeSection].name} noticeboard</h1><p>Your Google account has no editing access for this section.</p>${availableLinks()}${signoutButton()}`;bindSignout();return}
+ const allowed=authorisedPages(profile.pages,activeSection);if(!allowed.length){root.innerHTML=`<h1>${sections[activeSection].name} noticeboard${portalVersion(activeSection)}</h1><p>Your Google account has no editing access for this section.</p>${availableLinks()}${signoutButton()}`;bindSignout();return}
  const wanted=new URLSearchParams(location.search).get('locality')||'';const chosen=pageId?allowed.find(p=>p.page_id===pageId):selectEditorPage(profile.pages,activeSection,wanted);
  pageId=chosen?.page_id||'';
- if(!pageId){root.innerHTML=`<p class="hint">${esc(profile.name)}</p><h1>${sections[activeSection].name} noticeboard</h1>${pickerHTML()}<p class="muted">${wanted?'Choose a locality assigned to your Google account.':'Choose the locality you want to edit.'}</p>${signoutButton()}`;bindPicker();bindSignout();return}
+ if(!pageId){root.innerHTML=`<p class="hint">${esc(profile.name)}</p><h1>${sections[activeSection].name} noticeboard${portalVersion(activeSection)}</h1>${pickerHTML()}<p class="muted">${wanted?'Choose a locality assigned to your Google account.':'Choose the locality you want to edit.'}</p>${signoutButton()}`;bindPicker();bindSignout();return}
  history.replaceState(history.state,'',editorDestination(chosen));await refresh();
 }
 async function refresh(){
@@ -88,7 +83,7 @@ async function refresh(){
    history.replaceState(history.state,'',editorURL(page));
    return;
   }
-  root.innerHTML='<h1>'+esc(page.locality_name)+' · Church portal</h1>'+pickerHTML()+'<button id="openNotices">Post a notice</button> <button id="openMass">Manage Mass times</button>'+signoutButton();
+  root.innerHTML='<h1>'+esc(page.locality_name)+' · Church portal'+portalVersion('church')+'</h1>'+pickerHTML()+'<button id="openNotices">Post a notice</button> <button id="openMass">Manage Mass times</button>'+signoutButton();
   bindSignout();root.querySelector('#editorLocality').onchange=e=>{pageId=e.target.value;refresh()};
   root.querySelector('#openNotices').onclick=()=>{deskArea='church-notices';refresh()};
   root.querySelector('#openMass').onclick=()=>run(()=>massDesk(root,page,token,refresh));
@@ -112,7 +107,7 @@ function render(){
  const draftRows=drafts.map(record=>{const i=JSON.parse(record.payload);return row(record.entry_id,i.title,date(i),'Draft','Continue',true)});
  const rows=state.items.map(i=>{const changed=status.changed.has(i.entry_id);return row(i.entry_id,i.title,date(i),i.end_date<today()?'Expired':status.state==='unknown'?'Unverified':changed?'Ready':'Published',changed?'Review':'Edit')});
  const occupied=state.items.length;
- root.innerHTML=`<section class="desk-hero ${p.section}"><h1>${esc(p.locality_name)} · ${section.name}${p.section==='council'?'':' noticeboard'}</h1><details class="desk-account"><summary>${esc(profile.name)}</summary>${signoutButton()}</details></section>
+ root.innerHTML=`<section class="desk-hero ${p.section}"><h1>${esc(p.locality_name)} · ${section.name}${p.section==='council'?'':' noticeboard'}${portalVersion(p.section)}</h1><details class="desk-account"><summary>${esc(profile.name)}</summary>${signoutButton()}</details></section>
  ${p.section==='council'?`<nav class="concern-admin-tabs" aria-label="Council areas"><button type="button" class="secondary" data-desk-area="notices" aria-pressed="true">Notices</button><button type="button" class="secondary" data-desk-area="concerns" aria-pressed="false">Report a Problem</button>${allowed.length>1?pickerHTML():''}</nav>`:''}
  <section id="councilNotices" aria-label="Notices">
  <div class="desk-toolbar"><strong>All notices (${rows.length+draftRows.length})</strong>${p.section!=="council"?(allowed.length>1?pickerHTML():`<span>${esc(p.locality_name)}</span>`):""}<button id="add" class="primary">+ New notice</button></div>
