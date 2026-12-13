@@ -1,0 +1,4 @@
+Frontend v1.1.358
+Clarified the individual church editor with a sticky header, compact timetable fields and separate save and management actions.
+Verified syntax, version references and whitespace.
+Pending visual and signed-in testing in the browser.

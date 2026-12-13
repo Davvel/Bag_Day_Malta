@@ -167,3 +167,61 @@ html[data-theme="dark"] .mass-heading p { color: var(--desk-muted); }
 .mass-review-grid .mass-grid-changed { background: #fff1bd; color: #3c2b00; }
 :root[data-theme="dark"] .mass-review-grid thead,
 :root[data-theme="dark"] .mass-grid-church { background: #143747; color: #eff8fc; }
+.mass-edit-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--desk-panel,#122039);
+  border: 1px solid var(--desk-line,var(--mass-border));
+  border-radius: 12px;
+}
+.mass-edit-header #massBack { justify-self: start; }
+.mass-edit-header .mass-editor-title { font-size: clamp(1.15rem, 3vw, 1.65rem); }
+.mass-edit-form .mass-detail-fields,
+.mass-edit-form .mass-season-options,
+.mass-edit-form .mass-special-date { display: grid; gap: 12px; }
+.mass-edit-form .mass-detail-fields,
+.mass-edit-form .mass-season-options {
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr));
+  margin-bottom: 12px;
+}
+.mass-edit-form .mass-edit-management {
+  grid-column: 1 / -1;
+  padding: 10px 12px;
+  border: 1px solid var(--desk-line,var(--mass-border));
+  border-radius: 8px;
+}
+.mass-edit-management summary { cursor: pointer; font-weight: 650; }
+.mass-edit-management[open] summary { margin-bottom: 8px; }
+.mass-edit-management button + button { margin-inline-start: 8px; }
+.mass-edit-form .mass-checkbox-label {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  gap: 8px;
+  min-height: 44px;
+}
+.mass-edit-form .mass-checkbox-label input { width: auto; margin: 0; }
+.mass-edit-form .mass-time-labels,
+.mass-edit-form .mass-time-row {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 16rem) auto;
+  justify-content: start;
+  align-items: center;
+  gap: 6px 12px;
+}
+.mass-time-labels { color: var(--desk-muted,inherit); font-size: .85rem; }
+.mass-day-group:not(:has(.mass-time-row)) .mass-time-labels { display: none; }
+.mass-edit-form .mass-time-row { margin: 4px 0 8px; }
+.mass-edit-form .mass-edit-actions { z-index: 2; background: var(--desk-panel,#122039); padding-inline: 10px; }
+.mass-edit-actions [role="alert"] { color: var(--desk-text,inherit); }
+.mass-edit-form #deleteMass { margin-inline-start: 8px; border: 1px solid #b34c43; border-radius: 8px; }
+@media (max-width: 420px) {
+  .mass-edit-form .mass-time-row, .mass-edit-form .mass-time-labels {
+    grid-template-columns: minmax(0,1fr) minmax(0,1.35fr);
+  }
+  .mass-edit-header .mass-section-picker button { min-width: 0; padding-inline: 8px; }
+}
