@@ -1,0 +1,4 @@
+Frontend v1.1.363
+Separated workbook comparison from locality visibility and moved approval below the timetable preview.
+Verified saved visibility counts, newly public counts and confirmation gating locally.
+Signed-in browser verification remains pending.

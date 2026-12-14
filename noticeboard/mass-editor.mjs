@@ -1,5 +1,5 @@
 import {portalVersion} from './staff-version.mjs?v=1.1.362';
-import {setupMassCuration} from './mass-curation.mjs?v=1.1.359';
+import {setupMassCuration} from './mass-curation.mjs?v=1.1.363';
 import {openMassReview} from './mass-report-review.mjs?v=1.1.307';
 import {esc,request} from './shared.mjs?v=1.1.252';
 import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.252';
@@ -91,10 +91,13 @@ export async function massDesk(root,page,token,back,reviewContext){
    </nav>
    <section id="massScheduleView" aria-labelledby="massCurationHeading" data-mass-curation>
     <div class="mass-section-heading"><h2 id="massCurationHeading">Review locality Mass times</h2><button type="button" id="newChurch" class="mass-secondary">Add church</button></div>
-    <div class="mass-grid-tools">
+    <section class="mass-curation-card" aria-labelledby="massVisibilityHeading">
+     <div><h3 id="massVisibilityHeading">Mass times in Find a Mass</h3><p data-visibility-summary></p></div>
+     <button type="button" class="mass-secondary" data-visibility-review>Review visibility</button>
+    </section>
+    <div class="mass-curation-card mass-workbook-tools">
      <label>Locality workbook <input type="file" accept=".xlsx"></label>
-     <button type="button" class="mass-secondary" data-import-preview>Compare Excel</button>
-     <button type="button" class="mass-secondary" data-visibility-review>Preview public timetable</button>
+     <button type="button" class="mass-secondary" data-import-preview disabled>Compare Excel</button>
     </div>
     <p role="status"></p><div class="mass-grid-tools" data-curation-actions></div>
     <form class="mass-filters" role="search">
@@ -109,6 +112,7 @@ export async function massDesk(root,page,token,back,reviewContext){
     </fieldset>
     <p class="mass-result-count" role="status"></p>
     <div data-curation-results></div>
+    <div class="mass-visibility-approval" data-visibility-approval hidden></div>
    </section>
    <div id="massReportsView" hidden>
     <section class="mass-publication" data-reporting-settings hidden aria-label="Locality Mass reporting"></section>

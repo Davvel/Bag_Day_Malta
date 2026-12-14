@@ -38,26 +38,45 @@ function savedGroups(church){
  }
  return groups;
 }
+function isPublic(church,scope,time){
+ const record=church.visibility?.[scope+'|'+time];
+ return record?.value==='Public'&&record.entryId===church.entryIds?.[scope]?.[time];
+}
 function visibility(church,scope,group){
  if(!group)return '';
  if(!group.times.length)return scope.startsWith('date:')
   ?church.visibility?.[scope]==='No Mass'?'Public':'Private':'';
- const published=group.times.filter(time=>{
-  const record=church.visibility?.[scope+'|'+time];
-  return record?.value==='Public'&&record.entryId===church.entryIds?.[scope]?.[time];
- }).length;
+ const published=group.times.filter(time=>isPublic(church,scope,time)).length;
  return published===0?'Private':published===group.times.length?'Public':'Mixed visibility';
 }
 
 export function setupMassCuration(panel,call,locality,initialChurches,editChurch){
  const file=panel.querySelector('input[type=file]'),feedback=panel.querySelector('[role=status]'),details=panel.querySelector('[data-curation-results]');
  const actions=panel.querySelector('[data-curation-actions]');
+ const approval=panel.querySelector('[data-visibility-approval]');
+ const visibilitySummary=panel.querySelector('[data-visibility-summary]');
  const modifiedFrom=panel.querySelector('[data-modified-from]');
  const modifiedTo=panel.querySelector('[data-modified-to]');
  const modifiedStatus=panel.querySelector('[data-modified-status]');
  const preview=panel.querySelector('[data-import-preview]'),review=panel.querySelector('[data-visibility-review]');
  let rows,comparison,publication;
  let churches=initialChurches,visibleIds=new Set(churches.map(church=>church.id));
+ function updateVisibilitySummary(){
+  let publicCount=0,privateCount=0;
+  for(const church of churches){
+   for(const [scope,group] of savedGroups(church)){
+    for(const time of group.times){
+     if(isPublic(church,scope,time))publicCount++;
+     else privateCount++;
+    }
+   }
+  }
+  visibilitySummary.textContent=publicCount+' Public · '+privateCount+' Private in saved schedules';
+ }
+ function clearApproval(){
+  approval.replaceChildren();
+  approval.hidden=true;
+ }
  function perform(button,action){
   button.onclick=async()=>{
    if(panel.dataset.busy)return;
@@ -70,6 +89,7 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
   };
  }
  function renderGrid(){
+  updateVisibilitySummary();
   const from=modifiedFrom.value,to=modifiedTo.value;
   modifiedFrom.disabled=modifiedTo.disabled=!!publication;
   const filterModified=!publication&&!!(from||to);
@@ -139,8 +159,9 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
   }
  }
  modifiedFrom.onchange=modifiedTo.onchange=renderGrid;
- file.onchange=()=>{rows=null;comparison=null;publication=null;actions.replaceChildren();feedback.textContent='';renderGrid();};
+ file.onchange=()=>{preview.disabled=!file.files.length;clearApproval();rows=null;comparison=null;publication=null;actions.replaceChildren();feedback.textContent='';renderGrid();};
  perform(preview,async()=>{
+  clearApproval();
   actions.replaceChildren();
   if(!file.files[0])throw Error('Choose an Excel workbook first.');
   rows=await readMassWorkbook(file.files[0]);
@@ -165,6 +186,7 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
   });
  });
  perform(review,async()=>{
+  clearApproval();
   actions.replaceChildren();
   if(file.files[0]&&!rows)throw Error('Compare the selected workbook first.');
   if(rows)comparison=(await call('/import-preview','POST',{rows})).comparison;
@@ -173,23 +195,42 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
   renderGrid();
   const back=document.createElement('button');
   back.type='button';back.className='mass-secondary';back.textContent='Back to workbook view';
-  back.onclick=()=>{publication=null;actions.replaceChildren();feedback.textContent='';renderGrid();review.focus()};
+  back.onclick=()=>{publication=null;clearApproval();actions.replaceChildren();feedback.textContent='';renderGrid();review.focus()};
   actions.append(back);
   const needsReview=comparison?.some(row=>['Update','Conflict'].includes(row.status));
+  let newlyPublic=0,affectedChurches=0;
+  let newCancellations=0;
+  for(const church of data.churches){
+   const current=new Map(church.current.map(group=>[group.scope,new Set(group.times)]));
+   let count=0,cancellations=0;
+   for(const group of church.proposed){
+    const previous=current.get(group.scope);
+    count+=group.times.filter(time=>!previous?.has(time)).length;
+    if(group.kind==='exception'&&!group.times.length&&!previous)cancellations++;
+   }
+   newlyPublic+=count;
+   newCancellations+=cancellations;
+   if(count||cancellations)affectedChurches++;
+  }
+  const summary=newlyPublic+' Mass '+(newlyPublic===1?'time':'times')+' would become public across '+affectedChurches+' '+(affectedChurches===1?'church':'churches')+'.';
   feedback.textContent=needsReview?'Resolve or apply the workbook changes before setting visibility.':
-   data.churchCount+' churches and '+data.timeCount+' Mass times in the locality preview.';
-  if(needsReview||!data.churchCount)return;
+   !affectedChurches?'There are no new times or cancellations to make public.':
+   summary+(newCancellations?' Also includes '+newCancellations+' additional date cancellations.':'');
+  if(needsReview||!affectedChurches)return;
   const box=document.createElement('label');
   const checkbox=document.createElement('input');
   checkbox.type='checkbox';
-  box.append(checkbox,' I reviewed all proposed times, including schedules missing from the workbook.');
+  box.className='mass-checkbox-label';
+  box.append(checkbox,rows?' I reviewed all proposed timetable changes, including entries missing from Excel.':' I reviewed all proposed timetable changes for '+locality+'.');
   const button=document.createElement('button');
-  button.type='button';button.disabled=true;button.textContent='Set Visibility of '+locality+' to Public';
+  button.type='button';button.disabled=true;button.className='mass-make-public';button.textContent='Make public';
   checkbox.onchange=()=>{button.disabled=!checkbox.checked};
-  actions.append(box,button);
+  approval.append(box,button);
+  approval.hidden=false;
   perform(button,async()=>{
    if(!checkbox.checked)return;
    await call('/visibility','POST',{token:data.token});
+   clearApproval();
    actions.replaceChildren();
    churches=(await call()).churches;
    publication=null;

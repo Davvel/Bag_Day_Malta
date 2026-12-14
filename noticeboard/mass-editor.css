@@ -301,3 +301,35 @@ html[data-theme="dark"] .mass-heading p { color: var(--desk-muted); }
   .mass-week-grid .mass-time-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; }
   .mass-week-grid .mass-time-row button { grid-column:auto; }
 }
+
+.mass-curation-card, .mass-visibility-approval {
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ justify-content:space-between;
+ gap:10px 16px;
+ padding:12px 16px;
+ background:var(--desk-panel,#122039);
+ border:1px solid var(--desk-line,var(--mass-border));
+ border-radius:12px;
+}
+.mass-curation-card h3 { margin:0 0 3px; font-size:1rem; }
+.mass-curation-card p { color:var(--desk-muted,inherit); }
+.mass-curation-card button,
+.mass-visibility-approval button {
+ border-radius:8px;
+ padding:8px 14px;
+}
+.mass-curation-card .mass-secondary {
+ background:transparent;
+ color:var(--desk-text,inherit);
+ border-color:var(--desk-line,var(--mass-border));
+}
+.mass-workbook-tools { justify-content:flex-start; align-items:end; }
+.mass-workbook-tools label { min-width:0; }
+.mass-workbook-tools input[type="file"] { max-width:100%; }
+.mass-visibility-approval .mass-checkbox-label { display:flex; align-items:center; gap:8px; }
+.mass-visibility-approval input[type="checkbox"] { width:auto; margin:0; flex:none; }
+.mass-make-public { background:#1d5b46; color:#fff; border:1px solid #53a68d; }
+.mass-curation-card button:disabled,
+.mass-visibility-approval button:disabled { opacity:.5; cursor:default; }
