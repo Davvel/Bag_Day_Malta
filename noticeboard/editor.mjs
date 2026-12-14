@@ -83,8 +83,16 @@ async function refresh(){
    history.replaceState(history.state,'',editorURL(page));
    return;
   }
-  root.innerHTML='<h1>'+esc(page.locality_name)+' · Church portal'+portalVersion('church')+'</h1>'+pickerHTML()+'<button id="openNotices">Post a notice</button> <button id="openMass">Manage Mass times</button>'+signoutButton();
-  bindSignout();root.querySelector('#editorLocality').onchange=e=>{pageId=e.target.value;refresh()};
+  const multipleLocalities=authorisedPages(profile.pages,activeSection).length>1;
+  root.innerHTML='<section class="church-portal-home"><header class="church-portal-heading">'+
+   '<h1>'+esc(page.locality_name)+' · Church portal'+portalVersion('church')+'</h1>'+signoutButton()+
+   (multipleLocalities?pickerHTML():'')+'</header>'+
+   '<div class="church-portal-actions">'+
+   '<button type="button" id="openNotices">'+icon('list')+'<span>Post a notice</span>'+icon('next')+'</button>'+
+   '<button type="button" id="openMass">'+icon('calendar')+'<span>Manage Mass times</span>'+icon('next')+'</button>'+
+   '</div></section>';
+  bindSignout();
+  bindPicker();
   root.querySelector('#openNotices').onclick=()=>{deskArea='church-notices';refresh()};
   root.querySelector('#openMass').onclick=()=>run(()=>massDesk(root,page,token,refresh));
   return;

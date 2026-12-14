@@ -1,0 +1,4 @@
+Frontend v1.1.364
+Simplified the Church Portal landing screen and moved sign-out to the heading.
+Verified syntax, version references and whitespace.
+Signed-in browser verification remains pending.

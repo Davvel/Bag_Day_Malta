@@ -55,3 +55,41 @@ dialog.desk-wizard.desk-review{height:calc(100dvh - 24px);max-height:calc(100dvh
 .notice-availability-controls select{width:100%}
 
 .editor-desk .staff-version{display:inline-block;margin-inline-start:.6em;vertical-align:middle;font-weight:600;line-height:1.2;border:1px solid var(--desk-line);border-radius:8px;padding:4px 8px;color:var(--desk-muted);font-size:.8rem;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.church-portal-home { display:grid; gap:18px; max-width:44rem; }
+.church-portal-heading {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) auto;
+ align-items:start;
+ gap:8px 12px;
+}
+.church-portal-heading h1 { margin:0; overflow-wrap:anywhere; }
+.church-portal-heading #logout {
+ justify-self:end;
+ min-height:44px;
+ margin:0;
+ padding:6px 10px;
+ background:transparent;
+ border:1px solid var(--desk-line);
+ color:var(--desk-muted);
+ white-space:nowrap;
+}
+.church-portal-heading .editor-locality { grid-column:1 / -1; width:min(100%,18rem); margin:0; }
+.church-portal-actions { display:grid; gap:8px; }
+.church-portal-actions button {
+ display:grid;
+ grid-template-columns:24px minmax(0,1fr) 18px;
+ align-items:center;
+ gap:12px;
+ width:100%;
+ min-height:56px;
+ padding:10px 14px;
+ border:1px solid var(--desk-line);
+ border-radius:12px;
+ background:var(--desk-panel);
+ color:var(--desk-text);
+ font-weight:650;
+ text-align:left;
+}
+.church-portal-actions button:hover { border-color:currentColor; }
+.church-portal-actions button svg { width:100%; height:auto; color:var(--desk-muted); }
