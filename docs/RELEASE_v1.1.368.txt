@@ -1,0 +1,4 @@
+Admin v1.1.368 · API v1.1.67
+Added locality research prompts and ChatGPT JSON upload to the Mass verification screen.
+Verified the prompt, file validation, and approval without an OpenAI API key in local tests.
+Deployment and a signed-in browser walkthrough remain pending.
