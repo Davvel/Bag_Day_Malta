@@ -1,3 +1,4 @@
+import {setupMassVerification} from './mass-verification.mjs?v=1.1.367';
 import {csv} from './data.mjs';
 import {openMassReview} from '../../noticeboard/mass-report-review.mjs?v=1.1.307';
 
@@ -7,8 +8,10 @@ const describe=entry=>entry?[entry.kind==='exception'?'Date override':entry.kind
 
 export async function renderMassReports({container,api,esc,onError,isCurrent}){
  container.innerHTML='<h1>Mass time reports</h1><section class="card" aria-label="Mass data publication"><button type="button" data-publish>Publish Mass data now</button> <button type="button" class="secondary" data-export>Export Mass times CSV</button><p data-publication role="status" aria-atomic="true"></p></section><section class="card"><label>Status <select data-status></select></label><div data-reports></div></section>'+
+  '<details class="card" data-mass-verification><summary>Verify Mass times</summary><label>Locality <select disabled><option value="">Choose a locality</option></select></label><p>Check each source before saving. Verified saved times become Public. Missing times are added as Private.</p><button type="button" class="secondary" data-verify-search disabled>Search online sources</button><p role="status"></p><div data-verify-results></div><button type="button" data-verify-approve disabled hidden>Save selected times</button></details>'+
   '<details class="card"><summary>Locality reporting</summary><form data-locality><label>Locality <select name="locality"></select></label><label>Reporting contact email <input name="email" type="email"></label><p>Use an email assigned to a Church Noticeboard editor in this locality.</p><label><input name="enabled" type="checkbox"> Enable Incorrect Mass Times to be Reported</label><button>Save locality setting</button></form></details>'+
   '<details class="card"><summary>Blocked Google emails</summary><form data-block><label>Google email <input name="email" type="email" required></label><button>Block account</button></form><ul data-blocks></ul></details>';
+ setupMassVerification(container.querySelector('[data-mass-verification]'),api,esc,isCurrent);
  const status=container.querySelector('[data-status]'),reports=container.querySelector('[data-reports]');
  const localityForm=container.querySelector('[data-locality]'),blockForm=container.querySelector('[data-block]');
  const exportButton=container.querySelector('[data-export]');

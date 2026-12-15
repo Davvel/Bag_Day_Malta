@@ -1,0 +1,4 @@
+Admin v1.1.366 · API v1.1.65
+Added source-backed Mass timetable verification and administrator approval for matching Private times.
+Verified source filtering and approval locally with a mocked search provider.
+Production deployment and live provider verification remain pending.

@@ -4,9 +4,9 @@
   church:'1.1.364',
   council:'1.1.362',
   police:'1.1.362',
-  admin:'1.1.365'
+  admin:'1.1.367'
  });
- const config=Object.freeze({version:'1.1.365',staffVersions,splashEnabled:false});
+ const config=Object.freeze({version:'1.1.367',staffVersions,splashEnabled:false});
  globalThis.BAG_DAY_CONFIG=config;
  if(typeof document==='undefined')return; // Also imported by the offline workers.
  function showVersion(){

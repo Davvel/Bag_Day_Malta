@@ -1,0 +1,4 @@
+Admin v1.1.367 · API v1.1.66
+Added source-backed discovery for missing and empty Mass timetables. Selected additions are saved Private.
+Verified duplicate handling, cancellation protection and source persistence with local Mass tests.
+Deployment and live AI verification remain pending.
