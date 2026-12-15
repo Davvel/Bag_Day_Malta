@@ -1,0 +1,4 @@
+Frontend v1.1.365 · API v1.1.64
+Added an admin-only Mass times CSV export including Private records and explicit cancellations.
+Verified database counts, saved workbook rows, and admin authorization locally.
+Production deployment was not run.

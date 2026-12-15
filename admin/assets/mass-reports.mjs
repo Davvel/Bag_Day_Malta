@@ -1,3 +1,4 @@
+import {csv} from './data.mjs';
 import {openMassReview} from '../../noticeboard/mass-report-review.mjs?v=1.1.307';
 
 const dateFormat=new Intl.DateTimeFormat('en-MT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Malta'});
@@ -5,11 +6,29 @@ const statuses=['Open','Corrected','Checked\u2014already correct'];
 const describe=entry=>entry?[entry.kind==='exception'?'Date override':entry.kind,entry.weekday||entry.date,entry.time,entry.validFrom&&'from '+entry.validFrom,entry.validUntil&&'until '+entry.validUntil].filter(Boolean).join(' \u00b7 '):'Schedule entry unavailable';
 
 export async function renderMassReports({container,api,esc,onError,isCurrent}){
- container.innerHTML='<h1>Mass time reports</h1><section class="card" aria-label="Mass data publication"><button type="button" data-publish>Publish Mass data now</button><p data-publication role="status" aria-atomic="true"></p></section><section class="card"><label>Status <select data-status></select></label><div data-reports></div></section>'+
+ container.innerHTML='<h1>Mass time reports</h1><section class="card" aria-label="Mass data publication"><button type="button" data-publish>Publish Mass data now</button> <button type="button" class="secondary" data-export>Export Mass times CSV</button><p data-publication role="status" aria-atomic="true"></p></section><section class="card"><label>Status <select data-status></select></label><div data-reports></div></section>'+
   '<details class="card"><summary>Locality reporting</summary><form data-locality><label>Locality <select name="locality"></select></label><label>Reporting contact email <input name="email" type="email"></label><p>Use an email assigned to a Church Noticeboard editor in this locality.</p><label><input name="enabled" type="checkbox"> Enable Incorrect Mass Times to be Reported</label><button>Save locality setting</button></form></details>'+
   '<details class="card"><summary>Blocked Google emails</summary><form data-block><label>Google email <input name="email" type="email" required></label><button>Block account</button></form><ul data-blocks></ul></details>';
  const status=container.querySelector('[data-status]'),reports=container.querySelector('[data-reports]');
  const localityForm=container.querySelector('[data-locality]'),blockForm=container.querySelector('[data-block]');
+ const exportButton=container.querySelector('[data-export]');
+ exportButton.onclick=async()=>{
+  exportButton.disabled=true;
+  exportButton.textContent='Exporting…';
+  try{
+   const {items}=await api.request('/admin/mass/export');
+   if(!isCurrent())return;
+   const headers=['Record type','Locality','Church','Church ID','Season','Weekday','Special date','Time','Language codes','Visibility','Timetable enabled','Mass entry ID','Last modified (UTC)'];
+   const rows=items.map(row=>[row.recordType,row.locality,row.church,row.churchId,row.season,row.weekday,row.date,row.time,row.languages.join(', '),row.visibility,row.timetableEnabled===null?'':row.timetableEnabled?'Yes':'No',row.entryId,row.lastModified]);
+   const href=URL.createObjectURL(new Blob([csv([headers,...rows])],{type:'text/csv;charset=utf-8'}));
+   const link=document.createElement('a');
+   link.href=href;
+   link.download='BagDayMalta-MassTimes-v1.0.0-'+new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Malta',dateStyle:'short'}).format(new Date())+'.csv';
+   link.click();
+   setTimeout(()=>URL.revokeObjectURL(href),1000);
+  }catch(error){if(isCurrent())onError(error)}
+  finally{exportButton.disabled=false;exportButton.textContent='Export Mass times CSV'}
+ };
  for(const name of statuses)status.add(new Option(name,name));
  let offset=0,localities=[],reportSequence=0;
  async function loadReports(){
