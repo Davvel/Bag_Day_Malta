@@ -1,4 +1,4 @@
-import {setupMassVerification} from './mass-verification.mjs?v=1.1.370';
+import {setupMassVerification} from './mass-verification.mjs?v=1.1.371';
 import {csv} from './data.mjs';
 import {openMassReview} from '../../noticeboard/mass-report-review.mjs?v=1.1.307';
 

@@ -1,0 +1,4 @@
+Admin v1.1.371
+Included the selected locality in the filename requested by the Mass research prompt.
+Verified filename handling for Maltese letters and locality names with spaces.
+No API update is required.

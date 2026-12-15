@@ -1,3 +1,10 @@
+function localityFilename(locality){
+ const slug=locality.normalize('NFKD').replace(/\p{M}/gu,'')
+  .replace(/[\u0126\u0127]/g,letter=>letter==='\u0126'?'H':'h')
+  .replace(/['\u2019]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-+|-+$/g,'');
+ return 'BagDay-Mass-Verification-'+(slug||'Locality')+'-v1.0.0.json';
+}
+
 export function setupMassVerification(panel,api,esc,isCurrent){
  const locality=panel.querySelector('select');
  const promptButton=panel.querySelector('[data-verify-prompt]');
@@ -99,10 +106,11 @@ export function setupMassVerification(panel,api,esc,isCurrent){
   try{
    const {prompt}=await api.request('/admin/mass/verification/prompt?'+new URLSearchParams({locality:locality.value}));
    if(!isCurrent())return;
-   promptText.value=prompt;
+   const namedPrompt=prompt.replace('BagDay-Mass-Verification-v1.0.0.json',localityFilename(locality.value));
+   promptText.value=namedPrompt;
    promptText.hidden=false;
    try{
-    await navigator.clipboard.writeText(prompt);
+    await navigator.clipboard.writeText(namedPrompt);
     status.textContent='Prompt copied. Paste it into ChatGPT, then upload the JSON it creates.';
    }catch{
     promptText.focus();
