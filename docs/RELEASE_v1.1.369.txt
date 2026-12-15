@@ -1,0 +1,4 @@
+Admin v1.1.369
+Added independent Select all checkboxes to both Mass verification results tables.
+Verified selection and clear behavior locally.
+No API update is required.

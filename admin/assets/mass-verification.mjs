@@ -8,7 +8,15 @@ export function setupMassVerification(panel,api,esc,isCurrent){
  const status=panel.querySelector('[role=status]');
  const results=panel.querySelector('[data-verify-results]');
  let churches=[],reviews=[],loaded=false,busy=false;
- const updateApproval=()=>{approve.disabled=busy||!results.querySelector('input:checked')};
+ function updateApproval(){
+  for(const toggle of results.querySelectorAll('[data-select-all]')){
+   const rows=[...toggle.closest('table').querySelectorAll('[data-review]')];
+   const selected=rows.filter(row=>row.checked).length;
+   toggle.checked=selected===rows.length;
+   toggle.indeterminate=selected>0&&selected<rows.length;
+  }
+  approve.disabled=busy||!results.querySelector('[data-review]:checked');
+ }
  function setBusy(value){
   busy=value;
   promptButton.disabled=file.disabled=busy||!locality.value;
@@ -25,7 +33,7 @@ export function setupMassVerification(panel,api,esc,isCurrent){
     '<td>'+esc(preview.church)+'</td><td>'+esc(scope)+'</td><td>'+esc(item.time)+(item.savedTimes?.length?'<br><small>Already saved: '+esc(item.savedTimes.join(', '))+'</small>':'')+'</td>'+
     '<td><a href="'+esc(item.url)+'" target="_blank" rel="noopener noreferrer">Open source ↗</a><br>'+esc(item.evidence)+'</td></tr>';
   }));
-   return rows.length?'<h3>'+title+'</h3><div style="overflow:auto"><table><thead><tr><th>Select</th><th>Church</th><th>Schedule</th><th>Time</th><th>Evidence</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'';
+   return rows.length?'<h3>'+title+'</h3><div style="overflow:auto"><table><thead><tr><th><label><input type="checkbox" data-select-all aria-label="Select all '+(adding?'missing times':'verified times')+'"> Select all</label></th><th>Church</th><th>Schedule</th><th>Time</th><th>Evidence</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'';
   };
   results.innerHTML=table('Verify saved times · make Public',false)+table('Add missing times · save Private',true);
   approve.hidden=!results.innerHTML;
@@ -54,12 +62,17 @@ export function setupMassVerification(panel,api,esc,isCurrent){
  };
  results.onchange=event=>{
   const checkbox=event.target;
+  if(checkbox.matches('[data-select-all]')){
+   for(const row of checkbox.closest('table').querySelectorAll('[data-review]'))row.checked=checkbox.checked;
+   updateApproval();
+   return;
+  }
   const preview=reviews[Number(checkbox.dataset.review)]?.preview;
   const match=preview?.matches.find(item=>item.entryId===checkbox.value);
   const scope=match?.scope;
   if(match?.action!=='add'&&scope?.startsWith('date:')){
    const ids=new Set(preview.matches.filter(item=>item.scope===scope&&item.action!=='add').map(item=>item.entryId));
-   for(const peer of results.querySelectorAll('input')){
+   for(const peer of results.querySelectorAll('[data-review]')){
     if(peer.dataset.review===checkbox.dataset.review&&ids.has(peer.value))peer.checked=checkbox.checked;
    }
   }
@@ -120,7 +133,7 @@ export function setupMassVerification(panel,api,esc,isCurrent){
  approve.onclick=async()=>{
   if(busy||approve.disabled)return;
   const chosen=new Map();
-  for(const checkbox of results.querySelectorAll('input:checked')){
+  for(const checkbox of results.querySelectorAll('[data-review]:checked')){
    const index=Number(checkbox.dataset.review);
    if(!chosen.has(index))chosen.set(index,[]);
    chosen.get(index).push(checkbox.value);
