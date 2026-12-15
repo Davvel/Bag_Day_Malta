@@ -5,6 +5,7 @@ export function setupMassVerification(panel,api,esc,isCurrent){
  const file=panel.querySelector('[data-verify-file]');
  const importButton=panel.querySelector('[data-verify-import]');
  const approve=panel.querySelector('[data-verify-approve]');
+ const saveStatus=panel.querySelector('[data-verify-save-status]');
  const status=panel.querySelector('[role=status]');
  const results=panel.querySelector('[data-verify-results]');
  let churches=[],reviews=[],loaded=false,busy=false;
@@ -17,11 +18,17 @@ export function setupMassVerification(panel,api,esc,isCurrent){
   }
   approve.disabled=busy||!results.querySelector('[data-review]:checked');
  }
+ function showSaveStatus(message,state=''){
+  saveStatus.textContent=message;
+  saveStatus.hidden=!message;
+  saveStatus.className=message?'message '+state:'';
+ }
  function setBusy(value){
   busy=value;
   promptButton.disabled=file.disabled=busy||!locality.value;
   importButton.disabled=busy||!locality.value||!file.files.length;
   locality.disabled=busy||!loaded;
+  for(const checkbox of results.querySelectorAll('input[type="checkbox"]'))checkbox.disabled=busy;
   updateApproval();
  }
  function render(){
@@ -52,6 +59,7 @@ export function setupMassVerification(panel,api,esc,isCurrent){
   finally{setBusy(false)}
  });
  locality.onchange=()=>{
+  showSaveStatus('');
   promptText.hidden=true;
   promptText.value='';
   file.value='';
@@ -79,6 +87,7 @@ export function setupMassVerification(panel,api,esc,isCurrent){
   updateApproval();
  };
  file.onchange=()=>{
+  showSaveStatus('');
   reviews=[];
   status.textContent='';
   render();
@@ -106,6 +115,7 @@ export function setupMassVerification(panel,api,esc,isCurrent){
  importButton.onclick=async()=>{
   if(busy||importButton.disabled)return;
   const selectedFile=file.files[0];
+  showSaveStatus('');
   setBusy(true);
   reviews=[];
   render();
@@ -139,6 +149,8 @@ export function setupMassVerification(panel,api,esc,isCurrent){
    chosen.get(index).push(checkbox.value);
   }
   setBusy(true);
+  approve.textContent='Saving…';
+  showSaveStatus('Saving selected times…');
   try{
    const {updated,added}=await api.request('/admin/mass/verification/approve',{method:'POST',body:{
     reviews:[...chosen].map(([index,selected])=>({payload:reviews[index].payload,signature:reviews[index].signature,selected}))
@@ -146,8 +158,17 @@ export function setupMassVerification(panel,api,esc,isCurrent){
    if(!isCurrent())return;
    reviews=[];
    render();
-   status.textContent=updated+' made Public · '+added+' added as Private. Source evidence saved.';
-  }catch(error){if(isCurrent())status.textContent=error.message}
-  finally{setBusy(false)}
+   status.textContent='';
+   showSaveStatus(added+' added as Private. '+updated+' made Public. Source evidence saved.','success');
+   saveStatus.focus();
+  }catch(error){
+   if(isCurrent()){
+    showSaveStatus('Could not save your selection. '+error.message,'error');
+    saveStatus.focus();
+   }
+  }finally{
+   approve.textContent='Save selected times';
+   setBusy(false);
+  }
  };
 }

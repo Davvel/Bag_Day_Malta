@@ -1,0 +1,4 @@
+Admin v1.1.370
+Added visible pending, success and error feedback beside Save selected times.
+Successful saves show totals. Failed saves retain the selected rows.
+No API update is required.
