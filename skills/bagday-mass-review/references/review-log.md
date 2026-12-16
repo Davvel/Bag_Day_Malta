@@ -4,7 +4,17 @@
 
 Record the review code and app church ID, the exact date or season and weekdays covered, the confirmed times or cancellation, any confirmed languages, and the confirmation date and source. State whether confirmation covers an individual time or the whole timetable.
 
-No manual confirmations recorded yet.
+### Żejtun regular Mass timetable · 16 December 2026 · v1.0.0
+
+The official parish poster supplied by Rev. Anton Galea Scannura, Archpriest of Żejtun, confirms the regular timetable below. Josephine Vella confirmed the weekday summer exception for St Catherine’s. The poster covers the complete regular timetable for these five churches, including weekdays with no Mass listed. It gives no languages or dated special schedules.
+
+| Code | App church ID | Regular timetable for both seasons, with the noted exception |
+| --- | --- | --- |
+| A434 | `church-434` | Mon–Fri 06:30, 08:00, 18:00 in winter and 18:30 instead of 18:00 in summer. Sat 06:30, 08:00, 17:15, 18:30. Sun 06:30, 08:00, 11:00, 18:00. |
+| A433 | `church-433` | Mon, Wed, Fri, Sat 07:15. Sun 07:00. |
+| A435 | `church-435` | Tue, Thu, Fri 07:15. Sat 18:00. Sun 08:00, 10:00, 19:15. |
+| A427 | `church-427` | Tue and Fri 07:30. Wed 18:30. Sat 18:00. Sun 08:00, 11:00. |
+| A436 | `church-436` | Mon, Wed, Thu 07:30. Sat 19:00. Sun 09:00. |
 
 ## Pending reviews
 
