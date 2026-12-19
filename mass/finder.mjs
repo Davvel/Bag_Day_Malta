@@ -509,10 +509,12 @@ function syncRibbonSummary(churchName){
  const dateText=document.createElement('strong');
  dateText.className='search-summary-date';
  dateText.textContent=date;
- summary.replaceChildren(dateText,' · '+[preset.label,radius+' km',language,churchName].filter(Boolean).join(' · '));
- const custom=customLocation||start!==today||mode!=='anytime'||radius!==defaultRadius||!!language||!!churchName;
- $('customFilterCue').hidden=!custom;
- $('ribbonToggle').closest('.search-criteria').classList.toggle('has-custom-filters',custom);
+ summary.replaceChildren(dateText,' · '+[preset.label,radius+'\u00a0km',language,churchName].filter(Boolean).join(' · '));
+ const count=[customLocation,start!==today,mode!=='anytime',radius!==defaultRadius,language,churchName].filter(Boolean).length;
+ const badge=$('customFilterCue');
+ badge.hidden=!count;
+ badge.textContent=count?count+(count===1?' filter':' filters'):'';
+ $('ribbonToggle').closest('.search-criteria').classList.toggle('has-custom-filters',count>0);
 }
 
 function gpsDotAllowed(){
@@ -1197,10 +1199,35 @@ document.addEventListener('keydown',event=>{
 updateSearchControls();
 let searchInProgress=false;
 const ribbonPreference='bag-day-mass-search-ribbon-v1';
+const ribbonToggle=$('ribbonToggle');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let peekTimer;
+function canPeek(){
+ return !document.hidden&&!reducedMotion.matches&&window.scrollY===0&&
+  ribbonToggle.getAttribute('aria-expanded')==='false'&&!ribbonToggle.closest('[inert]');
+}
+function resetPeek(){
+ clearTimeout(peekTimer);
+ ribbonToggle.classList.remove('peeking');
+ if(canPeek())peekTimer=setTimeout(peek,20000);
+}
+function peek(){
+ if(!canPeek())return;
+ if(!document.querySelector('dialog[open], :active')&&!searchInProgress)ribbonToggle.classList.add('peeking');
+ peekTimer=setTimeout(peek,20000);
+}
+ribbonToggle.addEventListener('animationend',()=>ribbonToggle.classList.remove('peeking'));
+for(const event of ['pointerdown','pointerup','pointermove','keydown','wheel','scroll','visibilitychange']){
+ document.addEventListener(event,resetPeek,{passive:true,capture:true});
+}
+reducedMotion.addEventListener('change',resetPeek);
+window.addEventListener('pageshow',resetPeek);
+new MutationObserver(resetPeek).observe(ribbonToggle.closest('.search-criteria'),{attributes:true,subtree:true,attributeFilter:['inert']});
 function setRibbonFolded(folded){
  $('searchRibbon').toggleAttribute('data-folded',folded);
- $('ribbonToggle').setAttribute('aria-expanded',String(!folded));
+ ribbonToggle.setAttribute('aria-expanded',String(!folded));
  syncModalState();
+ resetPeek();
 }
 setRibbonFolded(readPreference(ribbonPreference)==='closed');
 $('ribbonToggle').addEventListener('click',()=>{
