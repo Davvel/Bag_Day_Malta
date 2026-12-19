@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.377"></script>
+<head><script src="../app-config.js?v=1.1.378"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -195,7 +195,6 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     :root[data-theme=light] .place-input-row input{background:#dceef8;border-color:#7199af}
     .place-input-row input:focus{outline:2px solid var(--mint);outline-offset:1px}
     .place-choices button{display:block;width:100%;min-width:0;justify-self:stretch;touch-action:pan-y}
-    #placeDropdown{flex:0 0 40px;border:1px solid var(--edge);border-radius:8px;background:var(--page);color:var(--ink);font:inherit;cursor:pointer}
     .place-choices button.active{background:#1b4960;border-color:var(--mint)}
     .place-choices{display:grid;grid-auto-rows:minmax(44px,auto);align-content:start;max-height:220px;overflow:auto;gap:4px;padding:6px;border:3px solid #d5f3f5;border-radius:12px;background:var(--panel);scroll-padding:6px;overscroll-behavior:contain}
     :root[data-theme=light] .place-choices{border-color:#507f94}
@@ -306,10 +305,15 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .locality-picker-backdrop{position:fixed;inset:0;z-index:100;display:block;background:var(--panel);overscroll-behavior:none}
     .locality-picker-backdrop[hidden]{display:none}
     .locality-picker{height:100%;height:100dvh;display:flex;flex-direction:column;gap:14px;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:760px;margin:auto}
-    .locality-picker .place-input-row{flex-shrink:0}
-    .locality-shortcuts:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;flex-shrink:0}
-    .locality-shortcuts .place-toggle:not([hidden]){display:inline-flex;align-items:center;overflow-wrap:anywhere;text-decoration:none}
-    .locality-picker .place-choices{flex:1;min-height:0;max-height:none;overflow-y:auto}
+    .locality-picker .place-input-row{position:relative;flex-shrink:0}
+    .locality-picker .place-input-row input{padding-inline-start:38px}
+    .locality-picker .place-input-row svg{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;pointer-events:none;color:var(--ink)}
+    .locality-shortcuts:not([hidden]){display:grid;gap:8px;flex-shrink:0;padding-bottom:14px;border-bottom:1px solid var(--edge)}
+    .locality-shortcut:not([hidden]){display:grid;grid-template-columns:20px minmax(0,1fr) 16px;align-items:center;gap:12px;min-height:48px;padding:8px 12px;border:1px solid var(--mint);border-radius:10px;background:var(--mint);color:var(--page);font:inherit;font-weight:700;text-align:start;text-decoration:none;overflow-wrap:anywhere;cursor:pointer}
+    .locality-shortcut svg{width:100%;height:auto}
+    .locality-picker .place-choices{flex:1;min-height:0;max-height:none;overflow-y:auto;gap:0;padding:0;border:0;border-radius:0}
+    .locality-picker .place-choices button{border:0;border-bottom:1px solid var(--edge);border-radius:0;background:transparent}
+    .locality-picker .place-choices button:is(:hover,:focus-visible,.active,.pressed,[aria-selected=true]){background:var(--page)}
     .locality-picker .place-choices[hidden]{display:none}
     #massDataNotice .offline-icon{display:inline-block;width:21px;height:21px;vertical-align:middle;margin-right:7px;color:#f05252}
     .results-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:10px 0 8px}
@@ -510,15 +514,15 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     <section id="localityPicker" class="locality-picker" role="dialog" aria-modal="true" aria-labelledby="localityPickerTitle">
       <header class="filter-panel-header"><h2 id="localityPickerTitle" class="filter-panel-title">Choose a locality</h2><button id="closeLocalityPicker" class="bag-close" type="button" aria-label="Close locality picker"></button></header>
       <div id="localityShortcuts" class="locality-shortcuts" hidden>
-        <button id="searchHome" class="place-toggle" type="button">Home</button>
-        <a id="setSearchHome" class="place-toggle" href="../?panel=settings" hidden>Set home locality</a>
-        <button id="searchGpsLocation" class="place-toggle" type="button">Use my GPS location</button>
+        <button id="searchHome" class="locality-shortcut" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-6H9v6H3z"/></svg><span id="searchHomeLabel">Home</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+        <a id="setSearchHome" class="locality-shortcut" href="../?panel=settings" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-6H9v6H3z"/></svg><span>Set home locality</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></a>
+        <button id="searchGpsLocation" class="locality-shortcut" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg><span>Use my current location</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
       </div>
       <label class="screen-reader-only" for="placeToggle">Search localities</label>
-      <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
+      <div class="place-input-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Search other localities…"></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.377"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.378"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>

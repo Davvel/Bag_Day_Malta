@@ -533,8 +533,7 @@ function syncFilterControls(){
  $('settingsRadiusAll').disabled=Number($('radius').value)===maximumRadius;
  $('resetSearch').classList.toggle('changed',!$('gpsEnabled').checked||!!$('place').value||!!$('searchDate').value||selectedTimeMode()!=='anytime'||Number($('radius').value)!==defaultRadius||!!$('language').value);
 
- $('placeToggle').value=$('place').selectedOptions[0]?.textContent||'Choose a locality';
- $('openLocalityPicker').textContent=$('placeToggle').value;
+ $('openLocalityPicker').textContent=$('place').selectedOptions[0]?.textContent||'Choose a locality';
  const hint=$('localityHint');
  const selectedPlace=$('place').value;
  if(hint)hint.textContent=$('gpsEnabled').checked&&(!selectedPlace||selectedPlace==='*')&&!keepHome?'Starts near home and checks your GPS location.':'Distances measured from '+(manualSearchOrigin()?.name||'the selected locality')+'.';
@@ -954,8 +953,8 @@ function closeLocalityChoices(){
  $('placeChoices').hidden=true;
  $('placeToggle').setAttribute('aria-expanded','false');
  $('placeToggle').removeAttribute('aria-activedescendant');
- $('placeToggle').value=$('place').selectedOptions[0]?.textContent||'';
- $('openLocalityPicker').textContent=$('placeToggle').value;
+ $('placeToggle').value='';
+ $('openLocalityPicker').textContent=$('place').selectedOptions[0]?.textContent||'Choose a locality';
  activeLocality=-1;
  syncModalState();
  if(wasOpen)($('settingsBackdrop').hidden?$('context'):$('openLocalityPicker')).focus({preventScroll:true});
@@ -974,7 +973,7 @@ function renderLocalityChoices(query=''){
   $('context').setAttribute('aria-expanded','true');
   const home=savedHomeLocality();
   $('searchHome').hidden=!home;
-  $('searchHome').textContent=home?'Home · '+home.name:'Home';
+  $('searchHomeLabel').textContent=home?'Home · '+home.name:'Home';
   $('setSearchHome').hidden=!!home;
   $('searchGpsLocation').hidden=!$('gpsEnabled').checked;
  }
@@ -1059,14 +1058,10 @@ $('placeToggle').addEventListener('click',()=>{if($('placeChoices').hidden){rend
 $('placeToggle').addEventListener('input',()=>{
  if(selectingLocality)return;
  if($('placeChoices').hidden&&document.activeElement!==$('placeToggle')){
-  $('placeToggle').value=$('place').selectedOptions[0]?.textContent||'';
- $('openLocalityPicker').textContent=$('placeToggle').value;return;
+  $('placeToggle').value='';
+  return;
  }
  renderLocalityChoices($('placeToggle').value);
-});
-$('placeDropdown').addEventListener('click',()=>{
- if(!$('placeChoices').hidden){closeLocalityChoices();return}
- $('placeToggle').focus();$('placeToggle').select();renderLocalityChoices();
 });
 $('placeToggle').addEventListener('keydown',event=>{
  if(event.key==='Escape'&&!$('placeChoices').hidden){event.preventDefault();event.stopPropagation();closeLocalityChoices();return}
