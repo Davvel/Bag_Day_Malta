@@ -134,6 +134,69 @@ document.addEventListener('click',event=>{
  savePreference(clockFormatKey,show12HourTimes?'12h':'24h');
  for(const button of document.querySelectorAll('.church-time-toggle'))updateTimeToggle(button);
 });
+const densityKey='bag-day-mass-church-view-v1';
+let condensed=readPreference(densityKey)==='condensed';
+let churchFrame=0;
+function syncDensityButton(button){
+ const action=condensed?'Expand all churches':'Collapse all churches';
+ button.title=action;
+ button.setAttribute('aria-label',action);
+ button.setAttribute('aria-expanded',String(!condensed));
+}
+function trimChurchSpace(){
+ const space=$('churchScrollSpace');
+ if(!space.offsetHeight)return;
+ // Keep only the blank space needed to hold the current viewport at the list end.
+ const naturalHeight=document.documentElement.scrollHeight-space.offsetHeight;
+ space.style.height=Math.max(0,Math.ceil(scrollY+document.documentElement.clientHeight-naturalHeight))+'px';
+}
+function stopChurchAnimation(keepSpace=false){
+ cancelAnimationFrame(churchFrame);
+ churchFrame=0;
+ document.documentElement.classList.remove('resizing-churches');
+ if(!keepSpace)$('churchScrollSpace').style.height='';
+}
+function toggleChurches(event){
+ const anchor=event.currentTarget;
+ const top=anchor.getBoundingClientRect().top;
+ cancelAnimationFrame(churchFrame);
+ condensed=!condensed;
+ savePreference(densityKey,condensed?'condensed':'expanded');
+ document.querySelectorAll('.church-density').forEach(syncDensityButton);
+ const extras=[...document.querySelectorAll('.church-extra')];
+ if(!extras.length)return;
+ const heights=extras.map(el=>el.getBoundingClientRect().height);
+ document.documentElement.classList.add('resizing-churches');
+ // Allow the browser to scroll past the new end while cards below the anchor shrink.
+ $('churchScrollSpace').style.height=innerHeight+'px';
+ for(const el of extras){
+  el.hidden=false;
+  el.inert=condensed;
+  el.style.height='auto';
+ }
+ const targets=extras.map(el=>condensed?0:el.getBoundingClientRect().height);
+ document.querySelectorAll('.church-more').forEach(el=>el.hidden=!condensed);
+ const start=performance.now();
+ function step(now){
+  const progress=reducedMotion.matches?1:Math.min(1,Math.max(0,(now-start)/260));
+  const eased=progress*progress*(3-2*progress);
+  extras.forEach((el,i)=>{
+   el.style.height=progress===1?'':(heights[i]+(targets[i]-heights[i])*eased)+'px';
+   if(progress===1)el.hidden=condensed;
+  });
+  const shift=anchor.getBoundingClientRect().top-top;
+  if(Math.abs(shift)>=0.5)window.scrollBy({top:shift,behavior:'instant'});
+  if(progress<1)churchFrame=requestAnimationFrame(step);
+  else{
+   churchFrame=0;
+   trimChurchSpace();
+   document.documentElement.classList.remove('resizing-churches');
+  }
+ }
+ step(start);
+}
+window.addEventListener('scroll',()=>{if(!churchFrame)trimChurchSpace()},{passive:true});
+window.addEventListener('resize',()=>{if(!churchFrame)trimChurchSpace()});
 function churchRow(results,now){
  const result=results[0];
  const showDates=results.some(mass=>mass.time.slice(0,10)!==displayedSearch.start);
@@ -165,31 +228,40 @@ function churchRow(results,now){
 
  const schedule=document.createElement('div');
  schedule.className='church-times';
- const code=result.languages[0];
- const sharedLanguage=results.length>1&&MASS_LANGUAGES[code]&&
-  results.every(mass=>mass.languages.length===1&&mass.languages[0]===code);
- if(sharedLanguage){
-  const label=document.createElement('div');
-  label.className='church-time-language';
-  label.textContent=languageLabel(result.languages);
-  schedule.append(label);
+ if($('sortMode').value==='church'){
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='church-density';
+  button.setAttribute('aria-controls','results');
+  syncDensityButton(button);
+  button.onclick=toggleChurches;
+  title.append(button);
  }
+ let container=schedule;
  const today=now.slice(0,10);
  const tomorrow=new Date(Date.parse(today+'T00:00:00Z')+86400000).toISOString().slice(0,10);
  const current=wallMinutes(now);
  let day='', times;
  for(const mass of results){
   const date=mass.time.slice(0,10),clock=mass.time.slice(11,16);
-  let dateHeading;
-  if(date!==day){
-   dateHeading=document.createElement('span');
+  // Keep the first occurrence visible while the remaining days and times slide away.
+  if(mass===results[1]){
+   container=document.createElement('div');
+   container.className='church-extra';
+   container.hidden=condensed;
+   container.inert=condensed;
+   schedule.append(container);
+   times=null;
+  }
+  if(date!==day||!times){
+   const dateHeading=document.createElement('span');
    dateHeading.className='church-date';
    const dateLabel=date===today?'Today, ':date===tomorrow?'Tomorrow, ':'';
    dateHeading.textContent=dateLabel+cardDate.format(new Date(date+'T12:00:00Z'));
    times=document.createElement('ul');
    times.className='church-day';
-   if(showDates)schedule.append(dateHeading);
-   schedule.append(times);
+   if(showDates&&date!==day)container.append(dateHeading);
+   container.append(times);
   }
   const row=document.createElement('li');
   row.className='church-time-row';
@@ -204,12 +276,19 @@ function churchRow(results,now){
   const offset=mass.minutes-current;
   const hasStarted=date===today&&offset<0;
   row.append(timeToggle);
-  if(sharedLanguage)timeToggle.setAttribute('aria-description',languageLabel(mass.languages));
+  if(mass.languages.length===1&&mass.languages[0]==='mt')timeToggle.setAttribute('aria-description',languageLabel(mass.languages));
   else{
    const language=document.createElement('span');
    language.className='church-time-language';
    language.textContent=languageLabel(mass.languages);
    row.append(language);
+  }
+  if(mass===result&&results.length>1){
+   const more=document.createElement('span');
+   more.className='church-more';
+   more.textContent='+'+(results.length-1)+' more';
+   more.hidden=!condensed;
+   row.append(more);
   }
   if(hasStarted){
    const started=document.createElement('span');
@@ -256,6 +335,7 @@ function churchRow(results,now){
  return card;
 }
 function clearResults(){
+ stopChurchAnimation();
  $('expandSearch').close();
  $('recommendation').replaceChildren();$('recommendation').hidden=true;
  $('results').replaceChildren();$('upcoming').hidden=true;
@@ -333,7 +413,7 @@ function syncTomorrowHeading(search,now){
  const period=search.mode==='morning'?' Morning':search.mode==='evening'?' Evening':'';
  heading.textContent='Tomorrow'+period+' — '+weekdayName.format(new Date(tomorrow+'T12:00:00Z'));
 }
-function renderChurchResults(){
+function renderChurchResults(keepSpace=false){
  if(!displayedSearch)return;
  const currentMinute=currentWallMinutes();
  const now=maltaNow();
@@ -357,6 +437,7 @@ function renderChurchResults(){
  renderEmptySearch(matches.length,now,currentMinute);
  if(!$('catalogueNotice').hidden)$('emptySearch').hidden=true;
  syncTomorrowHeading(displayedSearch,now);
+ stopChurchAnimation(keepSpace);
  const panel=$('recommendation');
  panel.replaceChildren();
  $('results').replaceChildren();
@@ -1264,7 +1345,7 @@ window.addEventListener('scroll',()=>{
  const down=window.scrollY>lastRibbonScroll;
  lastRibbonScroll=window.scrollY;
  const ribbon=$('searchRibbon');
- if(!down||ribbon.inert||!displayedSearch||searchInProgress||hasPendingQuickFilters()||
+ if(churchFrame||!down||ribbon.inert||!displayedSearch||searchInProgress||hasPendingQuickFilters()||
     ribbon.contains(document.activeElement)||document.querySelector('dialog[open]')||
     ['settingsBackdrop','pickerBackdrop','timeModalBackdrop','localityPickerBackdrop'].some(id=>!$(id).hidden))return;
  // Fold after the controls leave view so the results stay anchored while scrolling.
@@ -1488,6 +1569,7 @@ if(currentEntry){applySchedules(currentEntry.data);dataNotice(navigator.onLine?'
 // Update clock-based eligibility only; schedule and GPS refresh remain manual.
 let lastEligibilityMinute=wallMinutes(maltaNow());
 function updateTimeEligibility(){
+ if(churchFrame)return;
  const current=currentWallMinutes();
  const minute=Math.floor(current);
  const hasExpired=displayedMatches.some(row=>!massStillVisible(row.minutes,current));
@@ -1497,7 +1579,8 @@ function updateTimeEligibility(){
  if(minute===lastEligibilityMinute&&!hasExpired&&!recommendationChanged&&!tomorrowChanged)return;
  lastEligibilityMinute=minute;
  if(!schedulesLoaded||searchInProgress)return;
- renderChurchResults();
+ renderChurchResults(true);
+ trimChurchSpace();
  offerSearchExpansion();
 }
 setInterval(()=>{if(!document.hidden)updateTimeEligibility()},1000);
