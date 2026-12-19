@@ -483,32 +483,40 @@ function nearestLocality(latitude,longitude){
 function updateContext(start,label,radius,preset,selectedLocality){
  const gpsMatch=label.match(/^GPS location · nearest locality (.+)$/);
  const area=gpsMatch?gpsMatch[1]:label==='Your GPS location'?'Your location':label;
- const locationLine=document.createElement('span');
- locationLine.textContent=area+(selectedLocality?' · '+selectedLocality+' (Selected)':'');
- const filterLine=document.createElement('span');
+ $('searchLocality').textContent=area+(selectedLocality?' · '+selectedLocality+' (Selected)':'');
+ const filterLine=$('searchSummary');
+ filterLine.replaceChildren();
  const dateText=document.createElement('strong');
  dateText.className='search-summary-date';
  dateText.textContent=shortDate(start);
  filterLine.append(dateText,' · '+preset.label+' · Distance: '+radius+' km');
  if($('language').value)filterLine.append(' · '+MASS_LANGUAGES[$('language').value]);
- $('context').replaceChildren(locationLine,filterLine);
  if(gpsMatch||label==='All localities (GPS)')setGpsDot('confirmed');
  else if(gpsRequest&&gpsDotAllowed())setGpsDot('searching');
+ else setGpsDot();
 }
 
 function gpsDotAllowed(){
  return $('gpsEnabled').checked&&!keepHome&&['','*'].includes($('place').value);
 }
 function setGpsDot(state){
- $('context').querySelector('.gps-lock-dot')?.remove();
- const locationLine=$('context').firstElementChild;
- if(!state||!locationLine)return;
+ const indicator=$('searchGps');
+ indicator.replaceChildren();
+ if(!state)return;
  const dot=document.createElement('span');
- dot.className='gps-lock-dot';
  dot.dataset.gpsState=state;
- dot.setAttribute('role','img');
- dot.setAttribute('aria-label',state==='searching'?'Looking for GPS location':'GPS location confirmed');
- locationLine.append(dot);
+ if(state==='searching'){
+  dot.className='gps-searching';
+  const radar=document.createElement('span');
+  radar.className='gps-radar';
+  radar.setAttribute('aria-hidden','true');
+  dot.append(radar,'GPS…');
+ }else{
+  dot.className='gps-lock-dot';
+  dot.setAttribute('role','img');
+  dot.setAttribute('aria-label','GPS location confirmed');
+ }
+ indicator.append(dot);
 }
 
 const timeOptions=[...document.querySelectorAll('input[name=timePreset]')];
@@ -556,7 +564,7 @@ function requestGps(){
   return gpsCoordinates;
  },()=>null).finally(()=>{
   gpsRequest=null;
-  $('context').querySelector('[data-gps-state="searching"]')?.remove();
+  $('searchGps').querySelector('.gps-searching')?.remove();
   syncFilterControls();
  });
  return gpsRequest;

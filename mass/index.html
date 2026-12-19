@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.375"></script>
+<head><script src="../app-config.js?v=1.1.376"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -21,11 +21,19 @@
     .search-criteria{display:flex;align-items:center;gap:8px;margin:0 0 4px;padding:4px 5px 4px 9px;border:1px solid var(--accent);border-radius:8px;background:var(--panel)}
     .search-context{flex:1;min-width:0;margin:0;padding:2px 0;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
     .search-context:disabled{cursor:default}
+    .search-location-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px}
+    .search-location-place{min-width:0}
+    .change-location-label{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:1px solid var(--mint);border-radius:8px;color:var(--mint);font-size:.875em}
+    .change-location-label svg{width:12px;height:12px;flex:none}
+    .search-context:hover .change-location-label,.search-context:focus-visible .change-location-label{background:var(--page)}
     .gps-lock-dot{display:inline-block;width:8px;height:8px;margin-inline-start:4px;border-radius:50%;background:#21a66e;vertical-align:middle}
-    :root[data-theme=dark] .gps-lock-dot[data-gps-state=confirmed]{background:#58e2a2}
-    .gps-lock-dot[data-gps-state=searching]{background:#97e6b8;animation:gps-searching 1.5s ease-in-out infinite}
-    @keyframes gps-searching{50%{opacity:.35}}
-    @media(prefers-reduced-motion:reduce){.gps-lock-dot[data-gps-state=searching]{animation:none}}
+    :root[data-theme=dark] .gps-lock-dot{background:#58e2a2}
+    .gps-searching{display:flex;align-items:center;gap:5px;color:var(--mint);font-size:.82em}
+    .gps-radar{position:relative;display:inline-grid;place-items:center;overflow:hidden;width:16px;height:16px;border:1px solid currentColor;border-radius:50%}
+    .gps-radar::before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%;opacity:.4}
+    .gps-radar::after{content:"";position:absolute;inset:0;background:conic-gradient(transparent 280deg,currentColor 358deg,transparent 360deg);animation:gps-sweep 2s linear infinite}
+    @keyframes gps-sweep{to{transform:rotate(1turn)}}
+    @media(prefers-reduced-motion:reduce){.gps-radar::after{animation:none}}
     #nearbyLocality{width:min(calc(100% - 32px),420px);color:var(--ink)}
     #nearbyLocality::backdrop{background:#020b14b8;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
     #nearbyLocality .empty-search-action{justify-content:center;text-align:center;overflow-wrap:anywhere}
@@ -141,7 +149,7 @@
     .radius-value input{width:4ch;padding:0;text-align:right;appearance:textfield}
     .radius-value input::-webkit-inner-spin-button,.radius-value input::-webkit-outer-spin-button{appearance:none;margin:0}
     .radius-value span{padding:0;color:var(--muted)}
-  .search-context{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;overflow-wrap:anywhere;line-height:1.4}.search-context>span{display:block;min-width:0}.search-context>span+span{font-size:.9em;color:var(--muted)}.started{display:inline-block;background:#ffe27a;color:#811919;border-radius:5px;padding:2px 6px}
+  .search-context{display:grid;grid-template-columns:minmax(0,1fr);gap:3px;overflow-wrap:anywhere;line-height:1.4}.search-summary{font-size:.9em;color:var(--muted)}.started{display:inline-block;background:#ffe27a;color:#811919;border-radius:5px;padding:2px 6px}
 body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
 .noticeboard-sponsor-dock{position:fixed;z-index:10;bottom:0;left:0;right:0;padding:7px max(16px,calc((100% - 618px)/2)) max(8px,env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--edge)}
     .time-presets{margin:0;padding:0;border:0;min-width:0}
@@ -326,7 +334,13 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   <button type="button" data-exit-test-clock>Exit Test Mode</button>
 </aside>
   <div class="search-criteria">
-    <button id="context" class="search-context" type="button" aria-haspopup="dialog" aria-controls="localityPicker" aria-expanded="false" title="Choose a locality">Preparing your search…</button>
+    <button id="context" class="search-context" type="button" aria-haspopup="dialog" aria-controls="localityPicker" aria-expanded="false" aria-labelledby="changeLocationLabel searchLocality" aria-describedby="searchGps searchSummary">
+      <span class="search-location-row">
+        <span class="search-location-place"><span id="searchLocality">Preparing your search…</span><span id="searchGps"></span></span>
+        <span id="changeLocationLabel" class="change-location-label">Change location <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg></span>
+      </span>
+      <span id="searchSummary" class="search-summary"></span>
+    </button>
     <div class="refresh-action">
       <button id="refreshMasses" class="widen-radius mass-refresh" type="submit" form="pageRadius" aria-label="Refresh Masses" title="Refresh Masses"><span id="applyFiltersLabel" hidden>Apply</span><span aria-hidden="true">↻</span></button>
       <img id="applyHint" src="../icons/hint-hand.svg" alt="" aria-hidden="true" hidden>
@@ -497,7 +511,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Type a locality…"><button id="placeDropdown" type="button" aria-label="Show all localities" tabindex="-1">⌄</button></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.375"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.376"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
