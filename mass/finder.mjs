@@ -485,13 +485,6 @@ function updateContext(start,label,radius,preset,selectedLocality){
  const area=gpsMatch?gpsMatch[1]:label==='Your GPS location'?'Your location':label;
  const locationLine=document.createElement('span');
  locationLine.textContent=area+(selectedLocality?' · '+selectedLocality+' (Selected)':'');
- if(gpsMatch||label==='All localities (GPS)'){
-  const dot=document.createElement('span');
-  dot.className='gps-lock-dot';
-  dot.setAttribute('role','img');
-  dot.setAttribute('aria-label','GPS location confirmed');
-  locationLine.append(' ',dot);
- }
  const filterLine=document.createElement('span');
  const dateText=document.createElement('strong');
  dateText.className='search-summary-date';
@@ -499,6 +492,23 @@ function updateContext(start,label,radius,preset,selectedLocality){
  filterLine.append(dateText,' · '+preset.label+' · Distance: '+radius+' km');
  if($('language').value)filterLine.append(' · '+MASS_LANGUAGES[$('language').value]);
  $('context').replaceChildren(locationLine,filterLine);
+ if(gpsMatch||label==='All localities (GPS)')setGpsDot('confirmed');
+ else if(gpsRequest&&gpsDotAllowed())setGpsDot('searching');
+}
+
+function gpsDotAllowed(){
+ return $('gpsEnabled').checked&&!keepHome&&['','*'].includes($('place').value);
+}
+function setGpsDot(state){
+ $('context').querySelector('.gps-lock-dot')?.remove();
+ const locationLine=$('context').firstElementChild;
+ if(!state||!locationLine)return;
+ const dot=document.createElement('span');
+ dot.className='gps-lock-dot';
+ dot.dataset.gpsState=state;
+ dot.setAttribute('role','img');
+ dot.setAttribute('aria-label',state==='searching'?'Looking for GPS location':'GPS location confirmed');
+ locationLine.append(dot);
 }
 
 const timeOptions=[...document.querySelectorAll('input[name=timePreset]')];
@@ -537,13 +547,18 @@ function hasSearchLocation(){
 function requestGps(){
  if(gpsRequest)return gpsRequest;
  gpsCoordinates=null;
+ if(gpsDotAllowed())setGpsDot('searching');
  syncFilterControls();
  gpsRequest=new Promise((resolve,reject)=>{
   navigator.geolocation.getCurrentPosition(({coords})=>resolve(coords),reject,{timeout:10000,maximumAge:0});
  }).then(coords=>{
   if(Number.isFinite(coords.latitude)&&Number.isFinite(coords.longitude))gpsCoordinates=coords;
   return gpsCoordinates;
- },()=>null).finally(()=>{gpsRequest=null;syncFilterControls()});
+ },()=>null).finally(()=>{
+  gpsRequest=null;
+  $('context').querySelector('[data-gps-state="searching"]')?.remove();
+  syncFilterControls();
+ });
  return gpsRequest;
 }
 async function checkSettingsGps(){
