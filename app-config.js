@@ -6,7 +6,7 @@
   police:'1.1.362',
   admin:'1.1.371'
  });
- const config=Object.freeze({version:'1.1.380',staffVersions,splashEnabled:false});
+ const config=Object.freeze({version:'1.1.381',staffVersions,splashEnabled:false});
  globalThis.BAG_DAY_CONFIG=config;
  if(typeof document==='undefined')return; // Also imported by the offline workers.
  function showVersion(){
