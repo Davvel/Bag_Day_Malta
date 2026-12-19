@@ -518,7 +518,8 @@ function syncFilterControls(){
  $('placeToggle').value=$('place').selectedOptions[0]?.textContent||'Choose a locality';
  $('openLocalityPicker').textContent=$('placeToggle').value;
  const hint=$('localityHint');
- if(hint)hint.textContent=$('gpsEnabled').checked&&(all||!$('place').value)&&!keepHome?'Starts near home and checks your GPS location.':'Distances measured from '+(manualSearchOrigin()?.name||'the selected locality')+'.';
+ const selectedPlace=$('place').value;
+ if(hint)hint.textContent=$('gpsEnabled').checked&&(!selectedPlace||selectedPlace==='*')&&!keepHome?'Starts near home and checks your GPS location.':'Distances measured from '+(manualSearchOrigin()?.name||'the selected locality')+'.';
 }
 let settingsSnapshot=null;
 let settingsReturnFocus=null;
