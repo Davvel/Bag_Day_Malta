@@ -284,10 +284,18 @@ function churchRow(results,now){
    row.append(language);
   }
   if(mass===result&&results.length>1){
-   const more=document.createElement('span');
+   const more=document.createElement('button');
+   more.type='button';
    more.className='church-more';
    more.textContent='+'+(results.length-1)+' more';
    more.hidden=!condensed;
+   more.setAttribute('aria-label',more.textContent+(results.length===2?' Mass at ':' Masses at ')+church.name+'. Expand all churches');
+   more.onclick=event=>{
+    const toggle=title.querySelector('.church-density');
+    if(!condensed||!toggle)return;
+    if(event.detail===0)toggle.focus({preventScroll:true});
+    toggle.click();
+   };
    row.append(more);
   }
   if(hasStarted){
