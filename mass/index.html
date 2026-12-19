@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.382"></script>
+<head><script src="../app-config.js?v=1.1.383"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -51,8 +51,10 @@
     .search-location-row{display:flex;min-width:0;overflow-wrap:anywhere;align-items:center;gap:4px 8px}
     .search-context svg{width:12px;height:12px;flex:none;color:var(--mint)}
     .search-context:hover,.search-context:focus-visible{background:var(--page)}
-    .gps-lock-dot{display:inline-block;width:8px;height:8px;margin-inline-start:4px;border-radius:50%;background:#21a66e;vertical-align:middle}
-    :root[data-theme=dark] .gps-lock-dot{background:#58e2a2}
+    #searchGps{flex:none}
+    #searchGps svg{display:block;width:19px;height:19px;color:var(--muted)}
+    #searchGps[data-gps-state=confirmed] svg{color:#08784b}
+    :root[data-theme=dark] #searchGps[data-gps-state=confirmed] svg{color:#58e2a2}
     .gps-searching{display:flex;align-items:center;gap:5px;color:var(--mint);font-size:.82em}
     .gps-radar{position:relative;display:inline-grid;place-items:center;overflow:hidden;width:16px;height:16px;border:1px solid currentColor;border-radius:50%}
     .gps-radar::before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%;opacity:.4}
@@ -103,6 +105,7 @@
     .church-row{margin:10px 0;border:3px solid color-mix(in srgb,var(--edge),var(--ink) 25%);border-radius:17px;background:var(--panel)}
     .church-row{padding:10px 12px 4px}
     .church-name{display:flex;align-items:center;gap:4px;margin:-10px -12px 6px;padding:4px 12px;min-height:44px;border-radius:14px 14px 0 0;background:color-mix(in srgb,var(--panel),var(--accent) 10%);color:var(--ink);font-size:clamp(16px,4.4vw,19px);line-height:1.25;overflow-wrap:anywhere}
+    #resultCount{margin:0 0 8px;color:var(--muted);font-size:14px;font-weight:600}
     .church-times{margin-inline-start:16px}
     .church-directions-icon{width:18px;height:18px;vertical-align:-4px}
     .church-day{margin:0;padding:0;list-style:none}
@@ -203,6 +206,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     #sponsorDock .sponsor-panel{display:flex;flex-direction:column;gap:4px}
     #sponsorDock .sponsor-link{background:#e2edfa;color:#142d47;text-decoration:none;font-weight:700}
     #sponsorDock .sponsor-link-image{background:transparent}
+    #sponsorDock #sponsorPanel .sponsor-slide [data-advert-kind=community] .sponsor-banner{width:auto;max-width:100%;margin-inline:auto;object-fit:contain}
       #recommendation{--recommend-header:#103c35;--recommend-divider:#74b8a7}
     :root[data-theme=light] #recommendation{--recommend-header:#bce1d4;--recommend-divider:#478d79}
     .recommendation-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-14px -14px 10px;padding:10px 14px;background:var(--recommend-header);border-bottom:1px solid var(--recommend-divider);border-radius:15px 15px 0 0}
@@ -354,6 +358,10 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .church-filter{display:flex;align-items:center;gap:5px;min-width:0}
     #churchFilter{flex:1;min-width:0;text-overflow:ellipsis}
     #sortMode{min-width:9rem}
+    @media(max-width:355px){
+      #sortMode{min-width:0;width:118px}
+      #churchFilter,#sortMode{padding-inline:7px 21px;background-position:right 5px center;font-size:13px}
+    }
     #churchFilter,#sortMode{height:46px;border-radius:10px;font-weight:600}
     .results-toolbar[hidden],.church-filter[hidden],#sortMode[hidden],#clearChurchFilter[hidden]{display:none}
   </style>
@@ -415,7 +423,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       </form>
     <div id="resultsToolbar" class="results-toolbar" hidden>
       <div id="churchFilterBar" class="church-filter" hidden><select id="churchFilter" aria-label="Filter by church"><option value="">All churches</option></select><button id="clearChurchFilter" type="button" class="filter-toggle" aria-label="Clear church filter" title="Show all churches" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-      <select id="sortMode" aria-label="Sort by" hidden><option value="church">Church + time</option><option value="time">Time</option><option value="distance">Distance</option></select>
+      <select id="sortMode" aria-label="Sort by" hidden><option value="church">By church</option><option value="time">By time</option><option value="distance">By distance</option></select>
     </div>
     </div></div>
   </div>
@@ -512,6 +520,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   <p id="churchSelectionNotice" class="status" role="status" hidden></p>
   <p id="catalogueNotice" class="empty-search" role="status" hidden></p>
   <h2 id="tomorrowTitle" tabindex="-1" hidden></h2>
+  <p id="resultCount" role="status" hidden></p>
   <section id="recommendation" hidden aria-labelledby="startingSoonTitle"></section>
   <div id="emptySearch" class="empty-search" hidden>
     <p id="emptySearchMessage" role="status"></p>
@@ -561,7 +570,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Search other localities…"></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.382"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.383"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
