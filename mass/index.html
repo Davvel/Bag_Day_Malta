@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.378"></script>
+<head><script src="../app-config.js?v=1.1.379"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -19,6 +19,19 @@
     .page-heading h1{margin:0;color:#fff;font-size:clamp(20px,5vw,25px);font-weight:800;line-height:1.2}
     .page-heading p{margin:3px 0 0;color:#d0e4ea;font-size:14px;font-weight:600}
     .search-criteria{display:flex;align-items:center;gap:8px;margin:0 0 4px;padding:4px 5px 4px 9px;border:1px solid var(--accent);border-radius:8px;background:var(--panel)}
+    .search-criteria.has-custom-filters{border-color:var(--filter-amber,#a66b19)}
+    .ribbon-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:3px 4px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
+    .ribbon-toggle svg{width:16px;height:16px;flex:none;color:var(--mint);transition:transform 220ms ease}
+    .ribbon-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+    .ribbon-toggle:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+    .custom-filter-cue{color:var(--filter-amber-text,#925400);font-weight:700}
+    :root[data-theme=dark]{--filter-amber:#c99442;--filter-amber-text:#f2bd6d}
+    .search-ribbon{display:grid;grid-template-rows:1fr;transition:grid-template-rows 220ms ease;overflow-anchor:none}
+    .search-ribbon[data-folded]{grid-template-rows:0fr}
+    .search-ribbon-content{min-height:0;overflow:clip}
+    @media(prefers-reduced-motion:reduce){.search-ribbon,.ribbon-toggle svg{transition:none}}
+    #nearbyQuestion{width:100%;text-align:center;overflow-wrap:anywhere}
+    #nearbyQuestion span{display:block}
     .search-context{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;min-height:44px;padding:4px 10px;border:1px solid var(--mint);border-radius:8px;background:none;color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
     .search-context:disabled{cursor:default}
     .search-location-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
@@ -345,7 +358,10 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
         </button>
         <span id="searchGps"></span>
       </span>
-      <span id="searchSummary" class="search-summary"></span>
+      <button id="ribbonToggle" class="ribbon-toggle" type="button" aria-label="Search filters" aria-describedby="searchSummary customFilterCue" aria-expanded="true" aria-controls="searchRibbon">
+        <span><span id="searchSummary" class="search-summary">Search filters</span><span id="customFilterCue" class="search-summary custom-filter-cue" hidden> · Filters applied</span></span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+      </button>
     </div>
     <div class="refresh-action">
       <button id="refreshMasses" class="widen-radius mass-refresh" type="submit" form="pageRadius" aria-label="Refresh Masses" title="Refresh Masses"><span id="applyFiltersLabel" hidden>Apply</span><span aria-hidden="true">↻</span></button>
@@ -355,7 +371,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   <p id="massDataNotice" class="status" role="status" hidden></p>
   <p id="status" class="status" role="status" aria-live="polite">Loading church schedules…</p>
   <dialog id="nearbyLocality" class="filter-panel" aria-labelledby="nearbyQuestion">
-    <header class="filter-panel-header"><h2 id="nearbyQuestion" class="filter-panel-title"></h2></header>
+    <header class="filter-panel-header"><h2 id="nearbyQuestion" class="filter-panel-title"><span id="nearbyDetected"></span><span>Find Mass in:</span></h2></header>
     <div class="empty-search-actions" style="margin-top:16px">
       <button id="nearbySwitch" class="empty-search-action" type="button"></button>
       <button id="nearbyKeep" class="empty-search-action" type="button" autofocus></button>
@@ -442,6 +458,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       </div>
     </section>
   </div>
+  <div id="searchRibbon" class="search-ribbon"><div class="search-ribbon-content">
     <form id="pageRadius" aria-label="Quick search filters">
       <div class="quick-filter-group">
         <span id="quickRadiusLabel" class="quick-filter-label">Distance</span>
@@ -471,6 +488,8 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     <div id="churchFilterBar" class="church-filter" hidden><select id="churchFilter" aria-label="Filter by church"><option value="">All churches</option></select><button id="clearChurchFilter" type="button" class="filter-toggle" aria-label="Clear church filter" title="Show all churches" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
     <select id="sortMode" aria-label="Sort by" hidden><option value="church">Church + time</option><option value="time">Time</option><option value="distance">Distance</option></select>
   </div>
+  </div></div>
+  <p id="churchSelectionNotice" class="status" role="status" hidden></p>
   <p id="catalogueNotice" class="empty-search" role="status" hidden></p>
   <h2 id="tomorrowTitle" tabindex="-1" hidden></h2>
   <section id="recommendation" hidden aria-labelledby="startingSoonTitle"></section>
@@ -522,7 +541,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Search other localities…"></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.378"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.379"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
