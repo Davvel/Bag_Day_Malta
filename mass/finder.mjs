@@ -1041,7 +1041,7 @@ $('placeToggle').addEventListener('keydown',event=>{
  if(active){$('placeToggle').setAttribute('aria-activedescendant',active.id);active.scrollIntoView?.({block:'nearest'})}
 });
 for(const type of ['click','focusin'])document.addEventListener(type,event=>{
- if(!$('placeChoices').hidden&&!$('localityPicker').contains(event.target)&&event.target!==$('openLocalityPicker'))closeLocalityChoices();
+ if(!$('placeChoices').hidden&&!event.target.closest('#localityPicker, #openLocalityPicker, #context'))closeLocalityChoices();
 });
 const pageRadius=$('pageRadius').querySelector('input');
 const quickTimeButtons=[...$('quickTimeFilters').querySelectorAll('button')];
