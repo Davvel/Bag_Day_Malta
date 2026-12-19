@@ -1201,6 +1201,7 @@ let searchInProgress=false;
 const ribbonPreference='bag-day-mass-search-ribbon-v1';
 const ribbonToggle=$('ribbonToggle');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const peekIntervalMs=5000;
 let peekTimer;
 function canPeek(){
  return !document.hidden&&!reducedMotion.matches&&window.scrollY===0&&
@@ -1209,12 +1210,12 @@ function canPeek(){
 function resetPeek(){
  clearTimeout(peekTimer);
  ribbonToggle.classList.remove('peeking');
- if(canPeek())peekTimer=setTimeout(peek,20000);
+ if(canPeek())peekTimer=setTimeout(peek,peekIntervalMs);
 }
 function peek(){
  if(!canPeek())return;
  if(!document.querySelector('dialog[open], :active')&&!searchInProgress)ribbonToggle.classList.add('peeking');
- peekTimer=setTimeout(peek,20000);
+ peekTimer=setTimeout(peek,peekIntervalMs);
 }
 ribbonToggle.addEventListener('animationend',()=>ribbonToggle.classList.remove('peeking'));
 for(const event of ['pointerdown','pointerup','pointermove','keydown','wheel','scroll','visibilitychange']){
