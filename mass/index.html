@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.386"></script>
+<head><script src="../app-config.js?v=1.1.387"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -61,9 +61,6 @@
     .gps-radar::after{content:"";position:absolute;inset:0;background:conic-gradient(transparent 280deg,currentColor 358deg,transparent 360deg);animation:gps-sweep 2s linear infinite}
     @keyframes gps-sweep{to{transform:rotate(1turn)}}
     @media(prefers-reduced-motion:reduce){.gps-radar::after{animation:none}}
-    #nearbyLocality{width:min(calc(100% - 32px),420px);color:var(--ink)}
-    #nearbyLocality::backdrop{background:#020b14b8;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
-    #nearbyLocality .empty-search-action{justify-content:center;text-align:center;overflow-wrap:anywhere}
     @media(max-width:350px){.ribbon-toggle .search-summary{font-size:13px}}
     .search-summary-date{font-size:1.13em;color:var(--ink);white-space:nowrap}
     .filter-toggle{flex:0 0 44px;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--accent);border-radius:13px;background:var(--panel);color:var(--mint);cursor:pointer}
@@ -222,7 +219,6 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       #recommendation{--recommend-header:#103c35;--recommend-divider:#74b8a7}
     :root[data-theme=light] #recommendation{--recommend-header:#bce1d4;--recommend-divider:#478d79}
     .recommendation-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:-14px -14px 10px;padding:10px 14px;background:var(--recommend-header);border-bottom:1px solid var(--recommend-divider);border-radius:15px 15px 0 0}
-      .gps-switch{display:flex;align-items:center;gap:8px}.gps-switch input{width:24px;min-height:24px;accent-color:var(--mint)}
     .modal-actions .reset-action{background:var(--rec);border-color:var(--mint);color:var(--ink)}
     .reset-action.changed{animation:reset-glow 5s infinite}
     @keyframes reset-glow{0%,18%,100%{box-shadow:0 0 0 transparent}8%{box-shadow:0 0 10px var(--mint)}}
@@ -298,6 +294,11 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     #quickRadiusMin{border-inline-end:1px solid var(--edge)}
     #quickRadiusMax{border-inline-start:1px solid var(--edge)}
     #quickRadiusLabel{color:var(--ink);font-size:12px;line-height:13.2px}
+    .field[hidden],.quick-filter-group[hidden]{display:none}
+    #pageRadius.locality-only{gap:12px}
+    #pageRadius.locality-only .quick-filter-group:nth-child(2){flex:1}
+    #pageRadius.locality-only .quick-time-filters button{flex:1;min-width:44px}
+    #pageRadius.locality-only #quickCalendar{width:54px}
     .settings-radius{display:flex;gap:8px}
     .settings-radius select{width:auto;min-width:80px;flex:1}
     #settingsRadiusAll{font-size:13px;white-space:nowrap}
@@ -441,13 +442,6 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   </div>
   <p id="massDataNotice" class="status" role="status" hidden></p>
   <p id="status" class="status" role="status" aria-live="polite">Loading church schedules…</p>
-  <dialog id="nearbyLocality" class="filter-panel" aria-labelledby="nearbyQuestion">
-    <header class="filter-panel-header"><h2 id="nearbyQuestion" class="filter-panel-title"><span id="nearbyDetected"></span><span>Find Mass in:</span></h2></header>
-    <div class="empty-search-actions" style="margin-top:16px">
-      <button id="nearbySwitch" class="empty-search-action" type="button"></button>
-      <button id="nearbyKeep" class="empty-search-action" type="button" autofocus></button>
-    </div>
-  </dialog>
   <dialog id="gpsRecovery" class="mass-report-dialog" aria-labelledby="gpsRecoveryTitle">
     <header class="filter-panel-header"><h2 id="gpsRecoveryTitle">Location unavailable</h2><button type="button" class="bag-close" id="closeGpsRecovery" aria-label="Close location message"></button></header>
     <p>Turn on Location Services and allow Bag Day Malta to use your location, or choose a locality manually.</p>
@@ -460,8 +454,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <button id="closeSettings" class="bag-close" type="button" aria-label="Close search settings"></button>
     </div>
     <form id="filters">
-      <label class="gps-switch"><input id="gpsEnabled" type="checkbox" role="switch" checked> Use my GPS location</label>
-      <div class="field" id="localityField"><label for="openLocalityPicker">Locality</label><button id="openLocalityPicker" class="place-toggle" type="button" aria-haspopup="dialog" aria-controls="localityPickerBackdrop">Nearest locality</button><select id="place" hidden><option value="">Nearest locality</option><option value="*">All localities</option></select><small id="localityHint"></small></div>
+      <div class="field" id="localityField"><label for="openLocalityPicker">Locality</label><button id="openLocalityPicker" class="place-toggle" type="button" aria-haspopup="dialog" aria-controls="localityPickerBackdrop">My Location</button><select id="place" hidden><option value="">My Location</option></select><small id="localityHint"></small></div>
       <div class="field">
         <label for="radius">Search distance</label>
         <div class="settings-radius">
@@ -575,15 +568,15 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     <section id="localityPicker" class="locality-picker" role="dialog" aria-modal="true" aria-labelledby="localityPickerTitle">
       <header class="filter-panel-header"><h2 id="localityPickerTitle" class="filter-panel-title">Choose a locality</h2><button id="closeLocalityPicker" class="bag-close" type="button" aria-label="Close locality picker"></button></header>
       <div id="localityShortcuts" class="locality-shortcuts" hidden>
+        <button id="searchGpsLocation" class="locality-shortcut" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg><span>My Location</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
         <button id="searchHome" class="locality-shortcut" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-6H9v6H3z"/></svg><span id="searchHomeLabel">Home</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
         <a id="setSearchHome" class="locality-shortcut" href="../?panel=settings" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-6H9v6H3z"/></svg><span>Set home locality</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></a>
-        <button id="searchGpsLocation" class="locality-shortcut" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg><span>Use my current location</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
       </div>
       <label class="screen-reader-only" for="placeToggle">Search localities</label>
       <div class="place-input-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Search other localities…"></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.386"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.387"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
