@@ -632,6 +632,7 @@ function inGpsMode(){return locationSwitch.hasAttribute('data-gps')}
 function paintSplit(value){
  progress=Math.min(1,Math.max(0,value));
  locationSwitch.style.setProperty('--progress',progress);
+ locationSwitch.classList.toggle('preview-gps',progress>=.6);
 }
 function settleSplit(target=Number(inGpsMode())){
  cancelAnimationFrame(settling);
@@ -651,7 +652,9 @@ function updateContext(locality){
  $('searchLocality').textContent=lastArea;
  $('homeMark').toggleAttribute('hidden',lastArea!==homeArea);
  $('context').setAttribute('aria-pressed',String(!!locality));
- $('context').setAttribute('aria-label',locality?'Choose locality, currently '+locality:'Return to '+lastArea);
+ $('context').setAttribute('aria-label','Choose locality, '+lastArea);
+ $('locationHandle').setAttribute('aria-label',locality?'Switch to My Location':'Return to '+lastArea);
+ $('context').title=lastArea;
  $('gpsMode').setAttribute('aria-pressed',String(!locality));
  locationSwitch.toggleAttribute('data-gps',!locality);
  $('locationRadius').inert=!!locality;
@@ -699,6 +702,12 @@ function requestLocationMode(){
  showLocationDialog();
 }
 $('gpsMode').onclick=requestLocationMode;
+function switchDirectly(){
+ if(searchInProgress||hasPendingQuickFilters())return;
+ if(!gpsCoordinates){requestLocationMode();return}
+ searchFromShortcut(inGpsMode()?lastArea:'');
+}
+$('locationHandle').onclick=switchDirectly;
 let blockSwitchClick=false;
 locationSwitch.addEventListener('click',event=>{
  if(blockSwitchClick&&event.detail){event.preventDefault();event.stopImmediatePropagation()}
@@ -709,7 +718,7 @@ locationSwitch.addEventListener('pointerdown',event=>{
  if(searchInProgress||hasPendingQuickFilters()||event.target.closest('#locationRadius select'))return;
  // Match the resting and expanded column widths in #locationSwitch.
  const width=locationSwitch.clientWidth;
- drag={id:event.pointerId,x:event.clientX,y:event.clientY,start:progress,travel:Math.min(width*.60,Math.max(width*.43,width-130))-width*.35,active:false};
+ drag={id:event.pointerId,x:event.clientX,y:event.clientY,start:progress,travel:width-$('locationHandle').offsetWidth-Math.max(82,width*.26)-width*.22,active:false};
 });
 window.addEventListener('pointermove',event=>{
  if(drag?.id!==event.pointerId)return;
@@ -732,14 +741,10 @@ function endDrag(event){
  drag=null;
  if(!current.active)return;
  if(event.type==='pointerup'){
-  if(!gpsCoordinates){settleSplit(0);requestLocationMode();return}
-  paintSplit(current.start+(current.x-event.clientX)/current.travel);
-  if(progress>.5&&!inGpsMode()){
-   settleSplit(1);
-   requestLocationMode();
-   return;
+  if(gpsCoordinates){
+   paintSplit(current.start+(current.x-event.clientX)/current.travel);
+   if(inGpsMode()?progress<.5:progress>.5){switchDirectly();return}
   }
-  if(progress<.5&&inGpsMode()){searchFromShortcut(lastArea);return}
  }
  settleSplit();
 }
@@ -765,7 +770,9 @@ function setGpsIndicator(state){
  const indicator=$('searchGps');
  indicator.replaceChildren();
  indicator.dataset.gpsState=state;
- $('gpsDetail').textContent=state==='confirmed'?$('radius').value+' km':state==='searching'?'Locating…':'GPS unavailable';
+ $('gpsDetail').textContent=state==='confirmed'?$('radius').value+' km':state==='searching'?'Locating…':'GPS off';
+ $('gpsMode').setAttribute('aria-label','My Location, '+$('gpsDetail').textContent);
+ $('gpsMode').title='My Location · '+$('gpsDetail').textContent;
  const labels={searching:'Searching for GPS',confirmed:'Using GPS location',unavailable:'Location unavailable'};
  indicator.title=labels[state];
  indicator.setAttribute('role','img');
@@ -863,6 +870,7 @@ function syncModalState(){
  $('searchRibbon').inert=!!active||$('searchRibbon').hasAttribute('data-folded');
  $('context').inert=locked;
  $('gpsMode').inert=locked;
+ $('locationHandle').inert=locked;
  $('ribbonToggle').inert=locked;
  $('resultsToolbar').inert=locked;
 }
@@ -1093,8 +1101,6 @@ function syncRadiusStepper(input){
  stepper.querySelector('.radius-select').value=String(value);
  stepper.querySelector('[data-radius-step="-1"]').disabled=value===minimumRadius;
  stepper.querySelector('[data-radius-step="1"]').disabled=value===maximumRadius;
- $('quickRadiusMin').disabled=value===minimumRadius;
- $('quickRadiusMax').disabled=value===maximumRadius;
 }
 function bindRadiusStepper(input){
  const stepper=input.closest('.radius-stepper');
@@ -1106,8 +1112,6 @@ function bindRadiusStepper(input){
   input.dispatchEvent(new Event('input',{bubbles:true}));
  }
  select.addEventListener('change',()=>setRadius(select.value));
- $('quickRadiusMin').addEventListener('click',()=>setRadius(minimumRadius));
- $('quickRadiusMax').addEventListener('click',()=>setRadius(maximumRadius));
  for(const button of stepper.querySelectorAll('[data-radius-step]')){
   button.addEventListener('click',()=>setRadius(Number(input.value)+Number(button.dataset.radiusStep)));
  }
@@ -1123,7 +1127,6 @@ $('settingsRadiusAll').addEventListener('click',()=>{
 });
 $('toggleSettings').addEventListener('click',()=>showSettings());
 $('context').addEventListener('click',()=>{
- if(inGpsMode()){searchFromShortcut(lastArea);return}
  renderLocalityChoices();
  $('closeLocalityPicker').focus();
 });
