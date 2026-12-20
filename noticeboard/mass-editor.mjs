@@ -1,5 +1,5 @@
 import {portalVersion} from './staff-version.mjs?v=1.1.362';
-import {setupMassCuration} from './mass-curation.mjs?v=1.1.363';
+import {setupMassCuration} from './mass-curation.mjs?v=1.1.400';
 import {openMassReview} from './mass-report-review.mjs?v=1.1.399';
 import {esc,request} from './shared.mjs?v=1.1.252';
 import {MASS_LANGUAGES,languageLabel,repeatDate,easterOffset} from '../mass/schedule.mjs?v=1.1.396';
@@ -15,19 +15,45 @@ export async function massDesk(root,page,token,back,reviewContext){
  let onlyReview=false;
  let search='';
  let reportStatus='Open';
- let reportOffset=0;
+ let reportOffset=0,reportChurch='';
+ const memoryKey='mass-last-church:'+page.page_id;
+ const cards={expanded:new Set(),from:'',to:'',last:'',filters:false};
+ try{cards.last=sessionStorage.getItem(memoryKey)||''}catch{}
+ let returning=null;
+ function remember(church){
+  const card=[...root.querySelectorAll('[data-church]')].find(el=>el.dataset.church===church.id);
+  if(!church.id)return;
+  cards.last=church.id;
+  try{sessionStorage.setItem(memoryKey,church.id)}catch{}
+  returning={top:card?.getBoundingClientRect().top??100,y:window.scrollY};
+ }
+ function restore(){
+  const anchor=returning;
+  returning=null;
+  if(!anchor)return;
+  const card=[...root.querySelectorAll('[data-church]')].find(el=>el.dataset.church===cards.last);
+  const position=card?window.scrollY+card.getBoundingClientRect().top-anchor.top:anchor.y;
+  window.scrollTo({top:position,behavior:'instant'});
+  card?.querySelector('[data-grid-edit]').focus({preventScroll:true});
+ }
  root.classList.add('mass-desk');
  function showReports(panel){
   const filter=panel.querySelector('select'),results=panel.querySelector('[data-report-results]'),pagination=panel.querySelector('[data-report-pages]');
   for(const status of reportStatuses)filter.add(new Option(status,status));
   filter.value=reportStatus;
+  const selection=panel.querySelector('[data-report-church]');
+  const churchLabel=panel.querySelector('[data-church-label]');
+  selection.onclick=()=>{reportChurch='';reportOffset=0;void load()};
   let sequence=0;
   async function load(){
    const requestId=++sequence;
+   selection.hidden=!reportChurch;
+   churchLabel.textContent=reportChurch?cards.names.get(reportChurch):'';
+   filter.value=reportStatus;
    results.textContent='Loading reports\u2026';
    pagination.replaceChildren();
    try{
-    const {items,more}=await call('/reports?'+new URLSearchParams({status:reportStatus,offset:reportOffset}));
+    const {items,more}=await call('/reports?'+new URLSearchParams({status:reportStatus,offset:reportOffset,...(reportChurch&&{church:reportChurch})}));
     if(!panel.isConnected||requestId!==sequence)return;
     results.innerHTML=items.length?'<ul class="mass-church-list">'+items.map(item=>'<li><div><strong>'+esc(item.snapshot.church)+'</strong><small>Reported: '+esc(scheduleLabel(item.snapshot)+' \u00b7 '+item.occurrence_date)+'</small><small>Current: '+esc(scheduleLabel(item.current))+'</small><small>'+esc([item.status,reportDate.format(new Date(item.reported_at)),item.reporter_name,item.reporter_email].filter(Boolean).join(' \u00b7 '))+'</small></div><button type="button" class="mass-secondary">Review Mass time</button></li>').join('')+'</ul>':'<p>No reports with this status.</p>';
     results.querySelectorAll('button').forEach((button,index)=>{
@@ -47,7 +73,7 @@ export async function massDesk(root,page,token,back,reviewContext){
    }catch(error){if(panel.isConnected&&requestId===sequence)results.textContent='Could not load Mass reports. '+error.message}
   }
   filter.onchange=()=>{reportStatus=filter.value;reportOffset=0;void load()};
-  void load();
+  return load;
  }
  function reviewReasons(church, pendingIds){
   const missingLanguage=(times,languages)=>Object.entries(times||{}).some(
@@ -76,40 +102,49 @@ export async function massDesk(root,page,token,back,reviewContext){
   const churches=data.churches.map(church=>({church,reasons:reviewReasons(church,pendingIds)}))
    .sort((a,b)=>a.church.name.localeCompare(b.church.name));
   const locality=esc(page.locality_name);
+  cards.reasons=new Map(churches.map(({church,reasons})=>[church.id,reasons]));
+  cards.names=new Map(churches.map(({church})=>[church.id,church.name]));
+  const totalReports=churches.reduce((sum,{church})=>sum+(church.openReports||0),0);
   root.innerHTML=`
-   <header class="mass-heading">
+   <header class="mass-heading church-overview">
     <button type="button" class="mass-secondary" data-back>← Church menu</button>
-    <p>${locality}</p>
-    <h1>Mass times${portalVersion('church')}</h1>
+    <h1>${locality} · Mass times${portalVersion('church')}</h1>
    </header>
-   <section class="mass-publication" aria-label="Publication">
-    <div><p id="massPublicationStatus" role="status"></p><small>Public Mass times update at 10 pm Malta time when there are saved changes.</small></div>
-   </section>
+   <div class="release-note"><p id="massPublicationStatus" role="status"></p><small>Public times update at 10 pm Malta time.</small></div>
    <nav class="mass-review-tabs" aria-label="Mass editor views">
-    <button type="button" class="mass-secondary" data-review-tab aria-pressed="true" aria-controls="massScheduleView">Timetable</button>
-    <button type="button" class="mass-secondary" data-reports-tab aria-pressed="false" aria-controls="massReportsView">Reporting</button>
+    <button type="button" class="mass-secondary" data-review-tab aria-pressed="true" aria-controls="massScheduleView">Churches</button>
+    <button type="button" class="mass-secondary" data-reports-tab aria-pressed="false" aria-controls="massReportsView">Reporting ${totalReports?'<span class="report-total">'+totalReports+'</span>':''}</button>
    </nav>
-   <section id="massScheduleView" aria-labelledby="massCurationHeading" data-mass-curation>
-    <div class="mass-section-heading"><h2 id="massCurationHeading">Review locality Mass times</h2><button type="button" id="newChurch" class="mass-secondary">Add church</button></div>
-    <section class="mass-curation-card" aria-labelledby="massVisibilityHeading">
-     <div><h3 id="massVisibilityHeading">Mass times in Find a Mass</h3><p data-visibility-summary></p></div>
-     <button type="button" class="mass-secondary" data-visibility-review>Review visibility</button>
-    </section>
-    <div class="mass-curation-card mass-workbook-tools">
-     <label>Locality workbook <input type="file" accept=".xlsx"></label>
-     <button type="button" class="mass-secondary" data-import-preview disabled>Compare Excel</button>
+   <section id="massScheduleView" aria-label="Church schedules" data-mass-curation>
+    <div class="church-controls">
+     <details class="advanced-search">
+      <summary>Search &amp; filters</summary>
+      <form class="mass-filters" role="search">
+       <label>Find a church<input type="search" id="massChurchSearch" placeholder="Search by name"></label>
+       <label class="mass-review-filter"><input type="checkbox" id="review"> Needs review (${churches.filter(row=>row.reasons.length).length})</label>
+      </form>
+      <fieldset class="mass-modified-filters">
+       <legend>Last modified</legend>
+       <label>From <input type="date" data-modified-from></label>
+       <label>To <input type="date" data-modified-to></label>
+       <p data-modified-status role="status"></p>
+      </fieldset>
+     </details>
+     <details class="church-admin">
+      <summary>Administration</summary>
+      <button type="button" id="newChurch" class="mass-secondary">Add church</button>
+      <section class="mass-curation-card" aria-label="Visibility">
+       <div><h3>Find a Mass visibility</h3><p data-visibility-summary></p></div>
+       <button type="button" class="mass-secondary" data-visibility-review>Review visibility</button>
+      </section>
+      <div class="mass-curation-card mass-workbook-tools">
+       <label>Locality workbook <input type="file" accept=".xlsx"></label>
+       <button type="button" class="mass-secondary" data-import-preview disabled>Compare Excel</button>
+      </div>
+     </details>
     </div>
-    <p role="status"></p><div class="mass-grid-tools" data-curation-actions></div>
-    <form class="mass-filters" role="search">
-     <label>Find a church<input type="search" id="massChurchSearch" placeholder="Search by name"></label>
-     <label class="mass-review-filter"><input type="checkbox" id="review"> Needs review (${churches.filter(row=>row.reasons.length).length})</label>
-    </form>
-    <fieldset class="mass-modified-filters">
-     <legend>Last modified</legend>
-     <label>From <input type="date" data-modified-from></label>
-     <label>To <input type="date" data-modified-to></label>
-     <p data-modified-status role="status"></p>
-    </fieldset>
+    <p role="status" data-curation-feedback></p><div class="mass-grid-tools" data-curation-actions></div>
+    <button type="button" class="mass-secondary" data-stop-comparison hidden>Back to churches</button>
     <p class="mass-result-count" role="status"></p>
     <div data-curation-results></div>
     <div class="mass-visibility-approval" data-visibility-approval hidden></div>
@@ -118,7 +153,7 @@ export async function massDesk(root,page,token,back,reviewContext){
     <section class="mass-publication" data-reporting-settings hidden aria-label="Locality Mass reporting"></section>
     <section class="mass-local-reports" aria-labelledby="massLocalReportsHeading">
      <div class="mass-section-heading"><h2 id="massLocalReportsHeading">Mass time reports</h2><label>Status <select></select></label></div>
-     <p role="status" class="mass-report-feedback"></p><div data-report-results aria-live="polite"></div><div class="mass-report-pages" data-report-pages></div>
+     <div><strong data-church-label></strong> <button class="mass-secondary" data-report-church hidden>Show all churches</button></div><p role="status" class="mass-report-feedback"></p><div data-report-results aria-live="polite"></div><div class="mass-report-pages" data-report-pages></div>
     </section>
    </div>
    <details id="massResearch"><summary>Research awaiting review (${pending.length})</summary><p>Add verified times to the church schedule. Use specific dates for monthly services.</p><div></div></details>`;
@@ -130,12 +165,22 @@ export async function massDesk(root,page,token,back,reviewContext){
   function switchView(showReporting){
    timetable.hidden=showReporting;
    reporting.hidden=!showReporting;
+   root.querySelector('#massResearch').hidden=showReporting;
+   if(showReporting)void loadReports();
    timetableTab.setAttribute('aria-pressed',String(!showReporting));
    reportingTab.setAttribute('aria-pressed',String(showReporting));
   }
   timetableTab.onclick=()=>switchView(false);
-  reportingTab.onclick=()=>switchView(true);
-  const drawGrid=setupMassCuration(timetable,call,page.locality_name,churches.map(row=>row.church),edit);
+  reportingTab.onclick=()=>{reportChurch='';reportOffset=0;switchView(true)};
+  const loadReports=showReports(root.querySelector('.mass-local-reports'));
+  const advanced=timetable.querySelector('.advanced-search');
+  advanced.open=cards.filters;
+  advanced.ontoggle=()=>{if(advanced.isConnected)cards.filters=advanced.open};
+  const openReports=id=>{
+   reportChurch=id;reportStatus='Open';reportOffset=0;switchView(true);
+   reportingTab.scrollIntoView({block:'start'});
+  };
+  const drawGrid=setupMassCuration(timetable,call,page.locality_name,churches.map(row=>row.church),edit,cards,openReports);
   const filter=root.querySelector('#review');
   const input=root.querySelector('#massChurchSearch');
   const status=root.querySelector('#massPublicationStatus');
@@ -145,9 +190,6 @@ export async function massDesk(root,page,token,back,reviewContext){
    const query=normalized(search.trim());
    const visible=churches.filter(({church,reasons})=>
     (!onlyReview||reasons.length)&&normalized(church.name).includes(query));
-   root.querySelector('.mass-result-count').textContent=visible.length
-    ?visible.length+' of '+churches.length+' churches'
-    :churches.length?'No churches match these filters.':'No churches added yet.';
    drawGrid(visible.map(({church})=>church.id));
   }
   filter.checked=onlyReview;
@@ -156,7 +198,7 @@ export async function massDesk(root,page,token,back,reviewContext){
   input.oninput=()=>{search=input.value;draw()};
   draw();
   status.textContent=message;
-  showReports(root.querySelector('.mass-local-reports'));
+  restore();
   const settings=root.querySelector('[data-reporting-settings]');
   void call('/reporting-settings').then(reporting=>{
    if(!settings.isConnected||!reporting.canManage)return;
@@ -198,6 +240,8 @@ export async function massDesk(root,page,token,back,reviewContext){
   }
  }
  function edit(c){
+  remember(c);
+  window.scrollTo({top:0,behavior:'instant'});
   const field=(title,key,value,type='text')=>'<label>'+title+'<input name="'+key+'" type="'+type+'" '+(type==='number'?'step="any"':'')+' value="'+esc(String(value??''))+'"></label>';
   root.innerHTML='<h1>'+esc(c.name||'Add church')+portalVersion('church')+'</h1><form class="mass-edit-form">'+field('Church name','name',c.name)+field('Address','address',c.address)+field('Latitude','lat',c.lat,'number')+field('Longitude','lon',c.lon,'number')+'<p>Leave language unrecorded when it is not known. Set it for each Mass separately.</p><fieldset><legend>Special dates</legend><p>A date override replaces every regular Mass for that day. A date with no times means no Masses. Languages on special dates are set separately.</p><div id="specialMassDates"></div><button id="addSpecialMassDate" type="button">Add special date</button></fieldset>'+'<label><input name="review" type="checkbox" '+(c.review?'checked':'')+'> Needs review</label><p role="alert"></p><button id="saveMass" type="submit">Save changes</button> <button type="button" id="cancelMass">Cancel</button> '+(c.id?'<button type="button" id="deleteMass">Delete church</button>':'')+'</form>';
   const form=root.querySelector('form'),error=form.querySelector('[role=alert]');form.elements.name.required=true;
@@ -411,7 +455,7 @@ export async function massDesk(root,page,token,back,reviewContext){
      const date=group.querySelector('.mass-override-date').value;if(!date||Object.hasOwn(exceptions,date))throw Error('Choose a different valid date for each override.');
      const result=collect(group);exceptions[date]=result.times;entryIds['date:'+date]=result.entryIds;exceptionLanguages[date]=result.languages;exceptionInfo[date]={repeat:group.querySelector('.mass-repeat').value,label:group.querySelector('.mass-occasion').value,source:group.querySelector('.mass-date-source').value,sourceUpdated:group.querySelector('.mass-date-updated').value||null,provisional:group.querySelector('.mass-date-review').checked};
     }
-    await call(c.id?'/'+c.id:'',c.id?'PATCH':'POST',{...c,name:values.name,address:values.address,entryIds,lat:values.lat===''?null:Number(values.lat),lon:values.lon===''?null:Number(values.lon),review:!!values.review,checked:new Date().toISOString().slice(0,10),times,languages,exceptions,exceptionLanguages,exceptionInfo,schedules,seasonRule});await list('Changes saved. Check visibility in the locality timetable before publishing.');
+    await call(c.id?'/'+c.id:'',c.id?'PATCH':'POST',{...c,name:values.name,address:values.address,entryIds,lat:values.lat===''?null:Number(values.lat),lon:values.lon===''?null:Number(values.lon),review:!!values.review,checked:new Date().toISOString().slice(0,10),times,languages,exceptions,exceptionLanguages,exceptionInfo,schedules,seasonRule});await list('Changes saved. Check visibility under Administration before publishing.');
    }catch(e){error.textContent=e.message;button.disabled=false}
   };
  }

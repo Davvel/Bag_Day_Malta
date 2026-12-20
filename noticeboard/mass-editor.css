@@ -371,3 +371,61 @@ dialog.correction-screen button.primary{background:var(--accent);color:var(--sur
 @media(max-height:500px){
  .correction-screen .correction-body{flex:none;overflow:visible}
 }
+
+/* Church overview */
+.mass-desk:has(.church-overview){gap:10px;grid-template-columns:minmax(0,1fr);--church-mint:#95e3cf}
+html[data-theme=light] .mass-desk{--church-mint:#136351}
+.mass-desk .church-overview{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.church-overview h1{font-size:clamp(20px,4vw,27px);line-height:1.2}
+.mass-desk .release-note{color:var(--desk-muted);line-height:1.35}
+.mass-desk .release-note p{color:var(--desk-text)}
+.mass-desk :is(.church-overview,.mass-review-tabs,.church-admin,.church-summary,#massReportsView) button.mass-secondary,
+.mass-desk .church-summary button,.mass-desk [data-stop-comparison]{
+ color:var(--desk-text);background:var(--desk-panel);border:1px solid var(--desk-line);
+ padding:8px 13px;border-radius:11px;font:650 15px/1.3 system-ui;cursor:pointer
+}
+.mass-desk .mass-review-tabs button.mass-secondary[aria-pressed=true]{background:var(--church-mint);color:var(--desk-bg);border-color:transparent}
+.mass-desk .mass-review-tabs{margin:0;gap:8px}
+.mass-desk .report-total,.mass-desk .church-summary .report-count{
+ background:#ffda8b;color:#432a04;border:none;border-radius:20px;font-weight:750
+}
+.mass-desk .report-total{display:inline-block;min-width:22px;padding:2px 6px;font-size:13px}
+.church-controls{display:flex;flex-wrap:wrap;gap:0 16px;justify-content:space-between}
+.church-controls details{min-width:0;max-width:100%}
+.church-controls details[open]{flex:1 0 100%}
+.church-controls summary{cursor:pointer;color:var(--church-mint);font:650 14px/20px system-ui;padding:12px 0}
+.church-admin .mass-curation-card{margin-block:10px}
+.church-admin :is(label,input),.advanced-search fieldset,.advanced-search input{min-width:0;max-width:100%;box-sizing:border-box}
+.mass-desk #massScheduleView{gap:6px;grid-template-columns:minmax(0,1fr)}
+.mass-desk [data-curation-feedback]:empty{display:none}
+.mass-desk .mass-result-count{color:var(--desk-muted);margin:0 0 3px}
+.mass-desk .church-overview{padding-top:6px}
+.mass-desk .advanced-search[open],.mass-desk .church-admin[open]{padding-bottom:8px}
+.mass-desk .advanced-search:has(input[type=search]:not(:placeholder-shown)) summary::after,
+.mass-desk .advanced-search:has(input:checked) summary::after,
+.mass-desk .advanced-search[data-date-filter] summary::after{content:' •';color:var(--church-mint)}
+.mass-desk .church-admin button:disabled{opacity:.55;cursor:default}
+.church-summary{border-radius:16px;background:var(--desk-panel);border:1px solid var(--desk-line);margin-bottom:10px;overflow-wrap:anywhere}
+.church-tools{display:flex;align-items:center;gap:6px;padding:9px 12px 0 4px}
+.mass-desk .church-summary .church-name{display:flex;align-items:center;text-align:left;gap:8px;flex:1;min-width:0;padding:7px 8px;font-size:17px;border:none;background:transparent}
+.church-name span{color:var(--church-mint);font-size:19px}
+.church-name[aria-expanded=true] span{transform:rotate(90deg)}
+.mass-desk .church-summary .schedule-link{color:var(--church-mint);min-width:60px;background:var(--desk-bg)}
+.church-flags{padding:5px 12px 12px 30px;display:flex;align-items:center;gap:5px 14px;flex-wrap:wrap;font:500 13px/1.4 system-ui;color:var(--desk-muted)}
+.mass-desk .church-summary .report-count{font-size:13px;min-height:44px;padding:7px 12px}
+.release-state,.last-church{color:var(--church-mint);font-weight:650}
+.release-state::before{content:'✓ ';font-weight:bold}
+.release-state[data-pending=true]::before{content:'◷ '}
+.church-preview{border-top:1px solid var(--desk-line);padding:4px 14px 14px}
+.church-preview p{font-size:14px;color:var(--desk-muted);padding-top:8px}
+.church-preview h4{margin:12px 0 4px;color:var(--church-mint);font-size:15px}
+.slot-line{display:grid;grid-template-columns:minmax(96px,22%) 1fr;gap:8px;padding:4px 0;font:500 15px/1.4 system-ui;font-variant-numeric:tabular-nums}
+.church-summary button:focus-visible,.church-controls summary:focus-visible{outline:2px solid var(--church-mint);outline-offset:-3px}
+@media(max-width:500px){
+ .mass-desk .church-overview{gap:6px}
+ .mass-desk .church-controls{gap:0 8px}
+ .church-controls summary{font-size:13px}
+ .church-flags{padding-left:12px;gap:6px 10px}
+ .mass-desk .church-summary .church-name{font-size:16px}
+ .church-admin .mass-curation-card{align-items:stretch;flex-direction:column}
+}
