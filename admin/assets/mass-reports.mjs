@@ -1,6 +1,6 @@
 import {setupMassVerification} from './mass-verification.mjs?v=1.1.371';
 import {csv} from './data.mjs';
-import {openMassReview} from '../../noticeboard/mass-report-review.mjs?v=1.1.396';
+import {openMassReview} from '../../noticeboard/mass-report-review.mjs?v=1.1.399';
 
 const dateFormat=new Intl.DateTimeFormat('en-MT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Malta'});
 const statuses=['Open','Corrected','Checked\u2014already correct'];

@@ -1,5 +1,5 @@
 import {portalVersion} from './staff-version.mjs?v=1.1.362';
-import {massDesk} from './mass-editor.mjs?v=1.1.396';
+import {massDesk} from './mass-editor.mjs?v=1.1.399';
 import {mountCouncilConcerns} from '../concerns/council.mjs?v=1.1.307';
 import {openNoticeWizard} from './wizard.mjs?v=1.1.307';
 import {loadOptions} from './options.mjs?v=1.1.252';
@@ -48,7 +48,7 @@ let legacyPageId=location.pathname.match(/^\/EditorPage[1-9]\d*\/?$/)?.[0].repla
 function message(text,type='error'){let el=document.querySelector('#message');if(!el){el=document.createElement('p');el.id='message';el.className='status error';el.setAttribute('role','alert');root.prepend(el)}el.className='status '+type;el.textContent=text}
 async function run(fn){if(busy)return;busy=true;const controls=[...root.querySelectorAll('button,select')].filter(b=>!b.disabled);controls.forEach(b=>b.disabled=true);try{await fn()}catch(e){if(e.status===401){setEditorToken('');login(e.message)}else message(e.message)}finally{busy=false;controls.forEach(b=>{if(b.isConnected)b.disabled=false})}}
 function login(error=''){
- root.innerHTML=`<section class="desk-hero login-hero ${activeSection||''}"><h1>${esc(activeSection?sections[activeSection].name+' noticeboard':'Community noticeboards')}${portalVersion(activeSection)}</h1><p>Sign in with your assigned Google account to manage notices.</p><div id="google"></div><p id="message" class="hint" role="status">${esc(error||'Loading Google sign-in…')}</p></section>`;
+ root.innerHTML=`<section class="desk-hero login-hero ${activeSection||''}"><h1>${esc(activeSection?sections[activeSection].name+' noticeboard':'Community noticeboards')}${portalVersion(activeSection)}</h1><p>${pendingMassReview?'Sign in with your assigned Google account to review the reported Mass time.':'Sign in with your assigned Google account to manage notices.'}</p><div id="google"></div><p id="message" class="hint" role="status">${esc(error||'Loading Google sign-in…')}</p></section>`;
  request('/auth/public/client-config').then(c=>{if(!c.google_client_id)throw Error('Google sign-in is not configured');const load=()=>{google.accounts.id.initialize({client_id:c.google_client_id,callback:r=>run(async()=>{const auth=await request('/noticeboard/login',{method:'POST',body:{credential:r.credential}});setEditorToken(auth.token);profile=await request('/noticeboard/me',{token});await enter()})});google.accounts.id.renderButton(document.querySelector('#google'),{theme:'outline',size:'large'});if(!error)document.querySelector('#message').textContent=''};if(window.google?.accounts)load();else{let s=document.querySelector('#google-script');if(!s){s=document.createElement('script');s.id='google-script';s.src='https://accounts.google.com/gsi/client';s.async=true;document.head.append(s)}s.onload=load;s.onerror=()=>message('Google sign-in could not load. Please reconnect and refresh.')}}).catch(e=>message(e.message));
 }
 function availableLinks(){return Object.keys(EDITOR_ROUTES).filter(k=>profile.pages.some(p=>p.section===k)).map(k=>`<p><a class="secondary" href="/${EDITOR_ROUTES[k]}/">${sections[k].name} noticeboard</a></p>`).join('')}
@@ -62,7 +62,7 @@ function bindPicker(){root.querySelector('#editorLocality')?.addEventListener('c
  catch(error){pageId=previous;e.target.value=previous;throw error}
 }))}
 async function enter(){
- await loadOptions();
+ if(!pendingMassReview)await loadOptions();
  if(legacyPageId){const old=profile.pages.find(p=>p.page_id===legacyPageId);if(!old){root.innerHTML=`<h1>Noticeboard access</h1><p>This link is not assigned to your Google account.</p>${availableLinks()}${signoutButton()}`;bindSignout();return}activeSection=old.section;pageId=old.page_id;legacyPageId=null;history.replaceState(history.state,'',editorDestination(old));}
  if(!activeSection){root.innerHTML=`<h1>Your noticeboards</h1>${availableLinks()}${signoutButton()}`;bindSignout();return}
  const allowed=authorisedPages(profile.pages,activeSection);if(!allowed.length){root.innerHTML=`<h1>${sections[activeSection].name} noticeboard${portalVersion(activeSection)}</h1><p>Your Google account has no editing access for this section.</p>${availableLinks()}${signoutButton()}`;bindSignout();return}
@@ -80,7 +80,6 @@ async function refresh(){
   if(pendingMassReview){
    await massDesk(root,page,token,refresh,pendingMassReview);
    pendingMassReview=null;
-   history.replaceState(history.state,'',editorURL(page));
    return;
   }
   const multipleLocalities=authorisedPages(profile.pages,activeSection).length>1;

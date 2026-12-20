@@ -1,6 +1,6 @@
 import {portalVersion} from './staff-version.mjs?v=1.1.362';
 import {setupMassCuration} from './mass-curation.mjs?v=1.1.363';
-import {openMassReview} from './mass-report-review.mjs?v=1.1.396';
+import {openMassReview} from './mass-report-review.mjs?v=1.1.399';
 import {esc,request} from './shared.mjs?v=1.1.252';
 import {MASS_LANGUAGES,languageLabel,repeatDate,easterOffset} from '../mass/schedule.mjs?v=1.1.396';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -415,6 +415,8 @@ export async function massDesk(root,page,token,back,reviewContext){
    }catch(e){error.textContent=e.message;button.disabled=false}
   };
  }
- await list();
- if(reviewContext)await openMassReview(root,call,reviewContext,list,edit);
+ if(reviewContext){
+  root.textContent='Opening Mass report…';
+  await openMassReview(root,call,reviewContext,list,edit,true);
+ }else await list();
 }

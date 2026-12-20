@@ -1,95 +1,149 @@
-﻿import {esc} from './shared.mjs?v=1.1.252';
+import {esc} from './shared.mjs?v=1.1.252';
 
-const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const seasonLabels={winter:'Winter',summer:'Summer'};
+const days={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
+const seasons={winter:'Winter',summer:'Summer'};
+const formatDate=date=>new Date(date+'T12:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 
-export async function openMassReview(root,call,context,list,edit){
+export async function openMassReview(root,call,context,list,edit,direct=false){
  const suffix='/review?'+new URLSearchParams(context);
  const data=await call(suffix);
  const popup=document.createElement('dialog');
- popup.className='mass-review-dialog';
- popup.setAttribute('aria-labelledby','massReviewTitle');
- popup.innerHTML='<div class="mass-review-heading"><h2 id="massReviewTitle">Review this Mass time</h2><button type="button" class="bag-close" aria-label="Close"></button></div><p role="status"></p><div class="mass-review-content"></div>';
+ popup.className='correction-screen';
+ popup.setAttribute('aria-labelledby','correctionTitle');
+ popup.innerHTML=`<header><div><small>${esc(data.church?.locality||'Mass times')} · Report review</small>
+  <h2 id="correctionTitle">${esc(data.church?.name||'Mass time')}</h2></div>
+  <button type="button" class="bag-close" aria-label="Close review"></button></header>
+  <div class="correction-body"></div><footer><div role="status"></div><div class="decisions"></div></footer>`;
  root.append(popup);
- const status=popup.querySelector('[role=status]'),content=popup.querySelector('.mass-review-content');
- popup.querySelector('.bag-close').onclick=()=>popup.close();
- popup.addEventListener('close',()=>popup.remove());
- if(data.unavailable){
-  status.textContent=data.message;
-  if(data.church){
-   const button=document.createElement('button');
-   button.type='button';button.textContent="Open the church's current schedule";
-   button.onclick=async()=>{
+ const body=popup.querySelector('.correction-body'),actions=popup.querySelector('.decisions');
+ const status=popup.querySelector('[role=status]'),close=popup.querySelector('.bag-close');
+ let sending=false,done=false,step='review',openSchedule=null;
+ const link=new URL(location.href);
+ const base=new URL(link);
+ if(direct)for(const key of ['church','entry','report'])base.searchParams.delete(key);
+ if(!history.state?.massReview){
+  if(direct)history.replaceState(history.state,'',base);
+  history.pushState({...history.state,massReview:true},'',link);
+ }
+ function finish(){
+  window.removeEventListener('popstate',onBack);
+  popup.close();
+  popup.remove();
+  if(openSchedule)edit(openSchedule);
+  else if(done||direct)list().catch(error=>{
+   const note=document.createElement('p');note.setAttribute('role','alert');note.textContent=error.message;root.prepend(note);
+  });
+ }
+ function onBack(){
+  if(sending||step==='confirm'||step==='edit'){
+   history.pushState({...history.state,massReview:true},'',link);
+   if(!sending)review();
+  }else finish();
+ }
+ window.addEventListener('popstate',onBack);
+ function dismiss(){
+  if(sending)return;
+  step='close';
+  history.back();
+ }
+ close.onclick=dismiss;
+ popup.oncancel=event=>{event.preventDefault();if(!sending)history.back()};
+ function button(title,run,primary=false){
+  const node=document.createElement('button');
+  node.type='button';node.textContent=title;node.onclick=run;
+  if(primary)node.className='primary';
+  actions.append(node);
+ }
+ function screen(name,markup){
+  step=name;body.innerHTML=markup;actions.replaceChildren();status.textContent='';
+  body.scrollTop=0;popup.scrollTop=0;
+  if(popup.open){body.tabIndex=-1;body.focus({preventScroll:true})}
+ }
+ const {entry,reports=[]}=data;
+ const report=context.report?reports.find(r=>r.id===context.report):reports.length===1?reports[0]:null;
+ const source=report?.snapshot||{};
+ const special=entry?.kind==='exception';
+ const rule=(weekday,season)=>special?(data.repeat==='easter'?'Every year relative to Easter':data.repeat==='annual'?'Every year on '+new Date(entry.date).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}):'Only '+formatDate(entry.date)):'Every '+days[weekday]+' · '+seasons[season]+' timetable';
+ const current=()=>rule(entry.weekday,entry.kind);
+ const limits=()=>[entry.validFrom&&'From '+formatDate(entry.validFrom),entry.validUntil&&'Until '+formatDate(entry.validUntil)].filter(Boolean).join(' / ');
+ const alternate=()=>entry&&source.suggestedTime&&source.suggestedTime!==entry.time;
+ const comparison=(time,label)=>`<div class="compare"><div><small>Current time</small><strong>${esc(entry.time)}</strong></div>${time?`<span aria-hidden="true">→</span><div><small>${label}</small><strong>${esc(time)}</strong></div>`:''}</div>`;
+ function review(){
+  if(data.unavailable||data.expired||!report){
+   screen('review',`<h3>Report unavailable</h3><p>${esc(data.message||'This report is no longer available. No changes were made.')}</p>`);
+   if(data.church)button('Open current schedule',async()=>{
     try{
      const current=(await call()).churches.find(church=>church.id===data.church.id);
-     if(!current)throw Error(data.message);
-     popup.close();edit(current);
+     if(!current)throw Error('Schedule unavailable.');
+     openSchedule=current;dismiss();
     }catch(error){status.textContent=error.message}
-   };
-   content.append(button);
+   });
+   button('Close',dismiss);return;
   }
-  popup.showModal();
-  return;
+  const resolved=report.status!=='Open';
+  const date=source.occurrenceDate||report.occurrence_date;
+  screen('review',`
+   ${resolved?`<p class="resolution">Reviewed · ${esc(report.status)} · Read only</p>`:''}
+   <h3>${esc(formatDate(date))}</h3>
+   <p>${esc(current())}</p>
+   ${limits()?'<p>'+esc(limits())+'</p>':''}
+   ${comparison(source.suggestedTime,'Suggested')}
+   ${source.time!==entry.time?`<p>Reported at ${esc(source.time)}. The schedule has since changed.</p>`:''}
+   ${source.suggestedTime?'<small>Reporter’s suggestion · Requires verification</small>':'<small>No alternative time suggested.</small>'}
+   ${source.comment?`<section><b>Comment</b><p class="comment">${esc(source.comment)}</p></section>`:''}
+   <details><summary>More details</summary>
+    <p>${esc([report.reporter_name,report.reporter_email].filter(Boolean).join(' · '))}</p>
+    <p>Reported schedule · ${esc([source.kind,source.weekday||source.date,source.time].filter(Boolean).join(' · '))}</p>
+    <p>Report ID · ${esc(report.id)}</p>
+   </details>`);
+  if(resolved){button('Close',dismiss,true);return}
+  if(alternate())button('Accept suggested time',()=>confirmChange(source.suggestedTime),true);
+  button('Enter another time',editTime,!alternate());
+  button('Current time is correct',()=>confirmChange(entry.time,entry.weekday,entry.kind,true));
  }
- const {entry,church}=data;
- popup.querySelector('h2').textContent=church.name+' \u00b7 '+church.locality;
- if(data.expired)status.textContent='The older report details are no longer available. You can still edit this schedule entry.';
- const rule=entry.kind==='exception'?'Date override: '+entry.date:[seasonLabels[entry.kind],entry.weekday,
-  entry.validFrom?'from '+entry.validFrom:'',entry.validUntil?'until '+entry.validUntil:''].filter(Boolean).join(' \u00b7 ');
- content.innerHTML='<p><strong>Current schedule</strong><br>'+esc(rule+' \u00b7 '+entry.time)+'</p><form><label>Mass time <input name="time" type="time" required value="'+esc(entry.time)+'"></label></form>';
- const form=content.querySelector('form');
- if(data.repeat){
-  const warning=document.createElement('p');
-  warning.textContent='This time repeats '+(data.repeat==='easter'?'relative to Easter':'annually')+'. Editing it changes the series. For one year only, add a separate date override in the church editor.';
-  form.before(warning);
+ function editTime(){
+  screen('edit',`<h3>Enter another time</h3><p>${esc(current())} · ${esc(entry.time)}</p>
+   <label>Mass time<input type="time" required value="${esc(entry.time)}"></label>
+   ${special?'':`<details><summary>Advanced changes</summary>
+    <label>Weekday<select name="weekday">${Object.entries(days).map(([v,name])=>`<option value="${v}">${name}</option>`).join('')}</select></label>
+    <label>Timetable<select name="season">${data.enabledSeasons.map(v=>`<option value="${esc(v)}">${esc(seasons[v])}</option>`).join('')}</select></label>
+   </details>`}`);
+  const input=body.querySelector('input'),day=body.querySelector('[name=weekday]'),season=body.querySelector('[name=season]');
+  if(day){day.value=entry.weekday;season.value=entry.kind}
+  button('Review changes',()=>{
+   if(!input.reportValidity())return;
+   if(input.value===entry.time&&(special||day.value===entry.weekday&&season.value===entry.kind)){
+    status.textContent='Choose a different time or schedule.';return;
+   }
+   confirmChange(input.value,day?.value,season?.value);
+  },true);
+  button('Back',review);
  }
- if(entry.kind!=='exception'){
-  form.insertAdjacentHTML('beforeend','<label>Weekday <select name="weekday">'+weekdays.map(day=>'<option>'+esc(day)+'</option>').join('')+
-   '</select></label><label>Timetable <select name="season">'+data.enabledSeasons.map(season=>'<option value="'+esc(season)+'">'+esc(seasonLabels[season]||season)+'</option>').join('')+'</select></label>');
-  form.elements.weekday.value=entry.weekday;
-  form.elements.season.value=entry.kind;
+ function confirmChange(time,weekday=entry.weekday,season=entry.kind,correct=false){
+  const scope=rule(weekday,season);
+  screen('confirm',correct?`<h3>Keep ${esc(entry.time)}?</h3><p>${esc(current())}</p><p>This closes the report without changing the timetable.</p>`:
+   `<h3>Confirm schedule change</h3>${comparison(time,'New time')}
+   ${scope!==current()?`<p>Move from ${esc(current())}</p>`:''}
+   <p><b>${esc(scope)}</b></p>
+   ${season===entry.kind&&limits()?'<p>'+esc(limits())+'</p>':''}
+   <p>${special&&!data.repeat?'Only this date changes.':'This changes the whole series. Separate date overrides still take priority.'}</p>
+   <p>Check visibility after saving. Public schedules update at 10 pm Malta time.</p>`);
+  button(correct?'Confirm correct':'Confirm change',async()=>{
+   if(sending)return;
+   sending=true;close.disabled=true;
+   const buttons=[...actions.children];buttons.forEach(b=>b.disabled=true);
+   status.textContent='Saving…';
+   try{
+    await call(suffix,'POST',{action:correct?'correct':'save',time,...(!special&&{weekday,season}),revision:data.revision,reportIds:[report.id]});
+    done=true;
+    screen('done',correct?`<h3>Report closed</h3><p>The timetable is unchanged.</p>`:
+     `<h3>Change saved</h3><p>${esc(scope)} · ${esc(time)}</p><p>Check visibility in the timetable. Public changes are published at 10 pm Malta time.</p>`);
+    button('Done',dismiss,true);
+   }catch(error){status.textContent=error.message;buttons.forEach(b=>b.disabled=false)}
+   finally{sending=false;close.disabled=false}
+  },true);
+  button('Back',review);
  }
- const reportList=document.createElement('fieldset');
- reportList.innerHTML='<legend>Reports reviewed</legend>';
- for(const report of data.reports){
-  const label=document.createElement('label');
-  const checkbox=document.createElement('input');
-  checkbox.type='checkbox';checkbox.name='reportIds';checkbox.value=report.id;
-  checkbox.disabled=report.status!=='Open';checkbox.checked=!checkbox.disabled&&report.id===context.report;
-  const source=report.snapshot;
-  label.append(checkbox,' '+[report.reporter_name,report.reporter_email,source.kind,source.weekday||source.date,source.time,source.occurrenceDate||report.occurrence_date,report.status].filter(Boolean).join(' \u00b7 '));
-  reportList.append(label);
-  if(source.suggestedTime||source.comment){
-   const details=document.createElement('p');
-   details.style.whiteSpace='pre-wrap';
-   details.style.overflowWrap='anywhere';
-   details.textContent=[source.suggestedTime&&'Suggested time (unverified): '+source.suggestedTime,
-    source.comment&&'Comment: '+source.comment].filter(Boolean).join('\n');
-   reportList.append(details);
-  }
- }
- if(!data.reports.length)reportList.hidden=true;
- form.append(reportList);
- const actions=document.createElement('div');actions.className='mass-review-actions';
- const save=document.createElement('button');
- save.type='submit';save.textContent='Save';
- const cancel=document.createElement('button');
- cancel.type='button';cancel.textContent='Cancel';cancel.onclick=()=>popup.close();
- actions.append(cancel,save);form.append(actions);
- form.onsubmit=async event=>{
-  event.preventDefault();
-  const fields=new FormData(form);
-  const time=fields.get('time'),weekday=fields.get('weekday')??undefined,season=fields.get('season')??undefined;
-  const changed=time!==entry.time||(entry.kind!=='exception'&&(weekday!==entry.weekday||season!==entry.kind));
-  const action=changed?'save':'correct';
-  const reportIds=fields.getAll('reportIds');
-  if(action!=='save'&&!reportIds.length){status.textContent='Select the open reports you reviewed.';return}
-  const buttons=[...popup.querySelectorAll('button')];buttons.forEach(button=>button.disabled=true);
-  try{
-   const result=await call(suffix,'POST',{action,time,weekday,season,reportIds,revision:data.revision});
-   popup.close();await list(result.message);
-  }catch(error){status.textContent=error.message;buttons.forEach(button=>button.disabled=false)}
- };
+ review();
  popup.showModal();
 }
-
