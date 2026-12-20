@@ -246,10 +246,6 @@ html[data-theme="dark"] .mass-heading p { color: var(--desk-muted); }
   background:var(--desk-panel,#122039);
   color:var(--desk-text,inherit);
 }
-html[data-theme=light] .editor-desk .mass-edit-header button:not([aria-pressed="true"]) {
-  background:#edf3f9;
-  color:#10253d;
-}
 .mass-edit-form .mass-section-picker button[aria-pressed="true"] {
   border-color:#53a68d;
   background:#1d5b46;
@@ -349,7 +345,7 @@ html[data-theme=light] .mass-desk{--church-mint:#136351}
 .church-overview h1{font-size:clamp(20px,4vw,27px);line-height:1.2}
 .mass-desk .release-note{color:var(--desk-muted);line-height:1.35}
 .mass-desk .release-note p{color:var(--desk-text)}
-.mass-desk :is(.church-overview,.mass-review-tabs,.church-admin,.church-summary,#massReportsView) button.mass-secondary,
+.mass-desk :is(.church-overview,.mass-review-tabs,.church-admin,.church-summary,[id=massReportsView]) button.mass-secondary,
 .mass-desk .church-summary button,.mass-desk [data-stop-comparison]{
  color:var(--desk-text);background:var(--desk-panel);border:1px solid var(--desk-line);
  padding:8px 13px;border-radius:11px;font:650 15px/1.3 system-ui;cursor:pointer
@@ -486,4 +482,141 @@ html[data-theme=light] :is(.date-error,.date-priority){color:#844708}
  .mass-edit-form .occasion .date-body{padding:9px}
  .occasion-time{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}
  .mass-edit-form .occasion-actions button{flex:1 1 105px;font-size:14px;padding:6px}
+}
+
+/* Shared controls and layout for the church portal. */
+:is(.mass-desk,.church-portal-home){
+ --church-mint:#95e3cf;
+ --action-ink:#092c29;
+ --danger-ink:#ffaba5;
+ --mass-border:var(--desk-line);
+ --mass-accent:var(--church-mint);
+ --field-bg:color-mix(in srgb,var(--desk-panel) 65%,var(--desk-bg));
+ --control-radius:11px;
+ font:400 16px/1.45 system-ui;
+ color:var(--desk-text);
+ min-width:0;
+ overflow-wrap:anywhere;
+}
+html[data-theme=light] :is(.mass-desk,.church-portal-home){
+ --church-mint:#126553;
+ --action-ink:#fff;
+ --danger-ink:#a32820;
+ --field-bg:#f5f8fc;
+}
+.editor-desk .church-portal-home,.editor-desk .mass-desk{
+ width:100%;max-width:920px;margin-inline:auto;box-sizing:border-box;
+}
+.editor-desk .mass-desk:has(.mass-grid-scroll){max-width:none}
+.editor-desk .church-portal-home{max-width:660px;gap:14px;padding-top:12px}
+.church-portal-home .church-portal-heading h1,.mass-desk .church-overview h1{font:750 clamp(20px,3vw,26px)/1.2 system-ui}
+.church-portal-home .church-portal-actions svg:first-child{color:var(--church-mint)}
+.church-portal-home .church-portal-actions button,.church-portal-heading #logout{border-radius:var(--control-radius);font:650 16px/1.3 system-ui}
+.mass-desk{grid-template-columns:minmax(0,1fr);gap:10px}
+.mass-desk button:not(.bag-close),.church-portal-home button{box-sizing:border-box;cursor:pointer;min-height:44px}
+.mass-desk :where(button:not(.bag-close)){
+ background:var(--desk-panel);color:var(--desk-text);border:1px solid var(--desk-line);border-radius:var(--control-radius);
+ padding:8px 12px;font:650 15px/1.3 system-ui
+}
+.mass-desk :is(.mass-secondary,.week-undo,[id=cancelMass],.mass-edit-actions button,.mass-section-picker button,.mass-grid-tools button,.mass-research-finding button){
+ border-radius:var(--control-radius);border:1px solid var(--desk-line);background:var(--desk-panel);color:var(--desk-text);font:650 15px/1.25 system-ui;padding:9px 12px
+}
+.mass-desk .mass-workbook-tools input::file-selector-button{
+ background:var(--desk-panel);color:var(--desk-text);border:1px solid var(--desk-line);border-radius:8px;min-height:44px;padding:8px 12px;font:650 14px system-ui;cursor:pointer
+}
+.mass-desk :is(button:disabled,input:disabled,select:disabled){opacity:.55;cursor:not-allowed}
+.mass-desk .week-picks input:disabled{opacity:0}
+.mass-desk :is(.mass-review-tabs,.mass-section-picker) button[aria-pressed=true],
+.mass-desk .mass-edit-actions #saveMass,.mass-desk .occasion-editor #addSpecialMassDate,
+.mass-desk .week-dialog button[type=submit],.mass-desk .week-picks input:checked+span,
+.mass-desk [data-reporting-settings] button,.mass-desk #publishMass:not(:disabled),
+.mass-desk :is(.mass-make-public,.mass-report-save button,[data-import-preview],.mass-grid-tools button:not(.mass-secondary)){
+ color:var(--action-ink);background:var(--church-mint);border-color:transparent;border-radius:var(--control-radius);font-weight:700
+}
+.mass-desk .mass-edit-form.has-edits #saveMass{background:#ffda8b;color:#392803}
+.mass-desk #deleteMass,.mass-desk .occasion-editor :is(.remove-date,.occasion-time button),.mass-desk .week-dialog footer button[type=button]{
+ background:transparent;color:var(--danger-ink);border:1px solid color-mix(in srgb,var(--danger-ink) 45%,var(--desk-line));border-radius:var(--control-radius)
+}
+.mass-desk .mass-edit-management #deleteMass{margin:6px 0 0}
+.mass-desk .mass-edit-management button{margin:6px 4px 0 0}
+.mass-desk .mass-edit-form :is(.mass-detail-fields,.mass-season-options,.date-body) label:not(.mass-checkbox-label),
+.mass-desk .mass-filters label:not(.mass-review-filter),.mass-desk .mass-modified-filters label,.mass-desk .week-dialog form>label{
+ display:grid;gap:5px;margin:0;align-content:start;color:var(--desk-muted);font:650 14px/1.4 system-ui
+}
+.mass-desk .mass-edit-form :is(input:not([type=checkbox]),select),
+.mass-desk :is(.mass-filters,.mass-modified-filters,.mass-local-reports,.week-dialog) :is(input:not([type=checkbox]),select),
+.church-portal-home .editor-locality select{
+ width:100%;min-width:0;max-width:100%;min-height:44px;height:auto;box-sizing:border-box;
+ padding:8px 10px;margin:0;border:1px solid var(--desk-line);border-radius:var(--control-radius);
+ background-color:var(--field-bg);color:var(--desk-text);font:550 16px/1.3 system-ui
+}
+.mass-desk .mass-filters{max-width:640px;margin:6px 0 12px}
+.mass-desk .mass-modified-filters{max-width:620px}
+.mass-desk .mass-modified-filters label{flex:1 1 155px}
+.mass-desk .mass-edit-form :is(.mass-detail-fields,.mass-season-options){gap:12px;margin:0}
+.mass-desk .mass-edit-form :is(.mass-detail-fields,.mass-season-options) .mass-edit-management{margin-top:0}
+.mass-desk .mass-edit-form .mass-edit-management{padding:10px 12px}
+.mass-desk .mass-edit-management summary{min-height:44px;display:list-item;align-content:center}
+.mass-desk .mass-edit-management[open]>summary{margin-bottom:8px}
+.mass-desk .mass-edit-header{align-items:center;padding:10px 12px;gap:6px 10px}
+.mass-desk .mass-edit-header .mass-editor-title{font:750 clamp(18px,3vw,23px)/1.25 system-ui}
+.mass-desk .mass-edit-form .mass-section-picker{gap:6px}
+.mass-desk .mass-edit-form fieldset{border-color:var(--desk-line);border-radius:14px}
+.mass-desk .compact-week{max-width:none}
+.mass-desk .week-tools{gap:8px}
+.mass-desk .week-day{grid-template-columns:52px minmax(0,1fr) 44px}
+.mass-desk .mass-edit-actions{
+ position:sticky;bottom:0;z-index:4;align-items:center;gap:8px;
+ border:1px solid var(--desk-line);border-bottom:0;border-radius:14px 14px 0 0;
+ padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--desk-panel);
+ box-shadow:0 -6px 18px #0001
+}
+.mass-desk .mass-edit-actions [role=alert]{color:var(--danger-ink);max-height:20dvh;overflow:auto}
+.mass-desk .mass-edit-actions .week-status{margin-inline-end:auto}
+.mass-desk .mass-edit-actions #saveMass{min-width:130px}
+.mass-desk .mass-edit-actions .week-undo{color:var(--church-mint)}
+.mass-desk .mass-edit-form :is(input,select,button,summary){scroll-margin-block:160px 100px}
+.mass-desk .mass-edit-header button,.mass-desk .mass-edit-actions button{scroll-margin:0}
+.mass-desk .week-dialog footer{position:sticky;bottom:-16px;background:var(--desk-panel);padding:8px 0}
+.mass-desk :is(.mass-report-pages,.mass-report-save){gap:8px}
+.mass-desk .mass-report-pages button{padding:8px 12px;border:1px solid var(--desk-line);color:var(--desk-text);background:var(--desk-panel);border-radius:var(--control-radius)}
+.mass-desk .mass-church-list li>div{min-width:0;flex:1 1 260px}
+.mass-desk .mass-church-list small{color:var(--desk-muted)}
+.mass-desk .mass-visibility-approval{position:sticky;bottom:0;z-index:2;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+.mass-desk :is(.mass-grid-tools,.mass-section-heading){flex-wrap:wrap}
+.mass-desk .mass-grid-scroll{max-width:100%}
+.mass-desk .mass-visibility-approval label{min-width:0;flex:1 1 260px}
+.mass-desk .mass-visibility-approval input{flex-shrink:0}
+:is(.mass-desk,.church-portal-home) :is(button:not(.bag-close),summary,input,select):focus-visible{outline:2px solid var(--church-mint);outline-offset:2px}
+@media(min-width:720px){
+ .mass-desk .mass-edit-form :is(.mass-detail-fields,.mass-season-options){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .mass-desk .mass-edit-form .mass-section-picker{grid-template-columns:repeat(4,minmax(0,1fr));display:grid}
+ .mass-desk .mass-edit-form .date-fields{grid-template-columns:1fr 180px 1fr}
+ .mass-desk .mass-edit-form .date-extra[open]{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;align-items:end}
+ .date-extra[open]>summary{grid-column:1/-1}
+}
+@media(max-width:620px){
+ .mass-desk .mass-edit-form .mass-edit-header{padding:6px 8px;gap:4px}
+ .mass-desk .mass-edit-form .mass-section-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:4px}
+ .mass-desk .mass-edit-form .mass-section-picker button{font-size:14px;padding:4px}
+ .mass-desk .mass-edit-form .mass-edit-actions{padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));gap:5px}
+ .mass-desk .mass-edit-form .mass-edit-actions button{padding-inline:7px;font-size:14px}
+ .mass-desk .mass-edit-actions #saveMass{min-width:0;flex:1}
+ .mass-desk .mass-edit-actions .week-status{width:100%}
+ .mass-desk .week-day{grid-template-columns:42px minmax(0,1fr) 44px}
+ .mass-desk .mass-edit-form :is(input,select,button,summary){scroll-margin-block:210px 110px}
+ .mass-desk .mass-edit-form .occasion-time :is(input,select){padding-inline:4px}
+ .mass-desk .mass-edit-form .occasion-time button{padding:0}
+}
+@media(max-height:560px){
+ .mass-desk .mass-edit-form :is(input,select,button,summary){scroll-margin-block:12px 90px}
+ .mass-desk .mass-visibility-approval{position:static}
+}
+@media(prefers-reduced-motion:no-preference){
+ :is(.mass-desk,.church-portal-home,.correction-screen) :is(button:not(.bag-close),input,select,.church-name span),.mass-desk .date-summary::after{
+  transition:background-color .16s ease,border-color .16s ease,transform .15s ease,box-shadow .16s ease
+ }
+ :is(.mass-desk,.church-portal-home,.correction-screen) button:not(:disabled,.bag-close):active{transform:scale(.985)}
+ :is(.church-preview,.date-body,.week-dialog[open],.correction-screen[open],.mass-edit-form>fieldset:not([hidden]),.mass-detail-fields:not([hidden])){animation:church-reveal .18s ease-out}
+ @keyframes church-reveal{from{opacity:.55;translate:0 3px}to{opacity:1;translate:0}}
 }
