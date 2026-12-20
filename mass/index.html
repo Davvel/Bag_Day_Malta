@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.392"></script>
+<head><script src="../app-config.js?v=1.1.393"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -36,13 +36,12 @@
     .ribbon-toggle svg{width:20px;height:20px;flex:none;color:var(--mint);transition:transform 300ms ease}
     .ribbon-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
     .ribbon-toggle:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
-    .custom-filter-cue{flex:none;white-space:nowrap;font-size:13px;border:1px solid var(--filter-amber,#a66b19);border-radius:20px;padding:2px 8px;background:#eda62a18;color:var(--filter-amber-text,#925400);font-weight:700}
     :root[data-theme=dark]{--filter-amber:#c99442;--filter-amber-text:#f2bd6d}
     .search-ribbon{grid-column:1/-1;min-width:0;display:grid;grid-template-rows:1fr;transition:grid-template-rows 300ms ease;overflow-anchor:none}
     .search-ribbon[data-folded]{grid-template-rows:0fr}
     .search-ribbon-content{min-height:0;min-width:0;overflow:clip}
     .search-ribbon-content::before{content:"";display:block;border-top:1px solid var(--edge)}
-    .search-ribbon-content::after{content:"";display:block;height:14px}
+    .search-ribbon-content::after{content:"";display:block;height:10px}
     @media(prefers-reduced-motion:reduce){.search-ribbon,.ribbon-toggle svg{transition:none}}
     #nearbyQuestion{width:100%;text-align:center;overflow-wrap:anywhere}
     #nearbyQuestion span{display:block}
@@ -92,8 +91,6 @@
     #locationSwitch :focus-visible{outline-offset:-3px}
     .search-criteria .refresh-action{grid-column:2;grid-row:2;align-self:center;margin:3px 0 7px}
     .search-criteria .ribbon-toggle{grid-column:1;grid-row:2;align-self:center}
-    .custom-filter-cue{display:inline-block;margin-left:4px}
-    .custom-filter-cue[hidden]{display:none}
     :is(#locationDialog,#homeDialog) .mass-report-actions{display:grid;justify-content:stretch}
     html:has(:is(#locationDialog,#homeDialog)[open]){overflow:hidden}
     @media(max-width:365px){
@@ -106,7 +103,6 @@
     .gps-radar::after{content:"";position:absolute;inset:0;background:conic-gradient(transparent 280deg,currentColor 358deg,transparent 360deg);animation:gps-sweep 2s linear infinite}
     @keyframes gps-sweep{to{transform:rotate(1turn)}}
     @media(prefers-reduced-motion:reduce){.gps-radar::after{animation:none}}
-    @media(max-width:350px){.ribbon-toggle .search-summary{font-size:13px}}
     .search-summary-date{font-size:1.13em;color:var(--ink);white-space:nowrap}
     .filter-toggle{flex:0 0 44px;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--accent);border-radius:13px;background:var(--panel);color:var(--mint);cursor:pointer}
     .filter-toggle svg{width:23px;height:23px}
@@ -158,6 +154,7 @@
     @media(prefers-reduced-motion:no-preference){.church-density::after{transition:transform 260ms ease-in-out}}
     .church-density:focus-visible{outline:2px solid currentColor;border-radius:8px}
     .church-extra{overflow:clip}
+    .church-extra:empty::before{content:"";display:block;height:10px}
     .church-extra>.church-day:first-child{border-top:1px solid color-mix(in srgb,var(--edge),transparent 55%)}
     .church-more{appearance:none;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--muted)}
     html.resizing-churches{overflow-anchor:none}
@@ -233,7 +230,7 @@
     .radius-value input{width:4ch;padding:0;text-align:right;appearance:textfield}
     .radius-value input::-webkit-inner-spin-button,.radius-value input::-webkit-outer-spin-button{appearance:none;margin:0}
     .radius-value span{padding:0;color:var(--muted)}
-  .search-summary{font-size:.9em;color:var(--ink);font-weight:550}.started{display:inline-block;background:#ffe27a;color:#811919;border-radius:5px;padding:2px 6px}
+  .search-summary{display:block;font-size:.9em;color:var(--ink);font-weight:550}.started{display:inline-block;background:#ffe27a;color:#811919;border-radius:5px;padding:2px 6px}
 body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
 .noticeboard-sponsor-dock{position:fixed;z-index:10;bottom:0;left:0;right:0;padding:7px max(16px,calc((100% - 618px)/2)) max(8px,env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--edge)}
     .time-presets{margin:0;padding:0;border:0;min-width:0}
@@ -269,7 +266,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .reset-action.changed{animation:reset-glow 5s infinite}
     @keyframes reset-glow{0%,18%,100%{box-shadow:0 0 0 transparent}8%{box-shadow:0 0 10px var(--mint)}}
     @media(prefers-reduced-motion:reduce){.reset-action.changed{animation:none}}
-    #pageRadius{margin:8px 0 12px}
+    #pageRadius{margin:3px 0 0}
       .radius-stepper[hidden]{display:none}
       .modal-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;align-items:stretch}
     .modal-actions .modal-action-group{display:contents}
@@ -316,7 +313,6 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .empty-search-action svg{width:24px;height:24px;flex:none}
     .empty-search .empty-search-actions:has(button:not([hidden])){margin-top:12px}
     #tomorrowTitle{border-top:3px solid var(--mint);margin:16px 0 12px;padding-top:12px;font-size:clamp(16px,5vw,22px)}
-    #pageRadius{align-items:center}
     .picker-backdrop{background:#020b14e8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
     .calendar-day:disabled{opacity:.25;cursor:default}
     .month-navigation button:disabled{opacity:.3;cursor:default}
@@ -328,7 +324,6 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     #pageRadius[hidden]{display:none}
     .quick-filter-group{display:grid;gap:3px;min-width:0}
     #pageRadius > .quick-filter-group:first-child{margin-inline-end:auto}
-    .quick-filter-label{padding-inline-start:2px;color:var(--muted);font-size:11px;font-weight:700;line-height:1.2}
     .radius-stepper{display:flex;align-items:center;flex:none;border:1px solid var(--edge);border-radius:10px;background:var(--panel);overflow:hidden}
     .radius-stepper button{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;border:0;background:transparent;color:var(--ink);font:700 21px/1 system-ui;cursor:pointer}
     .radius-stepper :focus-visible{outline-offset:-3px}
@@ -336,22 +331,26 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     :is(.radius-select,#churchFilter,#sortMode):focus{outline:none}
     :is(.radius-select,#churchFilter,#sortMode):focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
     .field[hidden],.quick-filter-group[hidden]{display:none}
-    #pageRadius{gap:12px}
     #pageRadius .quick-filter-group:first-child{flex:1}
-    #pageRadius .quick-time-filters button{flex:1;min-width:44px}
-    #pageRadius #quickCalendar{width:54px}
     .settings-radius{display:flex;gap:8px}
     .settings-radius select{width:auto;min-width:80px;flex:1}
     #settingsRadiusAll{font-size:13px;white-space:nowrap}
     #settingsRadiusAll:disabled{opacity:.55;cursor:default}
-    .quick-time-filters{display:flex;flex:none;border:1px solid var(--edge);border-radius:10px;background:var(--panel)}
-    .quick-time-filters button{display:grid;place-items:center;width:40px;height:44px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--muted);cursor:pointer}
-    .quick-time-filters button[aria-pressed=true]{background:var(--mint);color:var(--page)}
+    /* The 4px transparent edges keep each 36px control tappable over 44px. */
+    .quick-time-filters{display:flex;position:relative;container-type:inline-size}
+    .quick-time-filters::before{content:"";position:absolute;inset:4px 0;border:1px solid var(--edge);border-radius:9px;pointer-events:none}
+    .quick-time-filters button{position:relative;display:flex;flex:1;align-items:center;justify-content:center;gap:4px;height:44px;min-width:44px;padding:0;border:0;border-block:4px solid transparent;border-radius:9px;background:transparent;color:var(--ink);font:650 13px/1 system-ui;cursor:pointer}
+    .quick-time-filters button[aria-pressed=true]{background:var(--mint) padding-box;color:var(--page)}
     :root[data-theme=light] .quick-time-filters button[aria-pressed=true]{color:#fff}
-    .quick-time-filters svg{width:20px;height:20px}
-    .quick-time-any{display:grid;place-items:center;width:24px;height:24px;border:1px solid currentColor;border-radius:50%;font:750 10px/1 system-ui}
-    #quickCalendar{height:46px;border-color:var(--edge)}
-    #quickCalendar.date-pending{border-color:var(--mint);background:var(--rec)}
+    .quick-time-filters svg{width:16px;height:16px;flex:none}
+    .time-short{display:none}
+    @container (max-width:254px){
+      .time-long{display:none}
+      .time-short{display:inline}
+    }
+    #quickCalendar,#clearChurchFilter,#churchFilter,#sortMode{height:44px;border:0;border-block:4px solid transparent;background-clip:padding-box;box-shadow:inset 0 0 0 1px var(--edge);border-radius:9px;padding-block:0}
+    #quickCalendar svg{width:18px;height:18px}
+    #quickCalendar.date-pending{box-shadow:inset 0 0 0 1px var(--mint);background-color:var(--rec)}
     .time-grid button:disabled{opacity:.25;cursor:default}
     .refresh-action{position:relative;flex:none}
     #refreshMasses{display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;padding:0;border-color:var(--edge)}
@@ -362,23 +361,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     @keyframes apply-hint-tap{0%,42%,100%{transform:translateY(17px)}10%,32%{transform:translateY(12px)}21%{transform:translateY(-3px) scale(.92)}}
     @keyframes apply-hint-press{0%,15%,28%,100%{transform:scale(1)}21%{transform:scale(.95)}}
     @media(prefers-reduced-motion:reduce){#applyHint,.refresh-action:has(#applyHint:not([hidden])) #refreshMasses{animation:none}}
-    @media(max-width:500px){
-      #pageRadius{gap:7px}
-      .radius-stepper button,.quick-time-filters button{width:clamp(18px,calc((100vw - 244px)/5),40px);flex-basis:clamp(18px,calc((100vw - 244px)/5),40px)}
-      .quick-time-filters svg{width:clamp(15px,5.25vw,20px);height:auto}
-      .quick-time-any{width:20px;height:20px;font-size:8px}
-      #quickCalendar{width:clamp(28px,10vw,44px)}
-      #quickCalendar svg{width:18px;height:18px}
-    }
-    @media(max-width:355px){
-      #pageRadius{gap:4px}
-      .quick-time-filters button{flex-basis:max(22px,calc((100vw - 244px)/5))}
-    }
-    @media(max-width:309px){
-      #pageRadius{gap:3px}
-      .quick-time-any{width:16px;height:16px;font-size:7px}
-      #quickCalendar{width:24px}
-    }
+    @media(max-width:500px){#pageRadius{gap:7px}}
     .range-time-button{width:100%;min-height:48px;padding:8px 12px;border:1px solid var(--accent);border-radius:9px;background:var(--page);color:var(--ink);font:700 20px system-ui;cursor:pointer}
     #timeModalBackdrop{z-index:80;background:#020b14ed;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
     .time-modal{width:min(100%,380px)}
@@ -402,7 +385,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .locality-picker .place-choices button:is(:hover,:focus-visible,.active,.pressed,[aria-selected=true]){background:var(--page)}
     .locality-picker .place-choices[hidden]{display:none}
     #massDataNotice .offline-icon{display:inline-block;width:21px;height:21px;vertical-align:middle;margin-right:7px;color:#f05252}
-    .results-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:10px 0 8px}
+    .results-toolbar{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:0}
     .church-filter{display:flex;align-items:center;gap:5px;min-width:0}
     #churchFilter{flex:1;min-width:0;text-overflow:ellipsis}
     #sortMode{min-width:9rem}
@@ -410,7 +393,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       #sortMode{min-width:0;width:118px}
       #churchFilter,#sortMode{padding-inline:7px 21px;background-position:right 5px center;font-size:13px}
     }
-    #churchFilter,#sortMode{height:46px;border-radius:10px;font-weight:600}
+    #churchFilter,#sortMode{font-weight:600}
     .results-toolbar[hidden],.church-filter[hidden],#sortMode[hidden],#clearChurchFilter[hidden]{display:none}
   </style>
   <script>
@@ -453,23 +436,20 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <button id="refreshMasses" class="widen-radius mass-refresh" type="submit" form="pageRadius" aria-label="Refresh Masses" title="Refresh Masses"><span id="applyFiltersLabel" hidden>Apply</span><span aria-hidden="true">↻</span></button>
       <img id="applyHint" src="../icons/hint-hand.svg" alt="" aria-hidden="true" hidden>
     </div>
-      <button id="ribbonToggle" class="ribbon-toggle" type="button" aria-label="Search filters" aria-describedby="searchSummary customFilterCue" aria-expanded="true" aria-controls="searchRibbon">
+      <button id="ribbonToggle" class="ribbon-toggle" type="button" aria-label="Search filters" aria-describedby="searchSummary" aria-expanded="true" aria-controls="searchRibbon">
         <span id="searchSummary" class="search-summary">Search filters</span>
-        <span id="customFilterCue" class="custom-filter-cue" hidden></span>
         <span class="ribbon-handle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></span>
       </button>
     <div id="searchRibbon" class="search-ribbon"><div class="search-ribbon-content">
       <form id="pageRadius" aria-label="Quick search filters">
         <div class="quick-filter-group">
-          <span id="quickTimeLabel" class="quick-filter-label">Time of day</span>
-          <div id="quickTimeFilters" class="quick-time-filters" role="group" aria-labelledby="quickTimeLabel">
-          <button type="button" data-time-mode="morning" aria-label="Morning" title="Morning" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg></button>
-          <button type="button" data-time-mode="evening" aria-label="Evening" title="Evening" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15.1A8 8 0 0 1 8.9 4a8.6 8.6 0 1 0 11.1 11.1Z"/></svg></button>
-          <button type="button" data-time-mode="anytime" aria-label="Anytime" title="Anytime" aria-pressed="true"><span class="quick-time-any" aria-hidden="true">Any</span></button>
+          <div id="quickTimeFilters" class="quick-time-filters" role="group" aria-label="Time of day">
+          <button type="button" data-time-mode="morning" aria-label="Morning" title="Morning" aria-pressed="false"><span class="time-long">Morning</span><span class="time-short">AM</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19"/></svg></button>
+          <button type="button" data-time-mode="evening" aria-label="Evening" title="Evening" aria-pressed="false"><span class="time-long">Evening</span><span class="time-short">PM</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15.1A8 8 0 0 1 8.9 4a8.6 8.6 0 1 0 11.1 11.1Z"/></svg></button>
+          <button type="button" data-time-mode="anytime" aria-label="Anytime" title="Anytime" aria-pressed="true"><span class="time-long">Anytime</span><span class="time-short">Any</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></button>
           </div>
         </div>
         <div class="quick-filter-group">
-          <span class="quick-filter-label">Date</span>
           <button id="quickCalendar" class="filter-toggle" type="button" aria-label="Choose date" title="Choose date" aria-haspopup="dialog" aria-controls="pickerBackdrop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></button>
         </div>
       </form>
@@ -628,7 +608,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Search other localities…"></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.392"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.393"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>

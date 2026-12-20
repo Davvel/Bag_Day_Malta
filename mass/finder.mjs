@@ -324,6 +324,14 @@ function churchRow(results,now){
   }
   times.append(row);
  }
+ // Single-Mass cards use the same anchored animation for an empty 10px reveal.
+ if(results.length===1&&$('sortMode').value==='church'){
+  const space=document.createElement('div');
+  space.className='church-extra';
+  space.hidden=condensed;
+  space.setAttribute('aria-hidden','true');
+  schedule.append(space);
+ }
  const locationStrip=document.createElement('div');
  locationStrip.className='church-location';
  const meta=document.createElement('p');
@@ -765,12 +773,37 @@ function syncRibbonSummary(churchName){
  dateText.className='search-summary-date';
  dateText.textContent=date;
  summary.replaceChildren(dateText,' · '+[originLocality,preset.label,!customLocation&&radius+'\u00a0km',language,churchName].filter(Boolean).join(' · '));
- const count=[customLocation&&displayedSearch.locality!==homeArea,start!==today,mode!=='anytime',!customLocation&&radius!==defaultRadius,language,churchName].filter(Boolean).length;
- const badge=$('customFilterCue');
- badge.hidden=!count;
- badge.textContent=count?count+(count===1?' filter':' filters'):'';
- $('ribbonToggle').closest('.search-criteria').classList.toggle('has-custom-filters',count>0);
+ const custom=(customLocation&&originLocality!==homeArea)||start!==today||mode!=='anytime'||
+  (!customLocation&&radius!==defaultRadius)||!!language||!!churchName;
+ $('ribbonToggle').closest('.search-criteria').classList.toggle('has-custom-filters',custom);
+ fitSearchSummary();
 }
+
+function fitSearchSummary(){
+ const summary=$('searchSummary');
+ summary.style.fontSize='';
+ if(!summary.clientWidth)return;
+ summary.style.whiteSpace='nowrap';
+ if(summary.scrollWidth>summary.clientWidth){
+  // Find the largest fitting quarter-pixel size, then allow wrapping at the floor.
+  let low=48,high=Math.floor(parseFloat(getComputedStyle(summary).fontSize)*4);
+  while(low<high){
+   const mid=Math.ceil((low+high)/2);
+   summary.style.fontSize=mid/4+'px';
+   if(summary.scrollWidth<=summary.clientWidth)low=mid;
+   else high=mid-1;
+  }
+  summary.style.fontSize=low/4+'px';
+ }
+ summary.style.whiteSpace='';
+}
+let summaryWidth=0;
+new ResizeObserver(([entry])=>{
+ if(summaryWidth===entry.contentRect.width)return;
+ summaryWidth=entry.contentRect.width;
+ fitSearchSummary();
+}).observe($('searchSummary'));
+document.fonts.ready.then(fitSearchSummary);
 
 function setGpsIndicator(state){
  const indicator=$('searchGps');
