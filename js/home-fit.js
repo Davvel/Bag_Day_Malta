@@ -17,6 +17,17 @@
   const viewport=window.visualViewport;
   // Native magnification keeps its natural, pannable document layout.
   if(viewport&&viewport.scale>1.05)return;
+  const sunday=dashboard.querySelector('.sunday-hub');
+  const council=document.getElementById('councilPanel');
+  if(sunday&&council){
+   const height=viewport?.height||innerHeight;
+   const bottom=council.getBoundingClientRect().bottom+scrollY;
+   const available=sunday.getBoundingClientRect().height+height-dockHeight-14-bottom;
+   const preferred=Math.min(380,Math.max(250,height*.34));
+   dashboard.classList.toggle('sunday-compact',available<136);
+   dashboard.style.setProperty('--sunday-height',Math.max(54,Math.floor(Math.min(preferred,available)))+'px');
+   return;
+  }
   const figures=dashboard.querySelector('.collection-figures');
   const appStyle=getComputedStyle(app);
   const columnWidth=app.clientWidth-parseFloat(appStyle.paddingLeft)-parseFloat(appStyle.paddingRight);
@@ -37,6 +48,8 @@
   dashboard.style.setProperty('--home-art-height',Math.floor(Math.max(100,Math.min(preferred,target)))+'px');
  }
  const resize=new ResizeObserver(queue);resize.observe(app);resize.observe(dock);
+ const councilPanel=document.getElementById('councilPanel');
+ if(councilPanel)resize.observe(councilPanel);
  const mutations=new MutationObserver(queue);mutations.observe(dashboard,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
  window.addEventListener('resize',queue);window.visualViewport?.addEventListener('resize',queue);
  window.addEventListener('pageshow',queue);document.fonts?.ready.then(queue);queue();

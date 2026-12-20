@@ -809,10 +809,10 @@ function setGpsIndicator(state){
  const indicator=$('searchGps');
  indicator.replaceChildren();
  indicator.dataset.gpsState=state;
- $('gpsDetail').textContent=state==='confirmed'?$('radius').value+' km':state==='searching'?'Locating…':'GPS off';
+ $('gpsDetail').textContent=state==='confirmed'?'My Loc\u2026':state==='searching'?'Locating…':'GPS off';
  const detected=state==='confirmed'?nearestLocality(gpsCoordinates.latitude,gpsCoordinates.longitude):'';
  $('gpsLocality').textContent=detected;
- const description=['My Location',detected,$('gpsDetail').textContent].filter(Boolean);
+ const description=['My Location',detected,state==='confirmed'?$('radius').value+' km':$('gpsDetail').textContent].filter(Boolean);
  $('gpsMode').setAttribute('aria-label',description.join(', '));
  $('gpsMode').title=description.join(' · ');
  const labels={searching:'Searching for GPS',confirmed:'Using GPS location',unavailable:'Location unavailable'};
