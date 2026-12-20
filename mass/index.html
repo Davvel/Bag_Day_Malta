@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.391"></script>
+<head><script src="../app-config.js?v=1.1.392"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -67,21 +67,16 @@
     #locationHandle::after{content:"";width:10px;height:13px;background:#aaf3e0;clip-path:polygon(100% 0,0 50%,100% 100%);transform:rotate(calc(var(--progress)*180deg))}
     #locationHandle:active,#locationSwitch.dragging #locationHandle{box-shadow:inset 0 2px 6px #041e2ade;filter:brightness(.92)}
     #gpsSegment{position:relative;min-width:0;overflow:hidden;border-radius:9px;container-type:inline-size}
-    #gpsMode{width:calc(100% - 60%*var(--progress));height:100%;justify-content:center;gap:3px;padding:0 2px}
-    #gpsMode[aria-pressed=true]{color:var(--mint)}
+    #gpsMode{width:calc(100% - 58%*var(--progress));height:100%;justify-content:center;gap:3px;padding:0 2px}
     #gpsDetail{font:650 13px/1.1 system-ui;white-space:nowrap}
-    .gps-heading{display:none}
-    #locationSwitch.preview-gps #gpsMode{font-size:12px}
-    .preview-gps .gps-heading{display:block;max-width:54px}
+    .gps-heading,#gpsLocality{display:none}
+    #locationSwitch.preview-gps #gpsMode{display:flex;flex-direction:column;gap:1px;color:var(--ink);padding:0 3px}
+    :root[data-theme=dark] #locationSwitch.preview-gps #gpsMode{color:white}
+    .preview-gps .gps-heading{display:block;white-space:nowrap;font:700 clamp(11px,6cqi,13px)/1.2 system-ui}
+    .preview-gps #gpsLocality{display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:700 clamp(13px,7cqi,16px)/1.2 system-ui}
     .preview-gps #gpsDetail{display:none}
-    @container (min-width:260px){
-      #locationSwitch.preview-gps #gpsMode{font-size:14px}
-      .preview-gps .gps-heading{max-width:none}
-    }
-    @container (max-width:186px){
-      .preview-gps #searchGps svg{width:13px;height:13px}
-      #locationSwitch.preview-gps #gpsMode{font-size:11px}
-    }
+    .gps-area{display:flex;align-items:center;gap:3px;max-width:100%}
+    .preview-gps #searchGps svg{width:14px;height:14px}
     @media(max-width:440px){
       #locationSwitch.preview-gps #homeMark{width:14px;height:14px}
       #locationSwitch.preview-gps #context{padding:0 4px;gap:1px;font-size:13px}
@@ -89,7 +84,7 @@
     #searchGps svg{display:block;width:17px;height:17px;color:var(--muted)}
     #searchGps[data-gps-state=confirmed] svg{color:#08784b}
     :root[data-theme=dark] #searchGps[data-gps-state=confirmed] svg{color:#58e2a2}
-    #locationRadius{position:absolute;inset:5px 5px 5px 40%;opacity:clamp(0,calc(5*var(--progress) - 4),1);display:grid;grid-template-columns:1fr minmax(58px,42%) 1fr;pointer-events:none}
+    #locationRadius{position:absolute;inset:5px 5px 5px 42%;opacity:clamp(0,calc(5*var(--progress) - 4),1);display:grid;grid-template-columns:1fr minmax(58px,42%) 1fr;pointer-events:none}
     #locationSwitch[data-gps] #locationRadius{pointer-events:auto}
     #locationRadius button:disabled{opacity:.45}
     #locationRadius button,#locationRadius .radius-select{width:100%;min-width:0;height:100%;min-height:0}
@@ -238,7 +233,7 @@
     .radius-value input{width:4ch;padding:0;text-align:right;appearance:textfield}
     .radius-value input::-webkit-inner-spin-button,.radius-value input::-webkit-outer-spin-button{appearance:none;margin:0}
     .radius-value span{padding:0;color:var(--muted)}
-  .search-summary{font-size:.9em;color:var(--muted)}.started{display:inline-block;background:#ffe27a;color:#811919;border-radius:5px;padding:2px 6px}
+  .search-summary{font-size:.9em;color:var(--ink);font-weight:550}.started{display:inline-block;background:#ffe27a;color:#811919;border-radius:5px;padding:2px 6px}
 body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
 .noticeboard-sponsor-dock{position:fixed;z-index:10;bottom:0;left:0;right:0;padding:7px max(16px,calc((100% - 618px)/2)) max(8px,env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--edge)}
     .time-presets{margin:0;padding:0;border:0;min-width:0}
@@ -442,7 +437,8 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <button type="button" id="locationHandle" aria-label="Switch to My Location"></button>
       <div id="gpsSegment">
         <button id="gpsMode" type="button" aria-pressed="false">
-          <span id="searchGps"></span><span class="gps-heading">My Location</span>
+          <span class="gps-heading">My Location</span>
+          <span class="gps-area"><span id="searchGps"></span><span id="gpsLocality"></span></span>
           <span id="gpsDetail">Locating…</span>
         </button>
           <div class="radius-stepper" role="group" id="locationRadius" aria-label="Distance from My Location" inert>
@@ -632,7 +628,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Search other localities…"></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.391"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.392"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>

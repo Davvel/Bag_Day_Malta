@@ -757,14 +757,14 @@ function endDrag(event){
 for(const type of ['pointerup','pointercancel','lostpointercapture'])window.addEventListener(type,endDrag);
 function syncRibbonSummary(churchName){
  if(!displayedSearch)return;
- const {start,preset,radius,language,customLocation,mode}=displayedSearch;
+ const {start,preset,radius,language,customLocation,mode,originLocality}=displayedSearch;
  const today=maltaNow().slice(0,10);
  const date=start===today?'Today':start===followingDay(today)?'Tomorrow · '+shortDate(start):shortDate(start,true);
  const summary=$('searchSummary');
  const dateText=document.createElement('strong');
  dateText.className='search-summary-date';
  dateText.textContent=date;
- summary.replaceChildren(dateText,' · '+[preset.label,!customLocation&&radius+'\u00a0km',language,churchName].filter(Boolean).join(' · '));
+ summary.replaceChildren(dateText,' · '+[originLocality,preset.label,!customLocation&&radius+'\u00a0km',language,churchName].filter(Boolean).join(' · '));
  const count=[customLocation&&displayedSearch.locality!==homeArea,start!==today,mode!=='anytime',!customLocation&&radius!==defaultRadius,language,churchName].filter(Boolean).length;
  const badge=$('customFilterCue');
  badge.hidden=!count;
@@ -777,8 +777,11 @@ function setGpsIndicator(state){
  indicator.replaceChildren();
  indicator.dataset.gpsState=state;
  $('gpsDetail').textContent=state==='confirmed'?$('radius').value+' km':state==='searching'?'Locating…':'GPS off';
- $('gpsMode').setAttribute('aria-label','My Location, '+$('gpsDetail').textContent);
- $('gpsMode').title='My Location · '+$('gpsDetail').textContent;
+ const detected=state==='confirmed'?nearestLocality(gpsCoordinates.latitude,gpsCoordinates.longitude):'';
+ $('gpsLocality').textContent=detected;
+ const description=['My Location',detected,$('gpsDetail').textContent].filter(Boolean);
+ $('gpsMode').setAttribute('aria-label',description.join(', '));
+ $('gpsMode').title=description.join(' · ');
  const labels={searching:'Searching for GPS',confirmed:'Using GPS location',unavailable:'Location unavailable'};
  indicator.title=labels[state];
  indicator.setAttribute('role','img');
