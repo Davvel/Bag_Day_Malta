@@ -1,10 +1,11 @@
+import {monthlyLabel} from '../../mass/schedule.mjs?v=1.1.405';
 import {setupMassVerification} from './mass-verification.mjs?v=1.1.371';
 import {csv} from './data.mjs';
-import {openMassReview} from '../../noticeboard/mass-report-review.mjs?v=1.1.404';
+import {openMassReview} from '../../noticeboard/mass-report-review.mjs?v=1.1.405';
 
 const dateFormat=new Intl.DateTimeFormat('en-MT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Malta'});
 const statuses=['Open','Corrected','Checked\u2014already correct'];
-const describe=entry=>entry?[entry.kind==='exception'?'Date override':entry.kind,entry.weekday||entry.date,entry.time,entry.validFrom&&'from '+entry.validFrom,entry.validUntil&&'until '+entry.validUntil].filter(Boolean).join(' \u00b7 '):'Schedule entry unavailable';
+const describe=entry=>entry?.kind==='monthly'?monthlyLabel(entry)+' · '+entry.time:entry?[entry.kind==='exception'?'Date override':entry.kind,entry.weekday||entry.date,entry.time,entry.validFrom&&'from '+entry.validFrom,entry.validUntil&&'until '+entry.validUntil].filter(Boolean).join(' \u00b7 '):'Schedule entry unavailable';
 
 export async function renderMassReports({container,api,esc,onError,isCurrent}){
  container.innerHTML='<h1>Mass time reports</h1><section class="card" aria-label="Mass data publication"><button type="button" data-publish>Publish Mass data now</button> <button type="button" class="secondary" data-export>Export Mass times CSV</button><p data-publication role="status" aria-atomic="true"></p></section><section class="card"><label>Status <select data-status></select></label><div data-reports></div></section>'+

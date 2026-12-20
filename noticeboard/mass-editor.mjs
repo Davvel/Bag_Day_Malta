@@ -1,19 +1,22 @@
-import {visibilityEditor} from './mass-slots.mjs?v=1.1.404';
-import {weeklyEditor} from './mass-week.mjs?v=1.1.404';
+import {monthlyEditor} from './mass-monthly.mjs?v=1.1.405';
+import {monthlyLabel} from '../mass/schedule.mjs?v=1.1.405';
+import {visibilityEditor} from './mass-slots.mjs?v=1.1.405';
+import {weeklyEditor} from './mass-week.mjs?v=1.1.405';
 import {portalVersion} from './staff-version.mjs?v=1.1.362';
-import {setupMassCuration} from './mass-curation.mjs?v=1.1.404';
-import {openMassReview} from './mass-report-review.mjs?v=1.1.404';
+import {setupMassCuration} from './mass-curation.mjs?v=1.1.405';
+import {openMassReview} from './mass-report-review.mjs?v=1.1.405';
 import {esc,request} from './shared.mjs?v=1.1.252';
-import {specialDateEditor} from './mass-dates.mjs?v=1.1.402';
+import {specialDateEditor} from './mass-dates.mjs?v=1.1.405';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const safeLink=url=>/^https?:\/\//i.test(url||'')?url:'';
 const hasProvisionalDate=church=>Object.keys(church.exceptions||{}).some(date=>church.exceptionInfo?.[date]?.provisional);
 const reportDate=new Intl.DateTimeFormat('en-MT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Malta'});
 const reportStatuses=['Open','Corrected','Checked\u2014already correct'];
-const scheduleLabel=entry=>entry?[entry.kind==='exception'?'Date override':entry.kind,entry.weekday||entry.date,entry.time].filter(Boolean).join(' \u00b7 '):'Schedule entry unavailable';
+const scheduleLabel=entry=>entry?.kind==='monthly'?monthlyLabel(entry)+' · '+entry.time:entry?[entry.kind==='exception'?'Date override':entry.kind,entry.weekday||entry.date,entry.time].filter(Boolean).join(' \u00b7 '):'Schedule entry unavailable';
 export async function massDesk(root,page,token,back,reviewContext){
  const api='/noticeboard/'+page.page_id+'/mass';
  const call=(suffix='',method='GET',body)=>request(api+suffix,{method,token,body});
+ let supportsMonthly;
  let onlyReview=false;
  let search='';
  let reportStatus='Open';
@@ -99,6 +102,7 @@ export async function massDesk(root,page,token,back,reviewContext){
  }
  async function list(message=''){
   const data=await call();
+  supportsMonthly=data.supportsMonthly===true;
   const pending=(data.research||[]).filter(r=>r.status==='pending');
   const pendingIds=new Set(pending.map(r=>r.churchId).filter(Boolean));
   const churches=data.churches.map(church=>({church,reasons:reviewReasons(church,pendingIds)}))
@@ -349,13 +353,14 @@ export async function massDesk(root,page,token,back,reviewContext){
   form.addEventListener('invalid',event=>{
    if(form.querySelector('input:invalid, select:invalid, textarea:invalid')!==event.target)return;
    const section=controls.find(item=>item.section.contains(event.target))?.section;
-   if(section){showSection(section);dates.reveal(event.target);const collapsed=event.target.closest('details:not([open])');if(collapsed)collapsed.open=true;}
+   if(section){section.dataset.filter='';section.querySelector('.compact-week')?.removeAttribute('data-filter');slots.update();showSection(section);dates.reveal(event.target);const collapsed=event.target.closest('details:not([open])');if(collapsed)collapsed.open=true;}
   },true);
   for(const button of [root.querySelector('#massBack'),root.querySelector('#cancelMass')]){
    button.onclick=async()=>{if(!allowExit())return;try{await list()}catch(e){error.textContent=e.message}};
   }
   specialDates.classList.add('occasion-editor');
   const dates=specialDateEditor(form,c);
+  const monthly=monthlyEditor(form,c,dates);
   if(c.id)root.querySelector('#deleteMass').onclick=async()=>{if(allowExit()&&confirm('Delete '+c.name+' and its Mass times?'))try{await call('/'+c.id,'DELETE',{revision:c.revision});await list()}catch(e){error.textContent=e.message}};
   form.elements.review.closest('label').classList.add('mass-checkbox-label');
   const notice=document.createElement('span');
@@ -388,10 +393,11 @@ export async function massDesk(root,page,token,back,reviewContext){
   form.addEventListener('click',()=>queueMicrotask(markChanges));
   if(target?.scope){
    const [period,key]=target.scope.split(':');
-   const section=period==='date'?specialDates:seasonEditors[period].group;
+   const section=['date','monthly'].includes(period)?specialDates:seasonEditors[period].group;
    showSection(section);
    let active;
-   if(period==='date'){
+   if(period==='monthly')active=monthly.reveal(key,target.time);
+   else if(period==='date'){
     const date=[...section.querySelectorAll('.mass-override-date')].find(input=>input.value===key);
     if(date){
      dates.reveal(date);
@@ -405,7 +411,7 @@ export async function massDesk(root,page,token,back,reviewContext){
     setTimeout(()=>active.classList.remove('slot-focus'),1800);
     active.scrollIntoView({block:'center',behavior:'instant'});
     active.focus({preventScroll:true});
-    if(period!=='date')active.click();
+    if(active.matches('.week-chip'))active.click();
    }
   }
   form.onsubmit=async e=>{e.preventDefault();const button=root.querySelector('#saveMass');button.disabled=true;
@@ -425,7 +431,11 @@ export async function massDesk(root,page,token,back,reviewContext){
     }
     const seasonRule=mode.value==='eu-dst'?{mode:'eu-dst'}:mode.value==='last-sunday'?{mode:'last-sunday',summerMonth:Number(values.summerMonth),winterMonth:Number(values.winterMonth)}:{mode:'annual',summerStart:values.summerStart,winterStart:values.winterStart};
     dates.collect(exceptions,exceptionLanguages,exceptionInfo,entryIds);
-    await call(c.id?'/'+c.id:'',c.id?'PATCH':'POST',{...c,visibilityChanges:slots.changes(),name:values.name,address:values.address,entryIds,lat:values.lat===''?null:Number(values.lat),lon:values.lon===''?null:Number(values.lon),review:!!values.review,checked:new Date().toISOString().slice(0,10),times,languages,exceptions,exceptionLanguages,exceptionInfo,schedules,seasonRule});await list('Changes saved. Public schedules update at 10 pm Malta time.');
+    const rules=monthly.collect(entryIds);
+    if((rules.length||c.monthly?.length)&&!(supportsMonthly??(await call()).supportsMonthly)){
+     throw Error('Update the church API before saving monthly rules. No changes were saved.');
+    }
+    await call(c.id?'/'+c.id:'',c.id?'PATCH':'POST',{...c,monthly:rules,visibilityChanges:slots.changes(),name:values.name,address:values.address,entryIds,lat:values.lat===''?null:Number(values.lat),lon:values.lon===''?null:Number(values.lon),review:!!values.review,checked:new Date().toISOString().slice(0,10),times,languages,exceptions,exceptionLanguages,exceptionInfo,schedules,seasonRule});await list('Changes saved. Public schedules update at 10 pm Malta time.');
    }catch(e){error.textContent=e.message;button.disabled=false}
   };
  }

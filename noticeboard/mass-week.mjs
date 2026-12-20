@@ -1,4 +1,4 @@
-import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.396';
+import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.405';
 import {esc} from './shared.mjs?v=1.1.252';
 
 const names={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};

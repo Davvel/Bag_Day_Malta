@@ -663,3 +663,20 @@ html[data-theme=light] :is([data-visibility=Private],[data-filter-slot=Private])
  .mass-desk [data-period=date] .slot-day{min-height:44px}
  .mass-desk .summary-slot button[data-jump]{padding-inline:4px;font-size:15px}
 }
+
+.monthly-editor{display:grid;gap:8px;min-width:0}
+.monthly-editor .new-monthly,.monthly-fields .add-monthly-time{justify-self:start}
+.monthly-suggestions:empty,.monthly-list:empty{display:none}
+.monthly-card,.monthly-suggestions details{margin:6px 0;border:1px solid var(--desk-line);border-radius:14px;background:var(--desk-panel);padding:10px}
+.monthly-card summary,.monthly-suggestions summary{cursor:pointer;min-height:44px;font-weight:700;color:var(--church-mint)}
+.monthly-card summary small{display:block;color:var(--desk-text);font-weight:500;margin-block:4px}
+.monthly-badges b{display:inline-block;padding:4px 7px;margin:2px;font-size:15px}
+.monthly-fields,.month-pair,.monthly-fields label:not(.mass-checkbox-label){display:grid;gap:8px;min-width:0}
+.monthly-fields{margin-top:12px}
+.monthly-fields label:not(.mass-checkbox-label){font:650 14px system-ui;color:var(--desk-muted);margin:0}
+.month-pair{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.monthly-preview{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;padding-block:6px}
+.monthly-preview b{width:100%}
+.monthly-fields small{color:var(--desk-muted)}
+.mass-desk [data-period=monthly] .slot-line{grid-template-columns:1fr}
+.monthly-fields .occasion-time{margin:3px 0}

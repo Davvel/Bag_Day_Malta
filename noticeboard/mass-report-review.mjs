@@ -1,4 +1,5 @@
-import {lock,toggleSaved} from './mass-slots.mjs?v=1.1.404';
+import {monthlyLabel} from '../mass/schedule.mjs?v=1.1.405';
+import {lock,toggleSaved} from './mass-slots.mjs?v=1.1.405';
 import {esc} from './shared.mjs?v=1.1.252';
 
 const days={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
@@ -64,8 +65,8 @@ export async function openMassReview(root,call,context,list,edit,direct=false){
  const {entry,reports=[]}=data;
  const report=context.report?reports.find(r=>r.id===context.report):reports.length===1?reports[0]:null;
  const source=report?.snapshot||{};
- const special=entry?.kind==='exception';
- const rule=(weekday,season)=>special?(data.repeat==='easter'?'Every year relative to Easter':data.repeat==='annual'?'Every year on '+new Date(entry.date).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}):'Only '+formatDate(entry.date)):'Every '+days[weekday]+' · '+seasons[season]+' timetable';
+ const monthly=entry?.kind==='monthly',special=monthly||entry?.kind==='exception';
+ const rule=(weekday,season)=>monthly?monthlyLabel(entry)+' of every month':special?(data.repeat==='easter'?'Every year relative to Easter':data.repeat==='annual'?'Every year on '+new Date(entry.date).toLocaleDateString('en-GB',{day:'numeric',month:'long',timeZone:'UTC'}):'Only '+formatDate(entry.date)):'Every '+days[weekday]+' · '+seasons[season]+' timetable';
  const current=()=>rule(entry.weekday,entry.kind);
  const limits=()=>[entry.validFrom&&'From '+formatDate(entry.validFrom),entry.validUntil&&'Until '+formatDate(entry.validUntil)].filter(Boolean).join(' / ');
  const alternate=()=>entry&&source.suggestedTime&&source.suggestedTime!==entry.time;
@@ -141,7 +142,7 @@ export async function openMassReview(root,call,context,list,edit,direct=false){
    ${scope!==current()?`<p>Move from ${esc(current())}</p>`:''}
    <p><b>${esc(scope)}</b></p>
    ${season===entry.kind&&limits()?'<p>'+esc(limits())+'</p>':''}
-   <p>${special&&!data.repeat?'Only this date changes.':'This changes the whole series. Separate date overrides still take priority.'}</p>
+   <p>${special&&!monthly&&!data.repeat?'Only this date changes.':'This changes the whole series. Separate date overrides still take priority.'}</p>
    <p>A changed time starts private. Public schedules update at 10 pm Malta time.</p>`);
   button(correct?'Confirm correct':'Confirm change',async()=>{
    if(sending)return;

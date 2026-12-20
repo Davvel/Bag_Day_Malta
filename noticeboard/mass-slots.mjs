@@ -16,7 +16,8 @@ export function totals(pub,priv,filter=''){
 }
 export async function toggleSaved(call,church,scope,time,value){
  const next=opposite(value);
- if(!confirm('Make '+church.name+' · '+scope+' · '+time+' '+next.toLowerCase()+'? Public schedules update at 10 pm Malta time.'))return;
+ const title=scope.startsWith('monthly:')?'Monthly Mass':scope;
+ if(!confirm('Make '+church.name+' · '+title+' · '+time+' '+next.toLowerCase()+'? Public schedules update at 10 pm Malta time.'))return;
  const result=await call('/'+encodeURIComponent(church.id),'PATCH',{visibilityOnly:true,revision:church.revision,visibilityChanges:[{key:scope+'|'+time,value:next}]});
  if(result.revision!==church.revision+1)throw Error('Refresh the schedule to check visibility.');
  return next;
@@ -40,14 +41,15 @@ export function visibilityEditor(form,church,changed){
     const input=row.querySelector('input');
     const time=input?input.value:row.dataset.clock;
     const date=row.closest('.date-body')?.querySelector('.mass-override-date')?.value;
-    const scope=input?'date:'+date:row.dataset.scope;
+    const scope=row.dataset.scope||'date:'+date;
+    const label=row.dataset.title||scope;
     const key=scope+'|'+time;
     const id=row.dataset.id;
     const token=key+'|'+id;
     live.add(token);
     const initial=savedVisibility(church,scope,time,id);
     const value=choices.get(token)||initial;
-    const valid=!!time&&(!input||date&&!input.disabled&&!input.closest('fieldset').disabled);
+    const valid=!!time&&(!input||(date||row.dataset.scope)&&!input.disabled&&!input.closest('fieldset').disabled);
     row.dataset.visibility=value;
     row.classList.toggle('visibility-change',value!==initial&&!!valid);
     row.dataset.key=key;
@@ -57,13 +59,13 @@ export function visibilityEditor(form,church,changed){
     const button=row.querySelector('.slot-lock');
     if(button?.dataset.token===token&&button.dataset.value===value&&button.disabled===!valid)continue;
     button?.remove();
-    row.insertAdjacentHTML('beforeend',lock(value,scope+' · '+time));
+    row.insertAdjacentHTML('beforeend',lock(value,label+' · '+time));
     const control=row.querySelector('.slot-lock');
     control.dataset.token=token;control.dataset.value=value;control.disabled=!valid;
     control.onclick=event=>{
      event.stopPropagation();
      const next=opposite(value);
-     if(!confirm('Make '+scope+' · '+time+' '+next.toLowerCase()+' when you save?'))return;
+     if(!confirm('Make '+label+' · '+time+' '+next.toLowerCase()+' when you save?'))return;
      if(initial===next)choices.delete(token);else choices.set(token,next);
      panel.dataset.filter='';
      update();changed();row.querySelector('.slot-lock').focus({preventScroll:true});
@@ -85,6 +87,18 @@ export function visibilityEditor(form,church,changed){
      }
     }
     group.hidden=!!panel.dataset.filter&&!rows(group).some(row=>!row.hidden);
+   }
+   for(const card of panel.querySelectorAll('.monthly-card')){
+    const badges=card.querySelector('.monthly-badges');
+    badges.replaceChildren();
+    for(const row of rows(card).filter(row=>!row.hidden)){
+     const badge=document.createElement('b');
+     badge.dataset.visibility=row.dataset.visibility;
+     const language=row.querySelector('select').value;
+     badge.textContent=(row.querySelector('input').value||'Add time')+(language&&language!=='mt'?' '+language.toUpperCase():'');
+     badges.append(badge);
+    }
+    card.hidden=!!panel.dataset.filter&&!badges.childElementCount;
    }
    const html=totals(pub,priv,panel.dataset.filter);
    if(counts.innerHTML!==html)counts.innerHTML=html;

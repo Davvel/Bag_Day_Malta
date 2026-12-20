@@ -1,4 +1,5 @@
-import {lock,totals,toggleSaved,savedVisibility} from './mass-slots.mjs?v=1.1.404';
+import {monthlyLabel} from '../mass/schedule.mjs?v=1.1.405';
+import {lock,totals,toggleSaved,savedVisibility} from './mass-slots.mjs?v=1.1.405';
 import {readMassWorkbook} from './mass-workbook.mjs?v=1.1.356';
 import {esc} from './shared.mjs?v=1.1.252';
 
@@ -37,6 +38,7 @@ function savedGroups(church){
  for(const [date,times] of Object.entries(church.exceptions||{})){
   groups.set('date:'+date,{times,languages:church.exceptionLanguages?.[date]||{},enabled:true});
  }
+ for(const rule of church.monthly||[])groups.set('monthly:'+rule.id,rule);
  return groups;
 }
 function isPublic(church,scope,time){
@@ -64,20 +66,20 @@ function cardMarkup(church,groups,state,inRange,filterModified){
  }
  if(filterModified&&!count)return {html:'',count};
  const sections=[];
- for(const period of ['winter','summer','date']){
-  const keys=period==='date'?[...slots.keys()].filter(k=>k.startsWith('date:')).sort():weekdays.map(day=>period+':'+day).filter(k=>slots.has(k));
+ for(const period of ['winter','summer','monthly','date']){
+  const keys=period==='monthly'?[...slots.keys()].filter(k=>k.startsWith('monthly:')):period==='date'?[...slots.keys()].filter(k=>k.startsWith('date:')).sort():weekdays.map(day=>period+':'+day).filter(k=>slots.has(k));
   if(!keys.length)continue;
-  const title=period==='date'?'Special dates':period==='winter'?'Winter':'Summer';
-  const disabled=period!=='date'&&!church.schedules[period].enabled;
+  const title=period==='monthly'?'Monthly Masses':period==='date'?'Special dates':period==='winter'?'Winter':'Summer';
+  const disabled=period!=='date'&&period!=='monthly'&&!church.schedules[period].enabled;
   const rows=keys.map(scope=>{
    const group=slots.get(scope),day=scope.split(':')[1];
-   const label=period==='date'?dateNames.format(new Date(day)):day;
-   const occasion=period==='date'?church.exceptionInfo?.[day]?.label:'';
+   const label=period==='monthly'?monthlyLabel(group):period==='date'?dateNames.format(new Date(day)):day;
+   const occasion=period==='monthly'?[group.label,group.suspended?'Suspended':group.mode==='add'?'Add':'Replace',group.start+' – '+(group.end||'No end date')].filter(Boolean).join(' · '):period==='date'?church.exceptionInfo?.[day]?.label:'';
    const jump=time=>`data-jump="${esc(scope)}" data-time="${esc(time)}" type="button"`;
    const chips=group.times.map(time=>{
     const value=savedVisibility(church,scope,time);
     const text=timesLabel({[time]:group.languages[time]?.length?group.languages[time]:['mt']});
-    return `<span class="summary-slot" data-visibility="${value}"><button ${jump(time)}>${esc(text)}</button>${lock(value,scope+' · '+time)}</span>`;
+    return `<span class="summary-slot" data-visibility="${value}"><button ${jump(time)}>${esc(text)}</button>${lock(value,(period==='monthly'?label:scope)+' · '+time)}</span>`;
    }).join('');
    return `<div class="slot-line"><button class="slot-day" ${jump(group.times[0]||'')}>${esc(label)}${occasion?'<small>'+esc(occasion)+'</small>':''}</button><div class="slot-items">${chips||'<button '+jump('')+'>No Mass</button>'}</div></div>`;
   });
@@ -297,6 +299,7 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
      return '<tr><th scope="row">'+esc(label)+'</th>'+cells+'<td>'+esc(notes.join(' · '))+'</td></tr>';
     };
     const rowsHtml=weekdays.map((day,index)=>renderRow(weekdayNames.format(new Date(Date.UTC(2026,0,5+index))),['winter:'+day,'summer:'+day,null])).join('')+
+     (church.monthly||[]).map(rule=>renderRow(monthlyLabel(rule)+' · '+(rule.label||rule.mode),[null,null,'monthly:'+rule.id])).join('')+
      [...dates].sort().map(date=>{
       const day=new Date(date+'T12:00Z');
       return renderRow(Number.isNaN(day.getTime())?date:dateNames.format(day),[null,null,'date:'+date]);

@@ -1,4 +1,4 @@
-import {MASS_LANGUAGES,languageLabel,repeatDate,easterOffset,selectedMassSchedule} from '../mass/schedule.mjs?v=1.1.396';
+import {MASS_LANGUAGES,languageLabel,repeatDate,easterOffset,selectedMassSchedule} from '../mass/schedule.mjs?v=1.1.405';
 import {esc} from './shared.mjs?v=1.1.252';
 
 const dateLabel=date=>new Date(date+'T12:00Z').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
@@ -172,6 +172,27 @@ export function specialDateEditor(form,church){
  refresh();arrange();
  add.onclick=()=>start(create());
  return {
+  schedule(){
+   const exceptions={},exceptionInfo={};
+   for(const card of cards){
+    const date=card.date.value;
+    if(date){exceptions[date]=[];exceptionInfo[date]={repeat:card.repeat.value}}
+   }
+   return {exceptions,exceptionInfo};
+  },
+  matches(date,rule){
+   const card=cards.find(c=>c.source===date&&c.date.value===date);
+   if(!card||card.repeat.value||card.label.value!==(rule.label||''))return false;
+   const current=read(card);
+   return current.times.join()===rule.times.join()&&rule.times.every(time=>
+    (current.languages[time]||[]).join()===(rule.languages[time]||[]).join());
+  },
+  remove(dates){
+   for(const card of [...cards])if(dates.includes(card.source)){
+    cards.splice(cards.indexOf(card),1);card.group.remove();
+   }
+   refresh();arrange();
+  },
   reveal(target){
    const card=cards.find(c=>c.group.contains(target));
    if(card)expand(card);
