@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.387"></script>
+<head><script src="../app-config.js?v=1.1.388"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -46,16 +46,41 @@
     @media(prefers-reduced-motion:reduce){.search-ribbon,.ribbon-toggle svg{transition:none}}
     #nearbyQuestion{width:100%;text-align:center;overflow-wrap:anywhere}
     #nearbyQuestion span{display:block}
-    .search-context{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;min-height:44px;padding:4px 10px;border:1px solid var(--mint);border-radius:8px;background:none;color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
-    .search-context:disabled{cursor:default}
-    .search-location-row{display:flex;min-width:0;overflow-wrap:anywhere;align-items:center;gap:4px 8px}
-    .search-context svg{width:12px;height:12px;flex:none;color:var(--mint)}
-    .search-context:hover,.search-context:focus-visible{background:var(--page)}
-    #searchGps{flex:none}
-    #searchGps svg{display:block;width:19px;height:19px;color:var(--muted)}
+    #locationSwitch{--progress:0;--rest:clamp(43%,calc(100% - 130px),60%);--split:calc(var(--rest) - (var(--rest) - 35%)*var(--progress));position:relative;grid-column:1/-1;display:grid;grid-template-columns:var(--split) minmax(0,1fr);height:84px;isolation:isolate;border:1px solid var(--edge);border-radius:11px;background:var(--page);touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+    #locationSwitch::before{content:"";position:absolute;inset:0 auto 0 calc(35%*var(--progress));width:calc(var(--rest) + (65% - var(--rest))*var(--progress));background:color-mix(in srgb,var(--mint) 19%,var(--panel));border:1px solid var(--mint);border-radius:10px;z-index:-1}
+    #locationSwitch::after{content:"";position:absolute;left:var(--split);top:calc(50% - 10px);width:4px;height:20px;transform:translateX(-50%);border-radius:4px;background:var(--edge);pointer-events:none}
+    #context,#gpsMode{display:flex;align-items:center;justify-content:center;min-width:0;gap:5px;border:0;border-radius:10px;padding:0 6px;background:none;color:var(--ink);font:700 15px/1.15 system-ui;cursor:pointer}
+    #context[aria-pressed=true],#gpsMode[aria-pressed=true]{color:var(--mint)}
+    #context svg{flex:none}
+    #homeMark[hidden]{display:none}
+    #homeMark{width:18px;height:18px}
+    #searchLocality{overflow-wrap:anywhere;min-width:0}
+    #gpsSegment{position:relative;min-width:0;overflow:hidden;border-radius:10px}
+    #gpsMode{width:100%;height:100%;flex-direction:column;gap:0;justify-content:flex-start;padding:0}
+    .gps-heading{display:flex;align-items:center;gap:4px;position:absolute;top:calc(20px - 12px*var(--progress));height:23px;white-space:nowrap}
+    #gpsDetail{position:absolute;top:46px;color:var(--muted);font:600 13px/1.2 system-ui;opacity:calc(1 - 2*var(--progress))}
+    #searchGps svg{display:block;width:17px;height:17px;color:var(--muted)}
     #searchGps[data-gps-state=confirmed] svg{color:#08784b}
     :root[data-theme=dark] #searchGps[data-gps-state=confirmed] svg{color:#58e2a2}
-    .gps-searching{display:flex;align-items:center;gap:5px;color:var(--mint);font-size:.82em}
+    #locationRadius{position:absolute;inset:auto 4px 4px;opacity:clamp(0,calc(2*var(--progress) - 1),1);height:43px;display:grid;grid-template-columns:1fr 1fr minmax(62px,1.9fr) 1fr 1fr;pointer-events:none}
+    #locationSwitch[data-gps] #locationRadius{pointer-events:auto}
+    #locationRadius button:disabled{opacity:.45}
+    #locationRadius button,#locationRadius .radius-select{width:100%;min-width:0;height:100%;min-height:0}
+    #locationRadius .radius-select{padding:0 13px 0 3px;background-position:right 3px center;background-size:9px auto;border:0;border-inline:1px solid var(--edge);border-radius:0;font:700 14px system-ui}
+    #locationRadius .radius-limit{font-size:11px}
+    #locationSwitch :focus-visible{outline-offset:-3px}
+    .search-criteria .refresh-action{grid-column:2;grid-row:2;align-self:center;margin:3px 0 7px}
+    .search-criteria .ribbon-toggle{grid-column:1;grid-row:2;align-self:center}
+    .custom-filter-cue{display:inline-block;margin-left:4px}
+    .custom-filter-cue[hidden]{display:none}
+    #locationDialog .mass-report-actions{display:grid;justify-content:stretch}
+    html:has(#locationDialog[open]){overflow:hidden}
+    @media(max-width:365px){
+      #context,#gpsMode{font-size:13px;gap:3px}
+      #homeMark{width:14px;height:14px}
+      #gpsDetail{font-size:12px}
+      #locationRadius .radius-limit{font-size:10px}
+    }
     .gps-radar{position:relative;display:inline-grid;place-items:center;overflow:hidden;width:16px;height:16px;border:1px solid currentColor;border-radius:50%}
     .gps-radar::before{content:"";width:8px;height:8px;border:1px solid currentColor;border-radius:50%;opacity:.4}
     .gps-radar::after{content:"";position:absolute;inset:0;background:conic-gradient(transparent 280deg,currentColor 358deg,transparent 360deg);animation:gps-sweep 2s linear infinite}
@@ -289,16 +314,14 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     :is(.radius-select,#churchFilter,#sortMode){appearance:none;padding-inline:10px 29px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%2376adc4' stroke-width='2'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;font-size:14px;cursor:pointer}
     :is(.radius-select,#churchFilter,#sortMode):focus{outline:none}
     :is(.radius-select,#churchFilter,#sortMode):focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-    #pageRadius .radius-stepper .radius-select{flex:0 0 78px;width:78px;min-height:44px;padding-inline:8px 19px;border:0;border-inline:1px solid var(--edge);border-radius:0;background-position:right 5px center;font-size:15px;font-weight:750}
     .radius-stepper .radius-limit{flex-basis:36px;width:36px;color:var(--mint);font-size:11px}
     #quickRadiusMin{border-inline-end:1px solid var(--edge)}
     #quickRadiusMax{border-inline-start:1px solid var(--edge)}
-    #quickRadiusLabel{color:var(--ink);font-size:12px;line-height:13.2px}
     .field[hidden],.quick-filter-group[hidden]{display:none}
-    #pageRadius.locality-only{gap:12px}
-    #pageRadius.locality-only .quick-filter-group:nth-child(2){flex:1}
-    #pageRadius.locality-only .quick-time-filters button{flex:1;min-width:44px}
-    #pageRadius.locality-only #quickCalendar{width:54px}
+    #pageRadius{gap:12px}
+    #pageRadius .quick-filter-group:first-child{flex:1}
+    #pageRadius .quick-time-filters button{flex:1;min-width:44px}
+    #pageRadius #quickCalendar{width:54px}
     .settings-radius{display:flex;gap:8px}
     .settings-radius select{width:auto;min-width:80px;flex:1}
     #settingsRadiusAll{font-size:13px;white-space:nowrap}
@@ -324,7 +347,6 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     @media(max-width:500px){
       #pageRadius{gap:7px}
       .radius-stepper button,.quick-time-filters button{width:clamp(18px,calc((100vw - 244px)/5),40px);flex-basis:clamp(18px,calc((100vw - 244px)/5),40px)}
-      #pageRadius .radius-stepper .radius-select{flex-basis:76px;width:76px;padding-inline:6px 16px;background-position:right 3px center;background-size:9px auto}
       .radius-stepper .radius-limit{flex-basis:30px;width:30px}
       .quick-time-filters svg{width:clamp(15px,5.25vw,20px);height:auto}
       .quick-time-any{width:20px;height:20px;font-size:8px}
@@ -333,14 +355,12 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     }
     @media(max-width:355px){
       #pageRadius{gap:4px}
-      #pageRadius .radius-stepper .radius-select{flex-basis:68px;width:68px;padding-inline:3px 13px;font-size:14px}
       .radius-stepper .radius-limit{flex-basis:27px;width:27px}
       .quick-time-filters button{flex-basis:max(22px,calc((100vw - 244px)/5))}
     }
     @media(max-width:309px){
       #pageRadius{gap:3px}
       .radius-stepper .radius-limit{flex-basis:24px;width:24px}
-      #pageRadius .radius-stepper .radius-select{flex-basis:70px;width:70px}
       .quick-time-any{width:16px;height:16px;font-size:7px}
       #quickCalendar{width:24px}
     }
@@ -393,26 +413,18 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   <button type="button" data-exit-test-clock>Exit Test Mode</button>
 </aside>
   <div class="search-criteria">
-      <span class="search-location-row">
-        <button id="context" class="search-context" type="button" aria-haspopup="dialog" aria-controls="localityPicker" aria-expanded="false" aria-describedby="searchGps searchSummary">
-          <span id="searchLocality">Preparing your search…</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg>
-        </button>
-        <span id="searchGps"></span>
-        <span id="customFilterCue" class="custom-filter-cue" hidden></span>
-      </span>
-    <div class="refresh-action">
-      <button id="refreshMasses" class="widen-radius mass-refresh" type="submit" form="pageRadius" aria-label="Refresh Masses" title="Refresh Masses"><span id="applyFiltersLabel" hidden>Apply</span><span aria-hidden="true">↻</span></button>
-      <img id="applyHint" src="../icons/hint-hand.svg" alt="" aria-hidden="true" hidden>
-    </div>
-      <button id="ribbonToggle" class="ribbon-toggle" type="button" aria-label="Search filters" aria-describedby="searchSummary customFilterCue" aria-expanded="true" aria-controls="searchRibbon">
-        <span id="searchSummary" class="search-summary">Search filters</span>
-        <span class="ribbon-handle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></span>
+    <div id="locationSwitch" role="group" aria-label="Search area">
+      <button id="context" type="button" aria-haspopup="dialog" aria-controls="localityPicker" aria-expanded="false">
+        <svg id="homeMark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-8H9v8H3Z"/></svg>
+        <span id="searchLocality">Żejtun</span>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m2 4 4 4 4-4"/></svg>
       </button>
-    <div id="searchRibbon" class="search-ribbon"><div class="search-ribbon-content">
-      <form id="pageRadius" aria-label="Quick search filters">
-        <div class="quick-filter-group">
-          <span id="quickRadiusLabel" class="quick-filter-label">Distance</span>
-          <div class="radius-stepper" role="group" aria-labelledby="quickRadiusLabel">
+      <div id="gpsSegment">
+        <button id="gpsMode" type="button" aria-pressed="false">
+          <span class="gps-heading"><span id="searchGps"></span>My Location</span>
+          <span id="gpsDetail">Locating…</span>
+        </button>
+          <div class="radius-stepper" role="group" id="locationRadius" aria-label="Distance from My Location" inert>
           <button id="quickRadiusMin" class="radius-limit" type="button" aria-label="Min, set distance to 1 km" title="Set distance to 1 km">Min</button>
           <button data-radius-step="-1" type="button" aria-label="Decrease distance">−</button>
           <select class="radius-select" aria-label="Search distance in kilometres" title="Choose a distance from 1 to 40 km"></select>
@@ -420,7 +432,19 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
           <button data-radius-step="1" type="button" aria-label="Increase distance">+</button>
           <button id="quickRadiusMax" class="radius-limit" type="button" aria-label="Max, set distance to 40 km" title="Set distance to 40 km">Max</button>
           </div>
-        </div>
+      </div>
+    </div>
+    <div class="refresh-action">
+      <button id="refreshMasses" class="widen-radius mass-refresh" type="submit" form="pageRadius" aria-label="Refresh Masses" title="Refresh Masses"><span id="applyFiltersLabel" hidden>Apply</span><span aria-hidden="true">↻</span></button>
+      <img id="applyHint" src="../icons/hint-hand.svg" alt="" aria-hidden="true" hidden>
+    </div>
+      <button id="ribbonToggle" class="ribbon-toggle" type="button" aria-label="Search filters" aria-describedby="searchSummary customFilterCue" aria-expanded="true" aria-controls="searchRibbon">
+        <span id="searchSummary" class="search-summary">Search filters</span>
+        <span id="customFilterCue" class="custom-filter-cue" hidden></span>
+        <span class="ribbon-handle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg></span>
+      </button>
+    <div id="searchRibbon" class="search-ribbon"><div class="search-ribbon-content">
+      <form id="pageRadius" aria-label="Quick search filters">
         <div class="quick-filter-group">
           <span id="quickTimeLabel" class="quick-filter-label">Time of day</span>
           <div id="quickTimeFilters" class="quick-time-filters" role="group" aria-labelledby="quickTimeLabel">
@@ -442,10 +466,14 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   </div>
   <p id="massDataNotice" class="status" role="status" hidden></p>
   <p id="status" class="status" role="status" aria-live="polite">Loading church schedules…</p>
-  <dialog id="gpsRecovery" class="mass-report-dialog" aria-labelledby="gpsRecoveryTitle">
-    <header class="filter-panel-header"><h2 id="gpsRecoveryTitle">Location unavailable</h2><button type="button" class="bag-close" id="closeGpsRecovery" aria-label="Close location message"></button></header>
-    <p>Turn on Location Services and allow Bag Day Malta to use your location, or choose a locality manually.</p>
-    <div class="mass-report-actions"><button type="button" id="retryGps">Try GPS again</button><button type="button" id="chooseWithoutGps">Choose a locality</button></div>
+  <dialog id="locationDialog" class="mass-report-dialog" aria-labelledby="locationTitle" aria-describedby="locationMessage">
+    <header class="filter-panel-header"><h2 id="locationTitle"></h2><button class="bag-close" id="locationClose" type="button" aria-label="Close location choices"></button></header>
+    <p id="locationMessage"></p>
+    <div class="mass-report-actions">
+      <button id="stayLocal" type="button" autofocus></button>
+      <button id="chooseDetected" type="button" hidden></button>
+      <button id="confirmGps" type="button"></button>
+    </div>
   </dialog>
   <div id="settingsBackdrop" class="search-modal-backdrop" hidden>
   <section id="settings" class="filter-panel" role="dialog" aria-modal="true" aria-labelledby="filterTitle" tabindex="-1">
@@ -576,7 +604,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Search other localities…"></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.387"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.388"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
