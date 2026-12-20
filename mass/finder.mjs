@@ -509,6 +509,7 @@ function canSearchEvening(now,currentMinute){
 const statusClock=new Intl.DateTimeFormat('en-GB',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:'UTC'});
 function renderEmptySearch(matchCount,now,currentMinute){
  const panel=$('emptySearch');
+ panel.classList.toggle('no-coverage',!!displayedSearch.locality&&!nearbyChurches.length);
  const tomorrowAvailable=canShowTomorrow(now,currentMinute);
  const eveningAvailable=canSearchEvening(now,currentMinute);
  $('seeTomorrowInline').hidden=!tomorrowAvailable;
@@ -623,7 +624,8 @@ $('expandSearchRadius').addEventListener('click',()=>{
 function nearestLocality(latitude,longitude){
  return localityCentres.map(locality=>({locality,distance:distanceKm(latitude,longitude,{lat:locality.latitude,lon:locality.longitude})})).sort((a,b)=>a.distance-b.distance)[0]?.locality.name;
 }
-const homeArea=savedHomeLocality()?.name||'Żejtun';
+const homeKey='bag-day-locality-v1';
+let homeArea=savedHomeLocality()?.name||'Żejtun';
 let lastArea=homeArea;
 const locationSwitch=$('locationSwitch');
 const locationDialog=$('locationDialog');
@@ -652,7 +654,7 @@ function updateContext(locality){
  $('searchLocality').textContent=lastArea;
  $('homeMark').toggleAttribute('hidden',lastArea!==homeArea);
  $('context').setAttribute('aria-pressed',String(!!locality));
- $('context').setAttribute('aria-label','Choose locality, '+lastArea);
+ $('context').setAttribute('aria-label',locality?'Choose locality, '+lastArea:'Return to '+lastArea);
  $('locationHandle').setAttribute('aria-label',locality?'Switch to My Location':'Return to '+lastArea);
  $('context').title=lastArea;
  $('gpsMode').setAttribute('aria-pressed',String(!locality));
@@ -677,10 +679,11 @@ function showLocationDialog(detected=''){
  if(!locationDialog.open)locationDialog.showModal();
 }
 $('locationClose').onclick=$('stayLocal').onclick=()=>locationDialog.close();
-locationDialog.addEventListener('click',event=>{
- if(event.target!==locationDialog)return;
- const r=locationDialog.getBoundingClientRect();
- if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)locationDialog.close();
+const homeDialog=$('homeDialog');
+for(const dialog of [locationDialog,homeDialog])dialog.addEventListener('click',event=>{
+ if(event.target!==dialog)return;
+ const r=dialog.getBoundingClientRect();
+ if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();
 });
 locationDialog.addEventListener('close',()=>settleSplit());
 $('chooseDetected').onclick=()=>{
@@ -729,6 +732,7 @@ window.addEventListener('pointermove',event=>{
   if(Math.abs(dy)>Math.abs(dx)){drag=null;return}
   cancelAnimationFrame(settling);
   drag.active=blockSwitchClick=true;
+  locationSwitch.classList.add('dragging');
   locationSwitch.setPointerCapture(event.pointerId);
  }
  if(gpsCoordinates)paintSplit(drag.start-dx/drag.travel);
@@ -741,6 +745,7 @@ function endDrag(event){
  const current=drag;
  drag=null;
  if(!current.active)return;
+ locationSwitch.classList.remove('dragging');
  if(event.type==='pointerup'){
   if(gpsCoordinates){
    paintSplit(current.start+(current.x-event.clientX)/current.travel);
@@ -867,7 +872,7 @@ function syncModalState(){
  const active=!$('localityPickerBackdrop').hidden?'localityPickerBackdrop':!$('timeModalBackdrop').hidden?'timeModalBackdrop':!$('pickerBackdrop').hidden?'pickerBackdrop':!$('settingsBackdrop').hidden?'settingsBackdrop':null;
  const locked=document.body.classList.contains('radius-locked');
  document.body.style.overflow=active?'hidden':'';
- for(const child of document.body.children)child.inert=active?child.id!==active&&child.id!=='locationDialog':locked&&quickFilterBackdrop.has(child);
+ for(const child of document.body.children)child.inert=active?child.id!==active&&child.id!=='locationDialog'&&child.id!=='homeDialog':locked&&quickFilterBackdrop.has(child);
  $('searchRibbon').inert=!!active||$('searchRibbon').hasAttribute('data-folded');
  $('context').inert=locked;
  $('gpsMode').inert=locked;
@@ -1128,6 +1133,7 @@ $('settingsRadiusAll').addEventListener('click',()=>{
 });
 $('toggleSettings').addEventListener('click',()=>showSettings());
 $('context').addEventListener('click',()=>{
+ if(inGpsMode()){searchFromShortcut(lastArea);return}
  renderLocalityChoices();
  $('closeLocalityPicker').focus();
 });
@@ -1149,9 +1155,28 @@ $('resetSearch').addEventListener('click',()=>{
  $('rangeFrom').value='09:00';$('rangeTo').value='11:30';
  updateSearchControls();
 });
+function offerHome(area){
+ const current=savedHomeLocality()?.name;
+ $('homeTitle').textContent='Make '+area+' your home locality?';
+ $('homeMessage').textContent=(current?'Your current home locality is '+current+'. ':'')+
+  'This will also change the locality used for household waste collection on this device.';
+ $('homeError').hidden=true;
+ $('confirmHome').textContent='Make '+area+' my Home';
+ $('confirmHome').onclick=()=>{
+  try{localStorage.setItem(homeKey,area)}
+  catch{$('homeError').hidden=false;return}
+  homeArea=area;
+  homeDialog.close();
+  updateContext(area);
+  syncChurchFilter();
+  syncFilterControls();
+ };
+ homeDialog.showModal();
+}
+$('cancelHome').onclick=$('homeClose').onclick=()=>homeDialog.close();
 function savedHomeLocality(){
  try{
-  const home=localStorage.getItem('bag-day-locality-v1');
+  const home=localStorage.getItem(homeKey);
   return localityCentres.find(locality=>locality.name===home);
  }catch{return undefined}
 }
@@ -1210,6 +1235,12 @@ function renderLocalityChoices(query=''){
    if(committed||list.hidden)return;
    if(option.disabled)return;
    committed=true;selectingLocality=true;manualChoice=true;
+   if(option.value&&option.value===displayedSearch?.locality&&option.selected&&option.value!==savedHomeLocality()?.name){
+    if(touch)blockLocalityClickUntil=performance.now()+500;
+    closeLocalityChoices();selectingLocality=false;
+    offerHome(option.value);
+    return;
+   }
    if(direct){
     $('place').value=option.value;
     if(touch)blockLocalityClickUntil=performance.now()+500;
@@ -1373,7 +1404,7 @@ sortMode.addEventListener('change',()=>{
  renderChurchResults();
 });
 document.addEventListener('keydown',event=>{
- if($('expandSearch').open||$('locationDialog').open)return;
+ if($('expandSearch').open||$('locationDialog').open||homeDialog.open)return;
  if(event.key==='Escape'){
   if(!$('localityPickerBackdrop').hidden){event.preventDefault();closeLocalityChoices()}
   else if(!$('timeModalBackdrop').hidden){event.preventDefault();closeTimeModal()}

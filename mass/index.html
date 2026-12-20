@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.390"></script>
+<head><script src="../app-config.js?v=1.1.391"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -47,7 +47,10 @@
     #nearbyQuestion{width:100%;text-align:center;overflow-wrap:anywhere}
     #nearbyQuestion span{display:block}
     #locationSwitch{--progress:0;--handle:32px;--rest:calc(100% - var(--handle) - max(82px,26%));--small:22%;--split:calc(var(--rest) - (var(--rest) - var(--small))*var(--progress));position:relative;grid-column:1/-1;display:grid;grid-template-columns:var(--split) var(--handle) minmax(0,1fr);grid-template-rows:44px;height:46px;isolation:isolate;border:1px solid var(--edge);border-radius:11px;background:var(--page);touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
-    #locationSwitch::before{content:"";position:absolute;inset:0 auto 0 calc((var(--small) + var(--handle))*var(--progress));width:calc(var(--rest) + (100% - var(--small) - var(--handle) - var(--rest))*var(--progress));background:color-mix(in srgb,var(--mint) 24%,var(--panel));border:2px solid var(--mint);box-shadow:inset 0 0 10px color-mix(in srgb,var(--mint) 15%,transparent);border-radius:9px;z-index:-1}
+    #locationSwitch::before,#locationSwitch::after{content:"";position:absolute;inset:0 calc((100% - var(--handle) - var(--rest))*(1 - var(--progress))) 0 calc(var(--small)*var(--progress));border-radius:10px;pointer-events:none}
+    #locationSwitch::before{background:color-mix(in srgb,var(--mint) 24%,var(--panel));box-shadow:inset 0 0 10px color-mix(in srgb,var(--mint) 15%,transparent);z-index:-1}
+    #locationSwitch::after{border:2px solid #ffda61;z-index:2}
+    :root[data-theme=light] #locationSwitch::after{border-color:#e4ad00}
     #context{--inactive:var(--progress)}
     #gpsSegment{--inactive:calc(1 - var(--progress))}
     #locationSwitch :is(#context,#gpsSegment){opacity:calc(1 - .45*var(--inactive));filter:blur(calc(.4px*var(--inactive)))}
@@ -59,8 +62,10 @@
     #homeMark[hidden]{display:none}
     #homeMark{width:18px;height:18px}
     #searchLocality{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-    #locationHandle{justify-content:center;padding:0;background:color-mix(in srgb,var(--panel),var(--accent) 15%);border:1px solid var(--edge);border-radius:8px;cursor:ew-resize}
-    #locationHandle::after{content:"";width:10px;height:14px;background:var(--mint);clip-path:polygon(100% 0,0 50%,100% 100%);transform:rotate(calc(var(--progress)*180deg))}
+    #locationHandle{position:relative;justify-content:center;padding:0;cursor:ew-resize;background:linear-gradient(100deg,#123b48,#285765 48%,#103443);box-shadow:inset 0 2px 3px #ffffff38,inset 0 -3px 4px #041e2a99,inset 0 0 0 1px #092f42}
+    #locationHandle::before{content:"";position:absolute;inset:6px auto;width:14px;background:radial-gradient(circle,#082732 1.4px,transparent 2px) 0 -10px/7px 26px;height:32px;filter:drop-shadow(0 1px 0 #55919b)}
+    #locationHandle::after{content:"";width:10px;height:13px;background:#aaf3e0;clip-path:polygon(100% 0,0 50%,100% 100%);transform:rotate(calc(var(--progress)*180deg))}
+    #locationHandle:active,#locationSwitch.dragging #locationHandle{box-shadow:inset 0 2px 6px #041e2ade;filter:brightness(.92)}
     #gpsSegment{position:relative;min-width:0;overflow:hidden;border-radius:9px;container-type:inline-size}
     #gpsMode{width:calc(100% - 60%*var(--progress));height:100%;justify-content:center;gap:3px;padding:0 2px}
     #gpsMode[aria-pressed=true]{color:var(--mint)}
@@ -78,13 +83,13 @@
       #locationSwitch.preview-gps #gpsMode{font-size:11px}
     }
     @media(max-width:440px){
-      #locationSwitch.preview-gps #homeMark{display:none}
+      #locationSwitch.preview-gps #homeMark{width:14px;height:14px}
       #locationSwitch.preview-gps #context{padding:0 4px;gap:1px;font-size:13px}
     }
     #searchGps svg{display:block;width:17px;height:17px;color:var(--muted)}
     #searchGps[data-gps-state=confirmed] svg{color:#08784b}
     :root[data-theme=dark] #searchGps[data-gps-state=confirmed] svg{color:#58e2a2}
-    #locationRadius{position:absolute;inset:0 0 0 40%;opacity:clamp(0,calc(5*var(--progress) - 4),1);display:grid;grid-template-columns:1fr minmax(58px,42%) 1fr;pointer-events:none}
+    #locationRadius{position:absolute;inset:5px 5px 5px 40%;opacity:clamp(0,calc(5*var(--progress) - 4),1);display:grid;grid-template-columns:1fr minmax(58px,42%) 1fr;pointer-events:none}
     #locationSwitch[data-gps] #locationRadius{pointer-events:auto}
     #locationRadius button:disabled{opacity:.45}
     #locationRadius button,#locationRadius .radius-select{width:100%;min-width:0;height:100%;min-height:0}
@@ -94,8 +99,8 @@
     .search-criteria .ribbon-toggle{grid-column:1;grid-row:2;align-self:center}
     .custom-filter-cue{display:inline-block;margin-left:4px}
     .custom-filter-cue[hidden]{display:none}
-    #locationDialog .mass-report-actions{display:grid;justify-content:stretch}
-    html:has(#locationDialog[open]){overflow:hidden}
+    :is(#locationDialog,#homeDialog) .mass-report-actions{display:grid;justify-content:stretch}
+    html:has(:is(#locationDialog,#homeDialog)[open]){overflow:hidden}
     @media(max-width:365px){
       #context,#gpsMode{font-size:13px;gap:3px}
       #homeMark{width:14px;height:14px}
@@ -117,6 +122,7 @@
     :root[data-theme=light] .empty-search{border-color:#b52f3b}
     .empty-search p{margin:0}
     .empty-search p+p{margin-top:5px;color:var(--muted);font-size:14px}
+    #emptySearch.no-coverage{border-color:var(--filter-amber,#a66b19)}
     #emptySearchMessage{font-weight:750}
     #expandSearchFilters{color:var(--muted);font-size:14px}
     .settings-data-date{grid-column:1/-1;margin:4px 0 0;color:var(--muted);font-size:13px}
@@ -479,6 +485,15 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   </div>
   <p id="massDataNotice" class="status" role="status" hidden></p>
   <p id="status" class="status" role="status" aria-live="polite">Loading church schedules…</p>
+  <dialog id="homeDialog" class="mass-report-dialog" aria-labelledby="homeTitle" aria-describedby="homeMessage">
+    <header class="filter-panel-header"><h2 id="homeTitle"></h2><button class="bag-close" id="homeClose" type="button" aria-label="Close home confirmation"></button></header>
+    <p id="homeMessage"></p>
+    <p id="homeError" role="alert" hidden>Could not save your home locality on this device.</p>
+    <div class="mass-report-actions">
+      <button id="cancelHome" type="button" autofocus>Cancel</button>
+      <button id="confirmHome" type="button"></button>
+    </div>
+  </dialog>
   <dialog id="locationDialog" class="mass-report-dialog" aria-labelledby="locationTitle" aria-describedby="locationMessage">
     <header class="filter-panel-header"><h2 id="locationTitle"></h2><button class="bag-close" id="locationClose" type="button" aria-label="Close location choices"></button></header>
     <p id="locationMessage"></p>
@@ -617,7 +632,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Search other localities…"></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.390"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.391"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
