@@ -1,7 +1,7 @@
 import {readCached,checkSchedules} from './cache.mjs?v=1.1.252';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
-import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes,massEntryId} from './schedule.mjs?v=1.1.285';
-import {openMassReport,showMassConfirmation} from './reporting.mjs?v=1.1.395';
+import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes,massEntryId} from './schedule.mjs?v=1.1.396';
+import {openMassReport,showMassConfirmation} from './reporting.mjs?v=1.1.396';
 import {massStillVisible,reachableRecommendation,orderChurchGroups} from './arrival.mjs?v=1.1.257';
 
 const $=id=>document.getElementById(id);
@@ -56,7 +56,7 @@ function localityKey(name){return String(name??'').toLowerCase().normalize('NFD'
 function hasMassData(church){
  if(!church||!Number.isFinite(church.lat)||!Number.isFinite(church.lon))return false;
  const hasTimes=times=>Array.isArray(times)&&times.some(isMassTime);
- return Object.values(church.schedules||{}).some(s=>s.enabled&&days.some(day=>hasTimes(s.times?.[day])))||Object.entries(church.exceptions??{}).some(([date,times])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&date>=maltaNow().slice(0,10)&&hasTimes(times));
+ return Object.values(church.schedules||{}).some(s=>s.enabled&&days.some(day=>hasTimes(s.times?.[day])))||Object.entries(church.exceptions??{}).some(([date,times])=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&(date>=maltaNow().slice(0,10)||church.exceptionInfo?.[date]?.repeat)&&hasTimes(times));
 }
 function populateLocalities(){
  for(const locality of [...localityCentres].sort((a,b)=>a.name.localeCompare(b.name,'mt',{sensitivity:'base'}))){

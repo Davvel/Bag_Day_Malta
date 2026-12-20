@@ -38,6 +38,11 @@ export async function openMassReview(root,call,context,list,edit){
   entry.validFrom?'from '+entry.validFrom:'',entry.validUntil?'until '+entry.validUntil:''].filter(Boolean).join(' \u00b7 ');
  content.innerHTML='<p><strong>Current schedule</strong><br>'+esc(rule+' \u00b7 '+entry.time)+'</p><form><label>Mass time <input name="time" type="time" required value="'+esc(entry.time)+'"></label></form>';
  const form=content.querySelector('form');
+ if(data.repeat){
+  const warning=document.createElement('p');
+  warning.textContent='This time repeats '+(data.repeat==='easter'?'relative to Easter':'annually')+'. Editing it changes the series. For one year only, add a separate date override in the church editor.';
+  form.before(warning);
+ }
  if(entry.kind!=='exception'){
   form.insertAdjacentHTML('beforeend','<label>Weekday <select name="weekday">'+weekdays.map(day=>'<option>'+esc(day)+'</option>').join('')+
    '</select></label><label>Timetable <select name="season">'+data.enabledSeasons.map(season=>'<option value="'+esc(season)+'">'+esc(seasonLabels[season]||season)+'</option>').join('')+'</select></label>');

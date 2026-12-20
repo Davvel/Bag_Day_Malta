@@ -1,8 +1,8 @@
 import {portalVersion} from './staff-version.mjs?v=1.1.362';
 import {setupMassCuration} from './mass-curation.mjs?v=1.1.363';
-import {openMassReview} from './mass-report-review.mjs?v=1.1.395';
+import {openMassReview} from './mass-report-review.mjs?v=1.1.396';
 import {esc,request} from './shared.mjs?v=1.1.252';
-import {MASS_LANGUAGES,languageLabel} from '../mass/schedule.mjs?v=1.1.252';
+import {MASS_LANGUAGES,languageLabel,repeatDate,easterOffset} from '../mass/schedule.mjs?v=1.1.396';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const safeLink=url=>/^https?:\/\//i.test(url||'')?url:'';
 const hasProvisionalDate=church=>Object.keys(church.exceptions||{}).some(date=>church.exceptionInfo?.[date]?.provisional);
@@ -339,6 +339,36 @@ export async function massDesk(root,page,token,back,reviewContext){
   function addDate(date='',times=[],langs={},info={}){
    const group=document.createElement('section');group.className='mass-special-date';
    group.innerHTML='<label>Date<input class="mass-override-date" type="date" required value="'+esc(date)+'"></label><label>Occasion<input class="mass-occasion" value="'+esc(info.label||'')+'" placeholder="Christmas Day"></label><label>Source URL (optional)<input class="mass-date-source" type="url" value="'+esc(info.source||'')+'"></label><p>No times below means no Masses on this date.</p>';
+   const dateInput=group.querySelector('.mass-override-date');
+   const label=document.createElement('label');
+   label.textContent='Repeat';
+   const repeat=document.createElement('select');
+   repeat.className='mass-repeat';
+   repeat.add(new Option('This date only',''));
+   repeat.add(new Option('Every year on this date','annual'));
+   repeat.add(new Option('Every year relative to Easter','easter'));
+   repeat.value=info.repeat||'';
+   const preview=document.createElement('p');
+   preview.setAttribute('aria-live','polite');
+   label.append(repeat);
+   dateInput.parentElement.after(label,preview);
+   function updatePreview(){
+    const source=dateInput.value;
+    preview.hidden=!source||!repeat.value;
+    if(preview.hidden)return;
+    const year=Number(source.slice(0,4));
+    const dates=[];
+    for(let y=year+1;y<=Math.min(year+16,9999)&&dates.length<2;y++){
+     const next=repeatDate(source,repeat.value,y);
+     if(next)dates.push(new Date(next).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}));
+    }
+    const offset=easterOffset(source);
+    const anchor=offset===0?'Easter Sunday':Math.abs(offset)+' day'+(Math.abs(offset)===1?'':'s')+(offset<0?' before':' after')+' Easter Sunday';
+    preview.textContent=(repeat.value==='easter'?anchor+'. ':'')+'Next dates: '+dates.join(' and ')+'. A separate entry for a specific date takes priority.';
+   }
+   dateInput.addEventListener('input',updatePreview);
+   repeat.addEventListener('change',updatePreview);
+   updatePreview();
    const updated=document.createElement('label');updated.textContent='Source last updated (leave blank if unknown)';const updatedInput=document.createElement('input');updatedInput.type='date';updatedInput.className='mass-date-updated';updatedInput.value=info.sourceUpdated||'';updated.append(updatedInput);group.append(updated);
    const review=document.createElement('label');
    const reviewInput=document.createElement('input');
@@ -379,7 +409,7 @@ export async function massDesk(root,page,token,back,reviewContext){
     const seasonRule=mode.value==='eu-dst'?{mode:'eu-dst'}:mode.value==='last-sunday'?{mode:'last-sunday',summerMonth:Number(values.summerMonth),winterMonth:Number(values.winterMonth)}:{mode:'annual',summerStart:values.summerStart,winterStart:values.winterStart};
     for(const group of root.querySelectorAll('.mass-special-date')){
      const date=group.querySelector('.mass-override-date').value;if(!date||Object.hasOwn(exceptions,date))throw Error('Choose a different valid date for each override.');
-     const result=collect(group);exceptions[date]=result.times;entryIds['date:'+date]=result.entryIds;exceptionLanguages[date]=result.languages;exceptionInfo[date]={label:group.querySelector('.mass-occasion').value,source:group.querySelector('.mass-date-source').value,sourceUpdated:group.querySelector('.mass-date-updated').value||null,provisional:group.querySelector('.mass-date-review').checked};
+     const result=collect(group);exceptions[date]=result.times;entryIds['date:'+date]=result.entryIds;exceptionLanguages[date]=result.languages;exceptionInfo[date]={repeat:group.querySelector('.mass-repeat').value,label:group.querySelector('.mass-occasion').value,source:group.querySelector('.mass-date-source').value,sourceUpdated:group.querySelector('.mass-date-updated').value||null,provisional:group.querySelector('.mass-date-review').checked};
     }
     await call(c.id?'/'+c.id:'',c.id?'PATCH':'POST',{...c,name:values.name,address:values.address,entryIds,lat:values.lat===''?null:Number(values.lat),lon:values.lon===''?null:Number(values.lon),review:!!values.review,checked:new Date().toISOString().slice(0,10),times,languages,exceptions,exceptionLanguages,exceptionInfo,schedules,seasonRule});await list('Changes saved. Check visibility in the locality timetable before publishing.');
    }catch(e){error.textContent=e.message;button.disabled=false}

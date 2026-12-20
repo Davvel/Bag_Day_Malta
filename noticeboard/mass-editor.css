@@ -257,6 +257,10 @@ html[data-theme="dark"] .mass-heading p { color: var(--desk-muted); }
   background:var(--desk-panel,#122039);
   color:var(--desk-text,inherit);
 }
+html[data-theme=light] .editor-desk .mass-edit-header button:not([aria-pressed="true"]) {
+  background:#edf3f9;
+  color:#10253d;
+}
 .mass-edit-form .mass-section-picker button[aria-pressed="true"] {
   border-color:#53a68d;
   background:#1d5b46;
