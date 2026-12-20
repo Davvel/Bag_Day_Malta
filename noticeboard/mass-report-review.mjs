@@ -54,6 +54,14 @@ export async function openMassReview(root,call,context,list,edit){
   const source=report.snapshot;
   label.append(checkbox,' '+[report.reporter_name,report.reporter_email,source.kind,source.weekday||source.date,source.time,source.occurrenceDate||report.occurrence_date,report.status].filter(Boolean).join(' \u00b7 '));
   reportList.append(label);
+  if(source.suggestedTime||source.comment){
+   const details=document.createElement('p');
+   details.style.whiteSpace='pre-wrap';
+   details.style.overflowWrap='anywhere';
+   details.textContent=[source.suggestedTime&&'Suggested time (unverified): '+source.suggestedTime,
+    source.comment&&'Comment: '+source.comment].filter(Boolean).join('\n');
+   reportList.append(details);
+  }
  }
  if(!data.reports.length)reportList.hidden=true;
  form.append(reportList);

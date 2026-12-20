@@ -69,27 +69,39 @@ function loadGoogle(){
 function confirmReport(mass,credential,dailyLimitExempt){
  const status=element('p');
  status.setAttribute('role','status');
+ const timeLabel=element('label','Suggested time (optional)');
+ const suggested=element('input');
+ suggested.type='time';
+ timeLabel.append(suggested);
+ const commentLabel=element('label','Comment (optional, up to 500 characters)');
+ const comment=element('textarea');
+ comment.rows=3;
+ comment.maxLength=500;
+ commentLabel.append(comment);
  const cancel=button('Cancel',()=>dialog.close());
- const report=button('Report incorrect time',async()=>{
+ const report=button('Send report',async()=>{
   if(submitting)return;
   if(!dailyLimitExempt&&reportedToday()){notice('Report a Mass time',dailyMessage);return}
+  suggested.setCustomValidity(suggested.value===mass.time?'Choose a different time or leave this blank.':'');
+  if(!suggested.reportValidity())return;
   submitting=true;
+  suggested.disabled=comment.disabled=true;
   report.disabled=cancel.disabled=true;
   try{
    const result=await request('reports',{credential,churchId:mass.churchId,entryId:mass.entryId,time:mass.time,
-    occurrenceDate:mass.occurrenceDate,viewedDate:mass.viewedDate});
+    occurrenceDate:mass.occurrenceDate,viewedDate:mass.viewedDate,suggestedTime:suggested.value,comment:comment.value.trim()});
    if(!dailyLimitExempt)recordSuccess(result.reportDate);
-   notice('Report recorded','Thank you. Your report has been recorded.');
+   notice('Report recorded','Thank you. Your report is awaiting verification.');
   }catch(error){status.textContent=error.message}
-  finally{submitting=false;report.disabled=cancel.disabled=false}
+  finally{submitting=false;suggested.disabled=comment.disabled=false;report.disabled=cancel.disabled=false}
  });
  const actions=element('div');
  actions.className='mass-report-actions';
  actions.append(cancel,report);
- show('Report this Mass time as incorrect',
-  element('p',mass.churchName+' \u00b7 '+mass.time),
-  element('p','Are you sure you want to report this Mass time as incorrect and request a correction?'),
-  element('p','Your email address will be shared with the office responsible for checking this schedule.'),status,actions);
+ show('Report incorrect time',
+  element('p',mass.churchName+' \u00b7 '+mass.occurrenceDate+' \u00b7 '+mass.displayTime),
+  timeLabel,commentLabel,
+  element('p','Your report and email address are shared with the reviewing office. Changes require verification.'),status,actions);
 }
 
 export async function openMassReport(mass){

@@ -1,6 +1,6 @@
 import {setupMassVerification} from './mass-verification.mjs?v=1.1.371';
 import {csv} from './data.mjs';
-import {openMassReview} from '../../noticeboard/mass-report-review.mjs?v=1.1.307';
+import {openMassReview} from '../../noticeboard/mass-report-review.mjs?v=1.1.395';
 
 const dateFormat=new Intl.DateTimeFormat('en-MT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Malta'});
 const statuses=['Open','Corrected','Checked\u2014already correct'];
@@ -39,7 +39,7 @@ export async function renderMassReports({container,api,esc,onError,isCurrent}){
   const {items,more}=await api.request('/admin/mass/reports?'+new URLSearchParams({status:status.value,offset}));
   if(!isCurrent()||sequence!==reportSequence)return;
   reports.innerHTML=items.length?'<div style="overflow:auto"><table><thead><tr><th>Report</th><th>Church</th><th>Reported</th><th>Current</th><th>Recipient</th><th>Status</th><th>Actions</th></tr></thead><tbody>'+
-   items.map((item,index)=>'<tr><td>'+esc(dateFormat.format(new Date(item.reported_at)))+'<br>'+esc(item.reporter_name||'')+'<br>'+esc(item.reporter_email)+'</td><td>'+esc(item.snapshot.church)+'<br>'+esc(item.locality)+'</td><td>'+esc(describe(item.snapshot))+'<br>'+esc(item.occurrence_date)+'</td><td>'+esc(describe(item.current))+'</td><td>'+esc(item.recipient||'No recipient configured')+'</td><td>'+esc(item.status)+(item.resolved_at?'<br>'+esc(dateFormat.format(new Date(item.resolved_at)))+'<br>'+esc(item.resolving_editor||item.resolved_by||''):'')+'</td><td><div style="display:grid;gap:1rem;justify-items:start"><a href="'+esc(item.reviewUrl)+'">Review Mass time</a><button data-block-report="'+index+'">Block account</button></div></td></tr>').join('')+'</tbody></table></div>':'<p>No reports with this status.</p>';
+   items.map((item,index)=>'<tr><td>'+esc(dateFormat.format(new Date(item.reported_at)))+'<br>'+esc(item.reporter_name||'')+'<br>'+esc(item.reporter_email)+'</td><td>'+esc(item.snapshot.church)+'<br>'+esc(item.locality)+'</td><td>'+esc(describe(item.snapshot))+'<br>'+esc(item.occurrence_date)+(item.snapshot.suggestedTime?'<br>Suggested (unverified): '+esc(item.snapshot.suggestedTime):'')+(item.snapshot.comment?'<div style="white-space:pre-wrap;overflow-wrap:anywhere">Comment: '+esc(item.snapshot.comment)+'</div>':'')+'</td><td>'+esc(describe(item.current))+'</td><td>'+esc(item.recipient||'No recipient configured')+'</td><td>'+esc(item.status)+(item.resolved_at?'<br>'+esc(dateFormat.format(new Date(item.resolved_at)))+'<br>'+esc(item.resolving_editor||item.resolved_by||''):'')+'</td><td><div style="display:grid;gap:1rem;justify-items:start"><a href="'+esc(item.reviewUrl)+'">Review Mass time</a><button data-block-report="'+index+'">Block account</button></div></td></tr>').join('')+'</tbody></table></div>':'<p>No reports with this status.</p>';
   for(const [label,start] of [['Previous page',offset-50],['Next page',more?offset+50:-1]]){
    if(start<0)continue;
    const control=document.createElement('button');
