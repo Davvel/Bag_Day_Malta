@@ -699,6 +699,7 @@ $('confirmGps').onclick=()=>{
 function requestLocationMode(){
  if(searchInProgress||hasPendingQuickFilters())return;
  if(inGpsMode()){settleSplit();return}
+ if(gpsCoordinates){searchFromShortcut('');return}
  showLocationDialog();
 }
 $('gpsMode').onclick=requestLocationMode;
