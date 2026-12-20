@@ -406,7 +406,7 @@ html[data-theme=light] .mass-desk{--church-mint:#136351}
 .week-times,.week-tools,.week-dialog footer{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .week-tools{padding-top:12px}
 .week-times>span{font-size:14px;color:var(--desk-muted)}
-.mass-desk :is(.compact-week button,.week-undo,#cancelMass),.mass-desk .week-dialog :is(input[type=time],select,footer button){
+.mass-desk :is(.compact-week button,.week-undo,[id=cancelMass]),.mass-desk .week-dialog :is(input[type=time],select,footer button){
  min-height:44px;background:var(--desk-panel);color:var(--desk-text);border:1px solid var(--desk-line);border-radius:11px;padding:8px 11px;font:650 15px/1.2 system-ui;cursor:pointer
 }
 .mass-desk .compact-week [data-add]{font-size:22px;padding:5px}
@@ -619,4 +619,47 @@ html[data-theme=light] :is(.mass-desk,.church-portal-home){
  :is(.mass-desk,.church-portal-home,.correction-screen) button:not(:disabled,.bag-close):active{transform:scale(.985)}
  :is(.church-preview,.date-body,.week-dialog[open],.correction-screen[open],.mass-edit-form>fieldset:not([hidden]),.mass-detail-fields:not([hidden])){animation:church-reveal .18s ease-out}
  @keyframes church-reveal{from{opacity:.55;translate:0 3px}to{opacity:1;translate:0}}
+}
+
+/* Locks and counters share the same palette in lists, reports and forms. */
+[data-visibility=Public],[data-filter-slot=Public]{--slot-tone:#20b592;--slot-ink:#91f5d5}
+[data-visibility=Private],[data-filter-slot=Private]{--slot-tone:#f8ad28;--slot-ink:#ffda8b}
+html[data-theme=light] :is([data-visibility=Public],[data-filter-slot=Public]){--slot-ink:#075342}
+html[data-theme=light] :is([data-visibility=Private],[data-filter-slot=Private]){--slot-ink:#714100}
+:is([data-visibility=Public],[data-visibility=Private]),.mass-desk .slot-counts button[data-filter-slot]{
+ background:color-mix(in srgb,var(--slot-tone) 17%,transparent);
+ border:1px solid color-mix(in srgb,var(--slot-tone) 55%,transparent);
+ color:var(--slot-ink);border-radius:11px
+}
+.mass-desk .slot-counts,.slot-items{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mass-desk .slot-counts button[data-filter-slot]{font:650 14px system-ui;min-height:40px;padding:4px 9px}
+.mass-desk .slot-counts button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--slot-ink)}
+.mass-desk .summary-period{margin-top:12px}
+.mass-desk .summary-period h4{margin:0 0 6px}
+.mass-desk .church-summary .slot-day{padding:0;text-align:left;background:none;border:0}
+.slot-day small{display:block;color:var(--desk-muted);font-weight:500}
+.mass-desk :is(.week-slot,.summary-slot){display:inline-flex;align-items:stretch;max-width:100%;color:var(--slot-ink)}
+.mass-desk .compact-week .week-slot .week-chip,.mass-desk .summary-slot button[data-jump],
+.mass-desk .compact-week .week-slot .slot-lock,.mass-desk .summary-slot .slot-lock,.correction-screen .compare .slot-lock{
+ background:none;color:var(--slot-ink);padding:3px 7px;border:0;min-width:0;font:700 16px system-ui
+}
+.mass-desk :is(.compact-week .week-slot,.summary-slot) button.slot-lock,.correction-screen .compare button.slot-lock{
+ display:grid;place-items:center;min-width:42px;min-height:44px;border-left:1px solid var(--slot-tone);border-radius:0 9px 9px 0
+}
+.mass-desk .mass-edit-form .occasion-time{grid-template-columns:minmax(0,145px) minmax(0,200px) 44px 44px;gap:4px;padding:4px;max-width:465px}
+.mass-desk .occasion-editor .occasion-time button.slot-lock{grid-column:3;grid-row:1;color:var(--slot-ink);border-color:var(--slot-tone);padding:0}
+.mass-desk .occasion-time button[aria-label="Remove Mass"]{grid-column:4;grid-row:1}
+.date-summary b[data-visibility],.correction-screen .compare [data-visibility]:not([data-visibility=""]),.mass-church-list small[data-visibility]:not([data-visibility=""]){display:inline-block;padding:3px 6px;margin:2px}
+.correction-screen .compare button.slot-lock{border:0;margin:auto}
+.mass-desk .visibility-change{outline:2px dashed var(--slot-ink);outline-offset:1px}
+.mass-desk .slot-focus{box-shadow:0 0 0 3px var(--church-mint)}
+@media(max-width:480px){
+ .mass-desk .mass-edit-form .occasion-time{grid-template-columns:minmax(0,1fr) 44px 44px}
+ .mass-desk .occasion-time select{grid-row:2;grid-column:1/-1}
+ .mass-desk .occasion-editor .occasion-time button.slot-lock{grid-column:2}
+ .mass-desk .occasion-time button[aria-label="Remove Mass"]{grid-column:3}
+ .mass-desk .slot-line{grid-template-columns:52px minmax(0,1fr);gap:4px}
+ .mass-desk [data-period=date] .slot-line{grid-template-columns:minmax(0,1fr)}
+ .mass-desk [data-period=date] .slot-day{min-height:44px}
+ .mass-desk .summary-slot button[data-jump]{padding-inline:4px;font-size:15px}
 }

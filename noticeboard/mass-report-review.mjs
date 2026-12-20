@@ -1,3 +1,4 @@
+import {lock,toggleSaved} from './mass-slots.mjs?v=1.1.404';
 import {esc} from './shared.mjs?v=1.1.252';
 
 const days={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
@@ -17,6 +18,7 @@ export async function openMassReview(root,call,context,list,edit,direct=false){
  root.append(popup);
  const body=popup.querySelector('.correction-body'),actions=popup.querySelector('.decisions');
  const status=popup.querySelector('[role=status]'),close=popup.querySelector('.bag-close');
+ let visibilitySaved=false;
  let sending=false,done=false,step='review',openSchedule=null;
  const link=new URL(location.href);
  const base=new URL(link);
@@ -30,7 +32,7 @@ export async function openMassReview(root,call,context,list,edit,direct=false){
   popup.close();
   popup.remove();
   if(openSchedule)edit(openSchedule);
-  else if(done||direct)list().catch(error=>{
+  else if(done||direct||visibilitySaved)list().catch(error=>{
    const note=document.createElement('p');note.setAttribute('role','alert');note.textContent=error.message;root.prepend(note);
   });
  }
@@ -67,7 +69,7 @@ export async function openMassReview(root,call,context,list,edit,direct=false){
  const current=()=>rule(entry.weekday,entry.kind);
  const limits=()=>[entry.validFrom&&'From '+formatDate(entry.validFrom),entry.validUntil&&'Until '+formatDate(entry.validUntil)].filter(Boolean).join(' / ');
  const alternate=()=>entry&&source.suggestedTime&&source.suggestedTime!==entry.time;
- const comparison=(time,label)=>`<div class="compare"><div><small>Current time</small><strong>${esc(entry.time)}</strong></div>${time?`<span aria-hidden="true">→</span><div><small>${label}</small><strong>${esc(time)}</strong></div>`:''}</div>`;
+ const comparison=(time,label)=>`<div class="compare"><div data-visibility="${esc(entry.visibility||'')}"><small>Current time · ${esc(entry.visibility||'')}</small><strong>${esc(entry.time)}</strong></div>${time?`<span aria-hidden="true">→</span><div><small>${label}</small><strong>${esc(time)}</strong></div>`:''}</div>`;
  function review(){
   if(data.unavailable||data.expired||!report){
    screen('review',`<h3>Report unavailable</h3><p>${esc(data.message||'This report is no longer available. No changes were made.')}</p>`);
@@ -96,6 +98,19 @@ export async function openMassReview(root,call,context,list,edit,direct=false){
     <p>Reported schedule · ${esc([source.kind,source.weekday||source.date,source.time].filter(Boolean).join(' · '))}</p>
     <p>Report ID · ${esc(report.id)}</p>
    </details>`);
+  if(entry.visibility&&!resolved){
+   const current=body.querySelector('[data-visibility]');
+   current.insertAdjacentHTML('beforeend',lock(entry.visibility,entry.scope+' · '+entry.time));
+   current.querySelector('.slot-lock').onclick=async()=>{
+    if(sending)return;
+    sending=true;actions.inert=true;
+    try{
+     const next=await toggleSaved(call,{...data.church,revision:data.revision},entry.scope,entry.time,entry.visibility);
+     if(next){data.revision++;entry.visibility=next;visibilitySaved=true;review();status.textContent='Visibility saved. Report still open.'}
+    }catch(error){status.textContent=error.message}
+    finally{sending=false;actions.inert=false}
+   };
+  }
   if(resolved){button('Close',dismiss,true);return}
   if(alternate())button('Accept suggested time',()=>confirmChange(source.suggestedTime),true);
   button('Enter another time',editTime,!alternate());
@@ -127,7 +142,7 @@ export async function openMassReview(root,call,context,list,edit,direct=false){
    <p><b>${esc(scope)}</b></p>
    ${season===entry.kind&&limits()?'<p>'+esc(limits())+'</p>':''}
    <p>${special&&!data.repeat?'Only this date changes.':'This changes the whole series. Separate date overrides still take priority.'}</p>
-   <p>Check visibility after saving. Public schedules update at 10 pm Malta time.</p>`);
+   <p>A changed time starts private. Public schedules update at 10 pm Malta time.</p>`);
   button(correct?'Confirm correct':'Confirm change',async()=>{
    if(sending)return;
    sending=true;close.disabled=true;
@@ -137,7 +152,7 @@ export async function openMassReview(root,call,context,list,edit,direct=false){
     await call(suffix,'POST',{action:correct?'correct':'save',time,...(!special&&{weekday,season}),revision:data.revision,reportIds:[report.id]});
     done=true;
     screen('done',correct?`<h3>Report closed</h3><p>The timetable is unchanged.</p>`:
-     `<h3>Change saved</h3><p>${esc(scope)} · ${esc(time)}</p><p>Check visibility in the timetable. Public changes are published at 10 pm Malta time.</p>`);
+     `<h3>Change saved</h3><p>${esc(scope)} · ${esc(time)}</p><p>The changed time is private. Review visibility in the timetable. Public changes are published at 10 pm Malta time.</p>`);
     button('Done',dismiss,true);
    }catch(error){status.textContent=error.message;buttons.forEach(b=>b.disabled=false)}
    finally{sending=false;close.disabled=false}

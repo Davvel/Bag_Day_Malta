@@ -1,3 +1,4 @@
+import {lock,totals,toggleSaved,savedVisibility} from './mass-slots.mjs?v=1.1.404';
 import {readMassWorkbook} from './mass-workbook.mjs?v=1.1.356';
 import {esc} from './shared.mjs?v=1.1.252';
 
@@ -39,8 +40,7 @@ function savedGroups(church){
  return groups;
 }
 function isPublic(church,scope,time){
- const record=church.visibility?.[scope+'|'+time];
- return record?.value==='Public'&&record.entryId===church.entryIds?.[scope]?.[time];
+ return savedVisibility(church,scope,time)==='Public';
 }
 function visibility(church,scope,group){
  if(!group)return '';
@@ -64,28 +64,25 @@ function cardMarkup(church,groups,state,inRange,filterModified){
  }
  if(filterModified&&!count)return {html:'',count};
  const sections=[];
- for(const period of ['winter','summer']){
-  const rows=[];
-  for(const day of weekdays){
-   const group=slots.get(period+':'+day);
-   if(!group)continue;
-   const value=groupLabel(group);
-   const last=rows.at(-1);
-   if(last&&last.value===value&&weekdays.indexOf(last.end)+1===weekdays.indexOf(day))last.end=day;
-   else rows.push({start:day,end:day,value});
-  }
-  if(rows.length){
-   const label=period==='winter'?'Winter':'Summer';
-   sections.push('<h4>'+label+(church.schedules[period].enabled?'':' · Disabled')+'</h4>'+
-    rows.map(({start,end,value})=>'<div class="slot-line"><b>'+start+(start===end?'':'–'+end)+'</b><span>'+esc(value)+'</span></div>').join(''));
-  }
+ for(const period of ['winter','summer','date']){
+  const keys=period==='date'?[...slots.keys()].filter(k=>k.startsWith('date:')).sort():weekdays.map(day=>period+':'+day).filter(k=>slots.has(k));
+  if(!keys.length)continue;
+  const title=period==='date'?'Special dates':period==='winter'?'Winter':'Summer';
+  const disabled=period!=='date'&&!church.schedules[period].enabled;
+  const rows=keys.map(scope=>{
+   const group=slots.get(scope),day=scope.split(':')[1];
+   const label=period==='date'?dateNames.format(new Date(day)):day;
+   const occasion=period==='date'?church.exceptionInfo?.[day]?.label:'';
+   const jump=time=>`data-jump="${esc(scope)}" data-time="${esc(time)}" type="button"`;
+   const chips=group.times.map(time=>{
+    const value=savedVisibility(church,scope,time);
+    const text=timesLabel({[time]:group.languages[time]?.length?group.languages[time]:['mt']});
+    return `<span class="summary-slot" data-visibility="${value}"><button ${jump(time)}>${esc(text)}</button>${lock(value,scope+' · '+time)}</span>`;
+   }).join('');
+   return `<div class="slot-line"><button class="slot-day" ${jump(group.times[0]||'')}>${esc(label)}${occasion?'<small>'+esc(occasion)+'</small>':''}</button><div class="slot-items">${chips||'<button '+jump('')+'>No Mass</button>'}</div></div>`;
+  });
+  sections.push(`<section class="summary-period" data-period="${period}"><h4>${title}${disabled?' · Disabled':''}</h4><div class="slot-counts"></div>${rows.join('')}</section>`);
  }
- const dates=[...slots.keys()].filter(k=>k.startsWith('date:')).sort();
- if(dates.length)sections.push('<h4>Special dates</h4>'+dates.map(key=>{
-  const date=key.slice(5),info=church.exceptionInfo?.[date];
-  return '<div class="slot-line"><b>'+esc(dateNames.format(new Date(date)))+'</b><span>'+
-   esc([info?.label,groupLabel(slots.get(key))].filter(Boolean).join(' · '))+'</span></div>';
- }).join(''));
  const last=state.last===church.id;
  const id=esc(church.id);
  const status=church.publicationPending===true?'Awaiting update':church.publicationPending===false?'Up to date':'';
@@ -101,7 +98,7 @@ function cardMarkup(church,groups,state,inRange,filterModified){
   <div class="church-flags">
    ${reports?`<button class="report-count" type="button" data-open-reports="${id}">${reports} open report${reports===1?'':'s'}</button>`:''}
    ${status?`<span class="release-state" data-pending="${church.publicationPending}">${status}</span>`:''}
-   <span>${publicCount} public · ${privateCount} private</span>
+   <div class="slot-counts">${totals(publicCount,privateCount)}</div>
    ${last?'<span class="last-church">Last opened</span>':''}
    ${reasons.length?'<span>Needs review</span>':''}
   </div>
@@ -126,6 +123,48 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
  const preview=panel.querySelector('[data-import-preview]'),review=panel.querySelector('[data-visibility-review]');
  let rows,comparison,publication;
  let churches=initialChurches,visibleIds=new Set(churches.map(church=>church.id));
+ const overall=document.createElement('div');
+ overall.className='slot-counts';
+ panel.querySelector('.mass-result-count').after(overall);
+ function filterCards(){
+  const {value,id,period}=state.visibilityFilter||{};
+  for(const card of details.querySelectorAll('.church-summary')){
+   const match=!id||card.dataset.church===id;
+   const selected=match?value:'';
+   for(const btn of card.querySelectorAll('.church-flags [data-filter-slot]'))btn.setAttribute('aria-pressed',String(!!id&&!period&&selected===btn.dataset.filterSlot));
+   for(const section of card.querySelectorAll('.summary-period')){
+    const active=selected&&(!period||period===section.dataset.period)?selected:'';
+    const chips=[...section.querySelectorAll('.summary-slot')];
+    const pub=chips.filter(el=>el.dataset.visibility==='Public').length;
+    section.querySelector('.slot-counts').innerHTML=totals(pub,chips.length-pub,period&&active);
+    for(const chip of chips)chip.hidden=!!active&&chip.dataset.visibility!==active;
+    for(const line of section.querySelectorAll('.slot-line')){
+     const first=line.querySelector('.summary-slot:not([hidden]) [data-jump]');
+     line.hidden=!!active&&!first;
+     if(first)line.querySelector('.slot-day').dataset.time=first.dataset.time;
+    }
+    section.hidden=!!active&&!section.querySelector('.slot-line:not([hidden])')&&!period;
+   }
+   card.hidden=!!value&&!id&&!card.querySelector('.summary-slot:not([hidden])');
+   if(selected&&!card.hidden){
+    state.expanded.add(card.dataset.church);
+    card.querySelector('.church-preview').hidden=false;
+    card.querySelector('.church-name').setAttribute('aria-expanded','true');
+   }
+  }
+  const shown=details.querySelectorAll('.church-summary:not([hidden])').length;
+  panel.querySelector('.mass-result-count').textContent=shown?shown+' of '+churches.length+' churches':churches.length?'No churches match these filters.':'No churches added yet.';
+  for(const btn of overall.querySelectorAll('button'))btn.setAttribute('aria-pressed',String(!id&&btn.dataset.filterSlot===value));
+ }
+ function filterClick(e){
+  const btn=e.target.closest('[data-filter-slot]');
+  if(!btn)return;
+  const next={value:btn.dataset.filterSlot,id:btn.closest('article')?.dataset.church,period:btn.closest('.summary-period')?.dataset.period};
+  state.visibilityFilter=JSON.stringify(next)===JSON.stringify(state.visibilityFilter)?null:next;
+  filterCards();
+ }
+ overall.onclick=filterClick;
+ details.onclick=filterClick;
  function updateVisibilitySummary(){
   let publicCount=0,privateCount=0;
   for(const church of churches){
@@ -136,6 +175,8 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
     }
    }
   }
+  overall.hidden=!!(publication||comparison);
+  overall.innerHTML=totals(publicCount,privateCount);
   visibilitySummary.textContent=publicCount+' Public · '+privateCount+' Private in saved schedules';
  }
  function clearApproval(){
@@ -173,14 +214,37 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
   const cards=!comparison&&!publication;
   panel.querySelector('[data-stop-comparison]').hidden=!comparison||!!publication;
   if(cards){
-   let total=0;
    details.innerHTML=churches.filter(c=>visibleIds.has(c.id)).map(c=>{
     const card=cardMarkup(c,savedGroups(c),state,inRange,filterModified);
     matchingTimes+=card.count;
-    if(card.html)total++;
     return card.html;
    }).join('');
-   panel.querySelector('.mass-result-count').textContent=total?total+' of '+churches.length+' churches':churches.length?'No churches match these filters.':'No churches added yet.';
+   filterCards();
+   for(const card of details.querySelectorAll('.church-summary')){
+    const church=churches.find(c=>c.id===card.dataset.church);
+    for(const button of card.querySelectorAll('[data-jump]')){
+     button.onclick=()=>editChurch(church,{scope:button.dataset.jump,time:button.dataset.time});
+    }
+    for(const button of card.querySelectorAll('.slot-lock')){
+     button.onclick=async()=>{
+      if(panel.dataset.busy)return;
+      const chip=button.closest('.summary-slot');
+      const {jump:scope,time}=chip.querySelector('[data-jump]').dataset;
+      panel.dataset.busy='true';button.disabled=true;
+      try{
+       const value=await toggleSaved(call,church,scope,time,chip.dataset.visibility);
+       if(!value)return;
+       const y=card.getBoundingClientRect().top;
+       churches=(await call()).churches.sort((a,b)=>a.name.localeCompare(b.name));
+       renderGrid();
+       const restored=[...details.querySelectorAll('article')].find(el=>el.dataset.church===church.id);
+       if(restored&&!restored.hidden)window.scrollBy(0,restored.getBoundingClientRect().top-y);
+       feedback.textContent='Visibility saved. Public schedules update at 10 pm Malta time.';
+      }catch(error){alert(error.message)}
+      finally{delete panel.dataset.busy;button.disabled=false}
+     };
+    }
+   }
    for(const button of details.querySelectorAll('.church-name')){
     button.onclick=()=>{
      const card=button.closest('article'),id=card.dataset.church;

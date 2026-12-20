@@ -49,10 +49,10 @@ export function weeklyEditor(form,church,editors,showSection,changed){
     const items=draft[season][day];
     return `<div class="week-day" data-day="${day}" data-changed="${!same(items,original[season][day])}">
      <b>${day}</b><div class="week-times">
-     ${items.map(({time,codes},index)=>{
+     ${items.map(({time,codes,id},index)=>{
       const language=codes.length?languageLabel(codes):'Not recorded';
       const badge=codes.join()!=='mt'?'<small>'+esc(codes.join('/').toUpperCase()||'?')+'</small>':'';
-      return `<button type="button" class="week-chip" data-index="${index}" aria-label="Edit ${names[day]} ${esc(time)} · ${esc(language)}">${esc(time)}${badge}</button>`;
+      return `<span class="week-slot" data-id="${esc(id||'')}" data-scope="${season}:${day}" data-clock="${esc(time)}"><button type="button" class="week-chip"  data-index="${index}" aria-label="Edit ${names[day]} ${esc(time)} · ${esc(language)}">${esc(time)}${badge}</button></span>`;
      }).join('')||'<span>No Mass</span>'}</div>
      <button type="button" data-add aria-label="Add Mass on ${names[day]}">+</button></div>`;
    }).join('')+`<div class="week-tools"><button type="button" data-copy>Copy days</button>

@@ -1,7 +1,8 @@
-import {weeklyEditor} from './mass-week.mjs?v=1.1.401';
+import {visibilityEditor} from './mass-slots.mjs?v=1.1.404';
+import {weeklyEditor} from './mass-week.mjs?v=1.1.404';
 import {portalVersion} from './staff-version.mjs?v=1.1.362';
-import {setupMassCuration} from './mass-curation.mjs?v=1.1.401';
-import {openMassReview} from './mass-report-review.mjs?v=1.1.399';
+import {setupMassCuration} from './mass-curation.mjs?v=1.1.404';
+import {openMassReview} from './mass-report-review.mjs?v=1.1.404';
 import {esc,request} from './shared.mjs?v=1.1.252';
 import {specialDateEditor} from './mass-dates.mjs?v=1.1.402';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -56,7 +57,7 @@ export async function massDesk(root,page,token,back,reviewContext){
    try{
     const {items,more}=await call('/reports?'+new URLSearchParams({status:reportStatus,offset:reportOffset,...(reportChurch&&{church:reportChurch})}));
     if(!panel.isConnected||requestId!==sequence)return;
-    results.innerHTML=items.length?'<ul class="mass-church-list">'+items.map(item=>'<li><div><strong>'+esc(item.snapshot.church)+'</strong><small>Reported: '+esc(scheduleLabel(item.snapshot)+' \u00b7 '+item.occurrence_date)+'</small><small>Current: '+esc(scheduleLabel(item.current))+'</small><small>'+esc([item.status,reportDate.format(new Date(item.reported_at)),item.reporter_name,item.reporter_email].filter(Boolean).join(' \u00b7 '))+'</small></div><button type="button" class="mass-secondary">Review Mass time</button></li>').join('')+'</ul>':'<p>No reports with this status.</p>';
+    results.innerHTML=items.length?'<ul class="mass-church-list">'+items.map(item=>'<li><div><strong>'+esc(item.snapshot.church)+'</strong><small>Reported: '+esc(scheduleLabel(item.snapshot)+' \u00b7 '+item.occurrence_date)+'</small><small data-visibility="' + esc(item.current?.visibility||'') + '">Current: '+esc([scheduleLabel(item.current),item.current?.visibility].filter(Boolean).join(' · '))+'</small><small>'+esc([item.status,reportDate.format(new Date(item.reported_at)),item.reporter_name,item.reporter_email].filter(Boolean).join(' \u00b7 '))+'</small></div><button type="button" class="mass-secondary">Review Mass time</button></li>').join('')+'</ul>':'<p>No reports with this status.</p>';
     results.querySelectorAll('button').forEach((button,index)=>{
      const item=items[index];
      button.onclick=async()=>{
@@ -240,7 +241,7 @@ export async function massDesk(root,page,token,back,reviewContext){
    const done=document.createElement('button');done.textContent='Mark reviewed';done.onclick=async()=>{done.disabled=true;try{await call('/research','POST',{findingId:finding.findingId,status:'reviewed'});await list()}catch(e){status.textContent=e.message;done.disabled=false}};section.append(done);research.append(section);
   }
  }
- function edit(c){
+ function edit(c,target){
   remember(c);
   window.scrollTo({top:0,behavior:'instant'});
   const field=(title,key,value,type='text')=>'<label>'+title+'<input name="'+key+'" type="'+type+'" '+(type==='number'?'step="any"':'')+' value="'+esc(String(value??''))+'"></label>';
@@ -361,10 +362,12 @@ export async function massDesk(root,page,token,back,reviewContext){
   notice.className='week-status';notice.setAttribute('role','status');
   actions.prepend(notice);
   const weekly=weeklyEditor(form,c,seasonEditors,showSection,markChanges);
+  const slots=visibilityEditor(form,c,markChanges);
   const snapshot=()=>JSON.stringify([...form.querySelectorAll('input,select,textarea')].map(el=>[el.name,el.type==='checkbox'?el.checked:el.value]));
   const initial=snapshot();
-  const dirty=()=>weekly.dirty()||snapshot()!==initial;
+  const dirty=()=>slots.changes().length>0||weekly.dirty()||snapshot()!==initial;
   function markChanges(){
+   slots.update();
    const pending=dirty();
    notice.textContent=pending?'Unsaved changes':'';
    form.classList.toggle('has-edits',pending);
@@ -383,6 +386,28 @@ export async function massDesk(root,page,token,back,reviewContext){
   form.addEventListener('input',markChanges);
   form.addEventListener('change',markChanges);
   form.addEventListener('click',()=>queueMicrotask(markChanges));
+  if(target?.scope){
+   const [period,key]=target.scope.split(':');
+   const section=period==='date'?specialDates:seasonEditors[period].group;
+   showSection(section);
+   let active;
+   if(period==='date'){
+    const date=[...section.querySelectorAll('.mass-override-date')].find(input=>input.value===key);
+    if(date){
+     dates.reveal(date);
+     active=[...date.closest('.occasion').querySelectorAll('input[type=time]')].find(input=>input.value===target.time)||date;
+    }
+   }else{
+    active=[...section.querySelectorAll('.week-slot')].find(row=>row.dataset.scope===target.scope&&row.dataset.clock===target.time)?.querySelector('.week-chip');
+   }
+   if(active){
+    active.classList.add('slot-focus');
+    setTimeout(()=>active.classList.remove('slot-focus'),1800);
+    active.scrollIntoView({block:'center',behavior:'instant'});
+    active.focus({preventScroll:true});
+    if(period!=='date')active.click();
+   }
+  }
   form.onsubmit=async e=>{e.preventDefault();const button=root.querySelector('#saveMass');button.disabled=true;
    try{
     const values=Object.fromEntries(new FormData(form)),times={},languages={},exceptions={},exceptionLanguages={},exceptionInfo={},schedules={},entryIds={};
@@ -400,7 +425,7 @@ export async function massDesk(root,page,token,back,reviewContext){
     }
     const seasonRule=mode.value==='eu-dst'?{mode:'eu-dst'}:mode.value==='last-sunday'?{mode:'last-sunday',summerMonth:Number(values.summerMonth),winterMonth:Number(values.winterMonth)}:{mode:'annual',summerStart:values.summerStart,winterStart:values.winterStart};
     dates.collect(exceptions,exceptionLanguages,exceptionInfo,entryIds);
-    await call(c.id?'/'+c.id:'',c.id?'PATCH':'POST',{...c,name:values.name,address:values.address,entryIds,lat:values.lat===''?null:Number(values.lat),lon:values.lon===''?null:Number(values.lon),review:!!values.review,checked:new Date().toISOString().slice(0,10),times,languages,exceptions,exceptionLanguages,exceptionInfo,schedules,seasonRule});await list('Changes saved. Check visibility under Administration before publishing.');
+    await call(c.id?'/'+c.id:'',c.id?'PATCH':'POST',{...c,visibilityChanges:slots.changes(),name:values.name,address:values.address,entryIds,lat:values.lat===''?null:Number(values.lat),lon:values.lon===''?null:Number(values.lon),review:!!values.review,checked:new Date().toISOString().slice(0,10),times,languages,exceptions,exceptionLanguages,exceptionInfo,schedules,seasonRule});await list('Changes saved. Public schedules update at 10 pm Malta time.');
    }catch(e){error.textContent=e.message;button.disabled=false}
   };
  }
