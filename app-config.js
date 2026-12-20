@@ -1,12 +1,12 @@
 /* Single source of truth for the frontend release. Change the version here only. */
 (()=>{
  const staffVersions=Object.freeze({
-  church:'1.1.401',
+  church:'1.1.402',
   council:'1.1.362',
   police:'1.1.362',
   admin:'1.1.371'
  });
- const config=Object.freeze({version:'1.1.401',staffVersions,splashEnabled:false});
+ const config=Object.freeze({version:'1.1.402',staffVersions,splashEnabled:false});
  globalThis.BAG_DAY_CONFIG=config;
  if(typeof document==='undefined')return; // Also imported by the offline workers.
  function showVersion(){
