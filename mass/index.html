@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.405"></script>
+<head><script src="../app-config.js?v=1.1.406"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -45,7 +45,7 @@
     @media(prefers-reduced-motion:reduce){.search-ribbon,.ribbon-toggle svg{transition:none}}
     #nearbyQuestion{width:100%;text-align:center;overflow-wrap:anywhere}
     #nearbyQuestion span{display:block}
-    #locationSwitch{--progress:0;--handle:32px;--rest:calc(100% - var(--handle) - max(82px,26%));--small:22%;--split:calc(var(--rest) - (var(--rest) - var(--small))*var(--progress));position:relative;grid-column:1/-1;display:grid;grid-template-columns:var(--split) var(--handle) minmax(0,1fr);grid-template-rows:44px;height:46px;isolation:isolate;border:1px solid var(--edge);border-radius:11px;background:var(--page);touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
+    #locationSwitch{--progress:0;--handle:32px;--rest:calc(100% - var(--handle) - max(82px,26%));--small:22%;--split:calc(var(--rest) - (var(--rest) - var(--small))*var(--progress));position:relative;grid-column:1/-1;display:grid;grid-template-columns:var(--split) var(--handle) minmax(0,1fr);grid-template-rows:1fr;height:calc(46px + 8px * var(--progress));isolation:isolate;border:1px solid var(--edge);border-radius:11px;background:var(--page);touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}
     #locationSwitch::before,#locationSwitch::after{content:"";position:absolute;inset:0 calc((100% - var(--handle) - var(--rest))*(1 - var(--progress))) 0 calc(var(--small)*var(--progress));border-radius:10px;pointer-events:none}
     #locationSwitch::before{background:color-mix(in srgb,var(--mint) 24%,var(--panel));box-shadow:inset 0 0 10px color-mix(in srgb,var(--mint) 15%,transparent);z-index:-1}
     #locationSwitch::after{border:2px solid #ffda61;z-index:2}
@@ -83,7 +83,17 @@
     #searchGps svg{display:block;width:17px;height:17px;color:var(--muted)}
     #searchGps[data-gps-state=confirmed] svg{color:#08784b}
     :root[data-theme=dark] #searchGps[data-gps-state=confirmed] svg{color:#58e2a2}
-    #locationRadius{position:absolute;inset:5px 5px 5px 42%;opacity:clamp(0,calc(5*var(--progress) - 4),1);display:grid;grid-template-columns:1fr minmax(58px,42%) 1fr;pointer-events:none}
+    #locationRadius{position:absolute;inset:3px 4px 3px min(42%,calc(100% - 154px));opacity:clamp(0,calc(5*var(--progress) - 4),1);display:grid;grid-template-columns:minmax(44px,1fr) minmax(58px,39%) minmax(44px,1fr);pointer-events:none}
+    #locationSwitch[data-gps] #gpsMode{max-width:calc(100% - 154px)}
+    #quickCalendar{min-width:44px}
+    @media(max-width:410px){
+      #locationSwitch{height:calc(46px + 48px * var(--progress))}
+      #locationSwitch.preview-gps #gpsMode{height:44px;width:100%;max-width:100%;flex-direction:row;gap:6px}
+      #locationSwitch.preview-gps #locationRadius{inset:auto 5px 3px 4px;height:46px}
+      #locationSwitch.preview-gps .gps-area{min-width:0}
+      #locationSwitch.preview-gps #searchGps{flex:none}
+      #locationHandle::before{inset:auto;height:32px}
+    }
     #locationSwitch[data-gps] #locationRadius{pointer-events:auto}
     #locationRadius button:disabled{opacity:.45}
     #locationRadius button,#locationRadius .radius-select{width:100%;min-width:0;height:100%;min-height:0}
@@ -156,7 +166,7 @@
     .church-extra{overflow:clip}
     .church-extra:empty::before{content:"";display:block;height:10px}
     .church-extra>.church-day:first-child{border-top:1px solid color-mix(in srgb,var(--edge),transparent 55%)}
-    .church-more{appearance:none;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--muted)}
+    .church-more{min-height:44px;min-width:44px;appearance:none;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--muted)}
     html.resizing-churches{overflow-anchor:none}
     .church-times{margin-inline-start:16px}
     .church-directions-icon{width:18px;height:18px;vertical-align:-4px}
@@ -166,7 +176,7 @@
     .church-time-row{display:flex;align-items:center;flex-wrap:wrap;gap:0 8px}
     .church-time-row .started{margin-block:3px;white-space:nowrap;background:#ffe9a6;color:#000;font-size:13px;font-weight:650}
     .church-time-row .church-report-flag{margin-inline-start:auto}
-    .church-row .church-report-flag{display:inline-grid;place-items:center;min-width:36px;min-height:44px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer}
+    .church-row .church-report-flag{display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted);cursor:pointer}
     .church-report-flag svg{width:20px;height:20px}
     .church-link{display:inline-block;align-content:center;min-height:44px;color:var(--mint);text-decoration:none}
     .church-name .church-link{display:flex;align-items:center;min-width:0}
@@ -176,7 +186,7 @@
     .church-time-note{flex-basis:100%}
     .church-meta{display:flex;align-items:center;flex-wrap:wrap;gap:0 5px;margin:0;color:var(--muted)}
     .church-meta strong{color:var(--ink);font-weight:750;overflow-wrap:anywhere}
-    .church-distance{min-height:32px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:14px;text-align:left;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
+    .church-distance{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:14px;text-align:left;text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
     .church-time-row+.church-time-row{border-top:1px solid color-mix(in srgb,var(--edge),transparent 55%)}
     .church-time-toggle{min-width:44px;min-height:44px;padding:0;border:0;border-radius:4px;background:none;color:var(--ink);font:inherit;font-size:clamp(21px,5.8vw,25px);font-weight:750;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer;text-decoration:underline dotted var(--muted) 1px;text-underline-offset:4px}
     .church-time-toggle:hover{text-decoration-color:var(--mint)}
@@ -323,7 +333,6 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     .empty-search-action:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px}
     .empty-search-action svg{width:24px;height:24px;flex:none}
     .empty-search .empty-search-actions:has(button:not([hidden])){margin-top:12px}
-    #tomorrowTitle{border-top:3px solid var(--mint);margin:16px 0 12px;padding-top:12px;font-size:clamp(16px,5vw,22px)}
     .picker-backdrop{background:#020b14e8;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
     .calendar-day:disabled{opacity:.25;cursor:default}
     .month-navigation button:disabled{opacity:.3;cursor:default}
@@ -566,18 +575,13 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     </section>
   </div>
   <p id="churchSelectionNotice" class="status" role="status" hidden></p>
-  <p id="catalogueNotice" class="empty-search" role="status" hidden></p>
-  <h2 id="tomorrowTitle" tabindex="-1" hidden></h2>
   <p id="resultCount" role="status" hidden></p>
   <section id="recommendation" hidden aria-labelledby="startingSoonTitle"></section>
   <div id="emptySearch" class="empty-search" hidden>
     <p id="emptySearchMessage" role="status"></p>
     <p id="emptySearchFilters"></p>
-    <p id="emptySearchHint" hidden></p>
-    <p id="emptySearchClock"></p>
     <div class="empty-search-actions">
-      <button id="searchEveningInline" class="empty-search-action" type="button" aria-controls="upcoming" hidden>Search this evening</button>
-      <button id="seeTomorrowInline" class="empty-search-action" type="button" aria-controls="upcoming" hidden>Check for mass tomorrow morning</button>
+      <button id="adjustEmptySearch" class="empty-search-action" type="button" aria-controls="upcoming" hidden></button>
     </div>
   </div>
   <section id="upcoming" hidden aria-label="Upcoming Masses">
@@ -619,7 +623,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Search other localities…"></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.405"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.406"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
