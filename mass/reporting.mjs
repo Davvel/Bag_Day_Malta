@@ -66,12 +66,19 @@ function loadGoogle(){
   document.head.append(script);
  });
 }
+function publishedTime(mass){
+ const line=element('p','Current Mass time: ');
+ line.className='published-time';
+ line.append(element('strong',mass.displayTime||mass.time));
+ return line;
+}
 function confirmReport(mass,credential,dailyLimitExempt){
  const status=element('p');
  status.setAttribute('role','status');
  const timeLabel=element('label','Suggested time (optional)');
  const suggested=element('input');
  suggested.type='time';
+ suggested.value=mass.time;
  timeLabel.append(suggested);
  const commentLabel=element('label','Comment (optional, up to 500 characters)');
  const comment=element('textarea');
@@ -82,14 +89,13 @@ function confirmReport(mass,credential,dailyLimitExempt){
  const report=button('Send report',async()=>{
   if(submitting)return;
   if(!dailyLimitExempt&&reportedToday()){notice('Report a Mass time',dailyMessage);return}
-  suggested.setCustomValidity(suggested.value===mass.time?'Choose a different time or leave this blank.':'');
   if(!suggested.reportValidity())return;
   submitting=true;
   suggested.disabled=comment.disabled=true;
   report.disabled=cancel.disabled=true;
   try{
    const result=await request('reports',{credential,churchId:mass.churchId,entryId:mass.entryId,time:mass.time,
-    occurrenceDate:mass.occurrenceDate,viewedDate:mass.viewedDate,suggestedTime:suggested.value,comment:comment.value.trim()});
+    occurrenceDate:mass.occurrenceDate,viewedDate:mass.viewedDate,suggestedTime:suggested.value===mass.time?'':suggested.value,comment:comment.value.trim()});
    if(!dailyLimitExempt)recordSuccess(result.reportDate);
    notice('Report recorded','Thank you. Your report is awaiting verification.');
   }catch(error){status.textContent=error.message}
@@ -99,7 +105,7 @@ function confirmReport(mass,credential,dailyLimitExempt){
  actions.className='mass-report-actions';
  actions.append(cancel,report);
  show('Report incorrect time',
-  element('p',mass.churchName+' \u00b7 '+mass.occurrenceDate+' \u00b7 '+mass.displayTime),
+  element('p',mass.churchName+' \u00b7 '+mass.occurrenceDate),publishedTime(mass),
   timeLabel,commentLabel,
   element('p','Your report and email address are shared with the reviewing office. Changes require verification.'),status,actions);
 }
@@ -116,7 +122,7 @@ export async function openMassReport(mass){
  close.className='bag-close';
  close.setAttribute('aria-label','Close report dialog');
  header.append(reportHeading('Report Incorrect Mass Time'),close);
- show(header,element('p',mass.churchName+' \u00b7 '+(mass.displayTime||mass.time)),
+ show(header,element('p',mass.churchName),publishedTime(mass),
   element('p','Sign in to send a correction.'),box,status);
  try{
   const [config]=await Promise.all([request('report-config'),loadGoogle()]);
