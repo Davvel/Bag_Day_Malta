@@ -1,5 +1,6 @@
+import {weeklyEditor} from './mass-week.mjs?v=1.1.401';
 import {portalVersion} from './staff-version.mjs?v=1.1.362';
-import {setupMassCuration} from './mass-curation.mjs?v=1.1.400';
+import {setupMassCuration} from './mass-curation.mjs?v=1.1.401';
 import {openMassReview} from './mass-report-review.mjs?v=1.1.399';
 import {esc,request} from './shared.mjs?v=1.1.252';
 import {MASS_LANGUAGES,languageLabel,repeatDate,easterOffset} from '../mass/schedule.mjs?v=1.1.396';
@@ -273,7 +274,7 @@ export async function massDesk(root,page,token,back,reviewContext){
    confirmSchedule.type='button';
    confirmSchedule.textContent=c.confirmation?.date?'Reconfirm timetable':'Confirm timetable';
    confirmSchedule.onclick=async()=>{
-    if(!confirm('Confirm all saved seasonal hours and date overrides for this church? Save any changes before confirming.'))return;
+    if(!allowExit()||!confirm('Confirm all saved seasonal hours and date overrides for this church? Save any changes before confirming.'))return;
     confirmSchedule.disabled=true;
     try{const result=await call('/confirm','POST',{churchId:c.id,revision:c.revision});await list(result.message)}
     catch(e){error.textContent=e.message;confirmSchedule.disabled=false}
@@ -286,7 +287,7 @@ export async function massDesk(root,page,token,back,reviewContext){
    confirmed.textContent='Last confirmed: '+c.confirmation.date;
    details.prepend(confirmed);
   }
-  function addTime(container,time='',codes=[],entryId='',showEdit=false){
+  function addTime(container,time='',codes=['mt'],entryId='',showEdit=false){
    const row=document.createElement('div');row.className='mass-time-row';row.dataset.entryId=entryId;
    const input=document.createElement('input');input.type='time';input.step='60';input.value=time;input.required=true;input.setAttribute('aria-label','Mass start time');
    const language=document.createElement('select');language.setAttribute('aria-label','Mass language');language.add(new Option('Not recorded',''));
@@ -307,7 +308,7 @@ export async function massDesk(root,page,token,back,reviewContext){
    const rows=document.createElement('div');rows.className='mass-time-rows';group.append(heading,rows);
    if(showEdit)rows.insertAdjacentHTML('beforebegin','<div class="mass-time-labels" aria-hidden="true"><span>Time</span><span>Language</span></div>');
    else rows.insertAdjacentHTML('afterbegin','<p class="mass-day-empty">No Mass scheduled</p>');
-   const add=document.createElement('button');add.type='button';add.className='mass-secondary mass-add-time';add.textContent='+ Add Mass';add.onclick=()=>{addTime(rows,'',[],'',showEdit);rows.lastElementChild.querySelector('input').focus();};group.append(add);parent.append(group);
+   const add=document.createElement('button');add.type='button';add.className='mass-secondary mass-add-time';add.textContent='+ Add Mass';add.onclick=()=>{addTime(rows,'',['mt'],'',showEdit);rows.lastElementChild.querySelector('input').focus();};group.append(add);parent.append(group);
    for(const time of times||[])addTime(rows,time,langs?.[time]||[],ids?.[time]||'',showEdit);return rows;
   }
   const seasonal=document.createElement('section');seasonal.className='mass-seasonal-editor';
@@ -321,19 +322,15 @@ export async function massDesk(root,page,token,back,reviewContext){
    const entry=c.schedules?.[season]||{};const group=document.createElement('fieldset');group.dataset.season=season;
    group.innerHTML='<legend>'+season[0].toUpperCase()+season.slice(1)+' timetable</legend><div class="mass-season-options"><label class="mass-checkbox-label"><input type="checkbox" class="season-enabled" '+(entry.enabled?'checked':'')+'> Use this '+season+' timetable</label>'+field('Source URL',season+'Source',entry.source,'url')+field('Source last updated (leave blank if unknown)',season+'Updated',entry.sourceUpdated,'date')+field('Valid from (optional)',season+'ValidFrom',entry.validFrom,'date')+field('Valid until (optional)',season+'ValidUntil',entry.validUntil,'date')+'<label class="mass-checkbox-label"><input type="checkbox" class="season-review" '+(entry.review!==false?'checked':'')+'> Needs review</label></div>';
    if(entry.basis==='published-regular'){const note=document.createElement('p');note.textContent='The source publishes one regular timetable. These hours are provisionally used for this season; no separate seasonal hours were disclosed.';group.append(note)}
-   const fullDays={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
    const options=group.querySelector('.mass-season-options');
    const timetableDetails=document.createElement('details');
    timetableDetails.className='mass-edit-management mass-timetable-details';
    timetableDetails.innerHTML='<summary>Timetable details</summary>';
    timetableDetails.append(options,...group.querySelectorAll(':scope > p'));
    const week=document.createElement('div');
-   week.className='mass-week-grid';
-   week.innerHTML='<div class="mass-week-labels" aria-hidden="true"><span>Day</span><span>Time</span><span>Language</span></div>';
-   const rows={};
-   for(const day of days)rows[day]=addDay(week,fullDays[day],entry.times?.[day],entry.languages?.[day],c.entryIds?.[season+':'+day]);
+   week.className='compact-week';
    group.append(week,timetableDetails);
-   seasonEditors[season]={group,rows};seasonal.append(group);
+   seasonEditors[season]={group,week};seasonal.append(group);
   }
   const changeover=document.createElement('details');
   changeover.className='mass-edit-management';
@@ -378,7 +375,7 @@ export async function massDesk(root,page,token,back,reviewContext){
    if(section){showSection(section);const collapsed=event.target.closest('details:not([open])');if(collapsed)collapsed.open=true;}
   },true);
   for(const button of [root.querySelector('#massBack'),root.querySelector('#cancelMass')]){
-   button.onclick=async()=>{try{await list()}catch(e){error.textContent=e.message}};
+   button.onclick=async()=>{if(!allowExit())return;try{await list()}catch(e){error.textContent=e.message}};
   }
   function addDate(date='',times=[],langs={},info={}){
    const group=document.createElement('section');group.className='mass-special-date';
@@ -427,7 +424,7 @@ export async function massDesk(root,page,token,back,reviewContext){
   }
   for(const [date,times] of Object.entries(c.exceptions||{}).sort())addDate(date,times,c.exceptionLanguages?.[date],c.exceptionInfo?.[date]);
   root.querySelector('#addSpecialMassDate').onclick=()=>addDate();
-  if(c.id)root.querySelector('#deleteMass').onclick=async()=>{if(confirm('Delete '+c.name+' and its Mass times?'))try{await call('/'+c.id,'DELETE',{revision:c.revision});await list()}catch(e){error.textContent=e.message}};
+  if(c.id)root.querySelector('#deleteMass').onclick=async()=>{if(allowExit()&&confirm('Delete '+c.name+' and its Mass times?'))try{await call('/'+c.id,'DELETE',{revision:c.revision});await list()}catch(e){error.textContent=e.message}};
   form.elements.review.closest('label').classList.add('mass-checkbox-label');
   const collect=container=>{
    const times=[],languages={},entryIds={};for(const row of container.querySelectorAll('.mass-time-row')){
@@ -435,12 +432,38 @@ export async function massDesk(root,page,token,back,reviewContext){
     const value=row.querySelector('select').value;if(value)languages[time]=value.split(',');
    }return {times:times.sort(),languages,entryIds};
   };
+  const notice=document.createElement('span');
+  notice.className='week-status';notice.setAttribute('role','status');
+  actions.prepend(notice);
+  const weekly=weeklyEditor(form,c,seasonEditors,showSection,markChanges);
+  const snapshot=()=>JSON.stringify([...form.querySelectorAll('input,select,textarea')].map(el=>[el.name,el.type==='checkbox'?el.checked:el.value]));
+  const initial=snapshot();
+  const dirty=()=>weekly.dirty()||snapshot()!==initial;
+  function markChanges(){
+   const pending=dirty();
+   notice.textContent=pending?'Unsaved changes':'';
+   form.classList.toggle('has-edits',pending);
+  }
+  const allowExit=()=>!dirty()||confirm('Discard unsaved changes to this church?');
+  const warn=event=>{
+   if(form.isConnected&&dirty()){event.preventDefault();event.returnValue=true}
+  };
+  window.addEventListener('beforeunload',warn);
+  const cleanup=new MutationObserver(()=>{
+   if(form.isConnected)return;
+   cleanup.disconnect();
+   window.removeEventListener('beforeunload',warn);
+  });
+  cleanup.observe(root,{childList:true});
+  form.addEventListener('input',markChanges);
+  form.addEventListener('change',markChanges);
+  form.addEventListener('click',()=>queueMicrotask(markChanges));
   form.onsubmit=async e=>{e.preventDefault();const button=root.querySelector('#saveMass');button.disabled=true;
    try{
     const values=Object.fromEntries(new FormData(form)),times={},languages={},exceptions={},exceptionLanguages={},exceptionInfo={},schedules={},entryIds={};
     for(const season of ['winter','summer']){
-     const {group,rows}=seasonEditors[season];const seasonalTimes={},seasonalLanguages={};
-     for(const day of days){const result=collect(rows[day]);seasonalTimes[day]=result.times;entryIds[season+':'+day]=result.entryIds;if(Object.keys(result.languages).length)seasonalLanguages[day]=result.languages}
+     const {group}=seasonEditors[season];const seasonalTimes={},seasonalLanguages={};
+     for(const day of days){const result=weekly.collect(season,day);seasonalTimes[day]=result.times;entryIds[season+':'+day]=result.entryIds;if(Object.keys(result.languages).length)seasonalLanguages[day]=result.languages}
      const validFrom=values[season+'ValidFrom']||null,validUntil=values[season+'ValidUntil']||null;
      if(validFrom&&validUntil&&validFrom>validUntil){
      showSection(group);

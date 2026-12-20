@@ -256,31 +256,6 @@ html[data-theme=light] .editor-desk .mass-edit-header button:not([aria-pressed="
   color:#fff;
 }
 .mass-edit-form :is(input,select,summary) { scroll-margin-block:150px 80px; }
-.mass-week-grid { max-width:860px; }
-.mass-week-grid .mass-day-group {
-  display:grid;
-  grid-template-columns: 7rem minmax(0,1fr) auto;
-  align-items:start;
-  gap:6px 12px;
-  margin:0;
-  padding:5px 0;
-}
-.mass-week-grid .mass-day-group h3 { margin:0; align-self:center; }
-.mass-week-grid .mass-time-row {
-  grid-template-columns:minmax(5.5rem,9rem) minmax(7rem,16rem) auto;
-  margin:0;
-}
-.mass-week-grid .mass-time-row + .mass-time-row { margin-top:5px; }
-.mass-week-grid .mass-time-row button { justify-self:start; }
-.mass-week-labels {
-  display:grid;
-  grid-template-columns:7rem 9rem auto;
-  gap:12px;
-  padding-block:4px;
-  font-size:.85rem;
-  color:var(--desk-muted,inherit);
-}
-.mass-week-grid .mass-day-empty { padding-block:10px; color:var(--desk-muted,inherit); }
 .mass-time-rows:has(.mass-time-row) .mass-day-empty { display:none; }
 .mass-edit-form .mass-add-time { background:transparent; }
 .mass-timetable-details { margin-top:12px; }
@@ -288,11 +263,6 @@ html[data-theme=light] .editor-desk .mass-edit-header button:not([aria-pressed="
 @media (max-width:620px) {
   .mass-edit-header #massBack { grid-row:1; grid-column:2; }
   .mass-edit-header .mass-editor-title { grid-column:1 / -1; }
-  .mass-week-labels { display:none; }
-  .mass-week-grid .mass-day-group { grid-template-columns:minmax(0,1fr) auto; align-items:center; }
-  .mass-week-grid .mass-time-rows { grid-row:2; grid-column:1 / -1; }
-  .mass-week-grid .mass-time-row { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; }
-  .mass-week-grid .mass-time-row button { grid-column:auto; }
 }
 
 .mass-curation-card, .mass-visibility-approval {
@@ -429,3 +399,54 @@ html[data-theme=light] .mass-desk{--church-mint:#136351}
  .mass-desk .church-summary .church-name{font-size:16px}
  .church-admin .mass-curation-card{align-items:stretch;flex-direction:column}
 }
+
+/* Weekly schedule */
+.mass-desk .mass-edit-form{grid-template-columns:minmax(0,1fr);gap:10px}
+.mass-desk .mass-edit-form fieldset[data-season]{padding:10px;min-width:0;margin:0}
+.compact-week{max-width:780px}
+.week-day{display:grid;grid-template-columns:42px minmax(0,1fr) 44px;align-items:center;gap:6px;border-bottom:1px solid var(--desk-line);padding:4px 0}
+.week-day[data-changed=true]{background:color-mix(in srgb,#ffa300 12%,transparent);box-shadow:inset 3px 0 #f7b740}
+.week-day b{font-size:15px;text-align:center}
+.week-times,.week-tools,.week-dialog footer{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.week-tools{padding-top:12px}
+.week-times>span{font-size:14px;color:var(--desk-muted)}
+.mass-desk :is(.compact-week button,.week-undo,#cancelMass),.mass-desk .week-dialog :is(input[type=time],select,footer button){
+ min-height:44px;background:var(--desk-panel);color:var(--desk-text);border:1px solid var(--desk-line);border-radius:11px;padding:8px 11px;font:650 15px/1.2 system-ui;cursor:pointer
+}
+.mass-desk .compact-week [data-add]{font-size:22px;padding:5px}
+.mass-desk .compact-week .week-chip{display:grid;place-items:center;min-width:68px;font-size:16px;font-variant-numeric:tabular-nums;padding:3px 8px;background:color-mix(in srgb,#35bcab 12%,var(--desk-panel));border-color:#408f8a}
+.week-chip small{font-size:11px}
+.mass-desk .week-dialog{box-sizing:border-box;width:min(410px,calc(100% - 20px));max-width:100%;max-height:calc(100dvh - 20px);padding:16px;border:1px solid var(--desk-line);border-radius:18px;background:var(--desk-panel);color:var(--desk-text);overflow:auto}
+html[data-theme=light] .week-dialog{color-scheme:light}
+html[data-theme=dark] .week-dialog{color-scheme:dark}
+.week-dialog::backdrop{background:#020b14ba;backdrop-filter:blur(7px)}
+.week-dialog header,.week-dialog footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.week-dialog h2{font-size:19px}
+.mass-desk .week-dialog form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:10px 0 0}
+.mass-desk .week-dialog form>label{display:grid;gap:5px;font-weight:650;margin:0}
+.mass-desk .week-dialog :is(input[type=time],select){width:100%;min-width:0;box-sizing:border-box;background:var(--desk-bg);font-size:16px}
+.mass-desk .week-dialog fieldset{margin:0;padding:0;min-width:0;border:0}
+.week-dialog legend{font-weight:650;margin-bottom:6px}
+.week-picks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mass-desk .week-picks label{position:relative;margin:0;display:block}
+.mass-desk .week-picks input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.week-picks span{display:grid;place-items:center;min-height:44px;border-radius:10px;border:1px solid var(--desk-line);font-weight:650}
+.week-picks input:focus-visible+span{outline:2px solid currentColor}
+.week-picks input:checked+span,.mass-desk .week-dialog button[type=submit]{background:#196758;color:white;border-color:#76cfb4}
+.mass-desk .week-dialog button[type=submit]{margin-left:auto}
+.week-dialog button:disabled{opacity:.5}
+.week-dialog [role=alert]:empty,.week-status:empty{display:none}
+.week-dialog [role=alert],.week-status{font-size:14px;font-weight:650;color:#ffcf80}
+html[data-theme=light] :is(.week-dialog [role=alert],.week-status){color:#854904}
+.week-status{align-self:center}
+.mass-edit-form.has-edits #saveMass{background:#ffda8b;color:#392803;border-color:transparent}
+@media(max-width:520px){
+ .mass-edit-form .mass-edit-header{gap:4px;padding:6px 8px;grid-template-columns:minmax(0,1fr) auto}
+ .mass-edit-form .mass-section-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;justify-self:stretch}
+ .mass-edit-form .mass-section-picker button{font-size:14px;min-height:44px;padding:4px}
+ .mass-edit-form .mass-edit-actions{gap:5px;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+ .mass-edit-actions .week-status{width:100%}
+ .mass-desk .mass-edit-actions button{padding-inline:8px;font-size:14px}
+ .mass-desk .week-tools button{font-size:14px;padding-inline:8px;flex:auto}
+}
+@media(max-height:560px){.mass-edit-form .mass-edit-header{position:static}}
