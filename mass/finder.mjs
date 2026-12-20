@@ -914,7 +914,12 @@ function syncModalState(){
  $('gpsMode').inert=locked;
  $('locationHandle').inert=locked;
  $('ribbonToggle').inert=locked;
- $('resultsToolbar').inert=locked;
+ for(const item of $('resultsToolbar').children)item.inert=locked;
+ for(const group of [locationSwitch,$('resultsToolbar')]){
+  if(locked){group.tabIndex=0;group.setAttribute('aria-description','Please press Apply first.')}
+  else{group.removeAttribute('tabindex');group.removeAttribute('aria-description')}
+ }
+ if(!locked||active)hideApplyBubble();
 }
 function showSettings(){
  if(!$('settingsBackdrop').hidden)return;
@@ -1027,7 +1032,7 @@ function closeDateTimePicker(){
  $('pickerBackdrop').hidden=true;
  $('settings').setAttribute('aria-modal','true');
  syncModalState();
- pickerOpener?.focus();
+ pickerOpener?.focus({preventScroll:true});
 }
 function movePickerMonth(amount){
  const date=new Date(Date.UTC(pickerMonth.year,pickerMonth.month+amount,1));
@@ -1100,7 +1105,7 @@ function closeTimeModal(){
  $('timeModalBackdrop').hidden=true;
  $('settings').setAttribute('aria-modal','true');
  syncModalState();
- $(timeModalDraft.target+'Button').focus();
+ $(timeModalDraft.target+'Button').focus({preventScroll:true});
 }
 for(let hour=0;hour<24;hour++){
  const button=document.createElement('button');button.type='button';button.textContent=pad2(hour);button.dataset.hour=hour;
@@ -1364,6 +1369,40 @@ for(const type of ['click','focusin'])document.addEventListener(type,event=>{
 const pageRadius=$('locationRadius').querySelector('input');
 const quickTimeButtons=[...$('quickTimeFilters').querySelectorAll('button')];
 const quickFilterBackdrop=new Set(document.querySelectorAll('.page-header,#massDataNotice,#status,#recommendation,#emptySearch,#upcoming,#sponsorDock'));
+const bubble=document.createElement('div');
+bubble.id='applyBubble';
+bubble.setAttribute('role','status');
+document.body.append(bubble);
+let bubbleTimer;
+function hideApplyBubble(){
+ clearTimeout(bubbleTimer);
+ bubble.classList.remove('visible');
+}
+function explainLock(event){
+ if(!hasPendingQuickFilters()||event.target.closest('#locationRadius'))return;
+ if(event.type==='keydown'&&!['Enter',' '].includes(event.key))return;
+ event.stopImmediatePropagation();
+ if(event.type!=='pointerdown')event.preventDefault();
+ const rect=event.currentTarget.getBoundingClientRect();
+ const x=event.clientX||rect.left+rect.width/2;
+ bubble.innerHTML='Please press <b>Apply</b> first.';
+ const left=Math.max(8,Math.min(x-bubble.offsetWidth/2,innerWidth-bubble.offsetWidth-8));
+ const below=rect.top<bubble.offsetHeight+14;
+ bubble.style.left=left+'px';
+ bubble.style.top=(below?rect.bottom+10:rect.top-bubble.offsetHeight-10)+'px';
+ bubble.style.setProperty('--tip',Math.max(12,Math.min(x-left-5,bubble.offsetWidth-22))+'px');
+ bubble.classList.toggle('below',below);
+ bubble.classList.add('visible');
+ clearTimeout(bubbleTimer);
+ bubbleTimer=setTimeout(hideApplyBubble,2500);
+}
+$('resultsToolbar').setAttribute('role','group');
+$('resultsToolbar').setAttribute('aria-label','Church and sorting');
+for(const group of [locationSwitch,$('resultsToolbar')]){
+ for(const type of ['pointerdown','click','keydown'])group.addEventListener(type,explainLock,true);
+}
+window.addEventListener('scroll',hideApplyBubble,true);
+window.addEventListener('resize',hideApplyBubble);
 let quickTimeDraft=null;
 let quickDateDraft=null;
 let applyingFilters=false;
@@ -1432,6 +1471,9 @@ $('pageRadius').addEventListener('submit',async event=>{
 
 $('churchFilter').addEventListener('change',()=>{selectedChurchId=$('churchFilter').value;syncChurchFilter();renderChurchResults()});
 $('clearChurchFilter').addEventListener('click',()=>{selectedChurchId='';syncChurchFilter();renderChurchResults();$('churchFilter').focus()});
+for(const [id,type] of [['churchFilter','change'],['clearChurchFilter','click'],['sortMode','change']]){
+ $(id).addEventListener(type,()=>saveSearch());
+}
 const sortMode=$('sortMode');
 const savedSortMode=readPreference(sortModeKey);
 sortMode.value=[...sortMode.options].some(option=>option.value===savedSortMode)?savedSortMode:'church';
@@ -1440,7 +1482,7 @@ sortMode.addEventListener('change',()=>{
  renderChurchResults();
 });
 document.addEventListener('keydown',event=>{
- if($('expandSearch').open||$('locationDialog').open||homeDialog.open)return;
+ if(document.querySelector('dialog[open]'))return;
  if(event.key==='Escape'){
   if(!$('localityPickerBackdrop').hidden){event.preventDefault();closeLocalityChoices()}
   else if(!$('timeModalBackdrop').hidden){event.preventDefault();closeTimeModal()}
@@ -1541,6 +1583,7 @@ async function search({countUsage=true,wideningRadius,fromSettings=false}={}){
    if(feedbackDelay)await feedbackDelay;
    if(fromSettings)hideSettings(false);
    renderChurchResults();
+   saveSearch();
    if(countUsage&&!window.BAG_DAY_TEST_CLOCK?.active)window.BAG_DAY_ANALYTICS?.event('mass_search');
   }
  }catch(error){
@@ -1687,17 +1730,89 @@ window.addEventListener('offline',()=>dataNotice(''));
 window.addEventListener('online',()=>dataNotice('Connection restored — refresh to check for updates.'));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('../service-worker.js',{updateViaCache:'none'}).catch(console.warn);
 $('searchLocality').textContent=homeArea;
+const sessionKey='bag-day-mass-search-v1';
+let leaving=false;
+function forgetSearch(){
+ leaving=true;
+ try{sessionStorage.removeItem(sessionKey)}catch{}
+}
+function saveSearch(){
+ if(leaving||!displayedSearch)return;
+ const applied=settingsSnapshot??filterValues();
+ try{sessionStorage.setItem(sessionKey,JSON.stringify({...applied,lastArea,selectedChurchId,sort:sortMode.value}))}catch{}
+}
+async function initialSearch(){
+ let saved;
+ try{saved=JSON.parse(sessionStorage.getItem(sessionKey))}catch{}
+ const valid=(id,value)=>[...$(id).options].some(o=>o.value===value);
+ let gpsFailed=false;
+ if(saved&&valid('place',saved.place)&&timeOptions.some(o=>o.value===saved.mode)){
+  manualChoice=true;
+  if(saved.lastArea&&valid('place',saved.lastArea))lastArea=saved.lastArea;
+  if(!saved.place){
+   showLoading();
+   gpsCoordinates=await requestGps();
+   gpsFailed=!gpsCoordinates;
+  }
+  $('place').value=saved.place||(gpsFailed?lastArea:'');
+  if(valid('language',saved.language))$('language').value=saved.language;
+  if(valid('sortMode',saved.sort))sortMode.value=saved.sort;
+  $('radius').value=pageRadius.value=saved.radius;
+  syncRadiusStepper(pageRadius);
+  $('searchDate').value=saved.date;
+  $('rangeFrom').value=saved.from;
+  $('rangeTo').value=saved.to;
+  setTimeMode(saved.mode);
+  selectedChurchId=saved.selectedChurchId||'';
+  updateSearchControls();
+ }
+ await search();
+ if(gpsFailed){
+  $('churchSelectionNotice').textContent='GPS unavailable. Showing '+lastArea+' instead.';
+  $('churchSelectionNotice').hidden=false;
+ }
+ return gpsFailed;
+}
+
+// Keep one same-document Back step, even across a reload.
+const homeLink=document.querySelector('.home-icon');
+const fromHome=history.state?.fromHome??(document.referrer.split(/[?#]/)[0]===homeLink.href);
+// A panel can be opened far below the initial viewport.
+history.scrollRestoration='manual';
+function armBack(){
+ history.pushState({...history.state,massFinder:true,fromHome},'');
+}
+if(!history.state?.massFinder)armBack();
+for(const link of [homeLink,$('setSearchHome')])link.addEventListener('click',event=>{
+ if(!event.ctrlKey&&!event.metaKey&&!event.shiftKey)forgetSearch();
+});
+window.addEventListener('popstate',()=>{
+ const dialog=[...document.querySelectorAll('dialog[open]')].find(d=>d.contains(document.activeElement))||document.querySelector('dialog[open]');
+ if(dialog){
+  armBack();
+  if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
+  return;
+ }
+ for(const [id,close] of [['localityPickerBackdrop',closeLocalityChoices],['timeModalBackdrop',closeTimeModal],
+  ['pickerBackdrop',closeDateTimePicker],['settingsBackdrop',()=>hideSettings(true)]]){
+  if(!$(id).hidden){armBack();close();return}
+ }
+ forgetSearch();
+ if(fromHome)history.back();
+ else location.replace(homeLink.href);
+});
+let gpsRestoreFailed=false;
 currentEntry=await readCached();
 await window.BAG_DAY_TEST_CLOCK?.ready;
-if(currentEntry){applySchedules(currentEntry.data);dataNotice(navigator.onLine?'':'');await search();
+if(currentEntry){applySchedules(currentEntry.data);dataNotice(navigator.onLine?'':'');gpsRestoreFailed=await initialSearch();
  void refreshSchedules().then(async changed=>{if(changed){while(searchInProgress)await new Promise(r=>setTimeout(r,100));await search({countUsage:false});}}).catch(console.warn);
 }else{
  showLoading();
- try{await refreshSchedules();await search();}catch(error){console.error(error);$('status').textContent='Church schedules could not be loaded. Connect to the internet and refresh.';stopLoading();}
+ try{await refreshSchedules();gpsRestoreFailed=await initialSearch();}catch(error){console.error(error);$('status').textContent='Church schedules could not be loaded. Connect to the internet and refresh.';stopLoading();}
 }
 
 if(schedulesLoaded){
- void locateInBackground();
+ if(!gpsRestoreFailed)void locateInBackground();
  const recheck=()=>{if(!document.hidden&&!gpsCoordinates)void locateInBackground()};
  document.addEventListener('visibilitychange',recheck);
  navigator.permissions?.query({name:'geolocation'}).then(permission=>{
