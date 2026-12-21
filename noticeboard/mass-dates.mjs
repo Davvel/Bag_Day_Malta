@@ -101,8 +101,6 @@ export function specialDateEditor(form,church){
     <fieldset class="occasion-times"><legend>Mass times</legend><div class="time-list"></div><button type="button" class="add-clock">+ Add Mass</button></fieldset>
     <p class="date-error" role="alert"></p>
     <details class="date-extra"><summary>Additional details</summary>
-     <label>Source URL (optional)<input type="url" class="mass-date-source"></label>
-     <label>Source last updated (optional)<input type="date" class="mass-date-updated"></label>
      <label class="mass-checkbox-label"><input type="checkbox" class="mass-date-review">Needs review</label>
     </details>
     <div class="occasion-actions"><button type="button" class="copy-date">Copy occasion</button><button type="button" class="remove-date">Remove override</button></div>
@@ -113,7 +111,6 @@ export function specialDateEditor(form,church){
   cards.push(card);
   card.date.value=source;card.label.value=info.label||'';card.repeat.value=info.repeat||'';
   card.cancelled.checked=noMass;card.review.checked=!!info.provisional;
-  find('.mass-date-source').value=info.source||'';find('.mass-date-updated').value=info.sourceUpdated||'';
   function addTime(time='',codes=['mt']){
    const row=document.createElement('div');
    row.className='occasion-time';
@@ -208,8 +205,7 @@ export function specialDateEditor(form,church){
     if(!date||Object.hasOwn(exceptions,date))throw Error('Choose a different valid date for each override.');
     const {times,languages,ids}=read(card);
     exceptions[date]=times;exceptionLanguages[date]=languages;entryIds['date:'+date]=ids;
-    exceptionInfo[date]={repeat:card.repeat.value,label:card.label.value,source:card.group.querySelector('.mass-date-source').value,
-     sourceUpdated:card.group.querySelector('.mass-date-updated').value||null,provisional:card.review.checked};
+    exceptionInfo[date]={repeat:card.repeat.value,label:card.label.value,provisional:card.review.checked};
    }
   }
  };

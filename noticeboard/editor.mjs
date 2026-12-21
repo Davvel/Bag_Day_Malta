@@ -1,5 +1,5 @@
 import {portalVersion} from './staff-version.mjs?v=1.1.362';
-import {massDesk} from './mass-editor.mjs?v=1.1.408';
+import {massDesk} from './mass-editor.mjs?v=1.1.409';
 import {mountCouncilConcerns} from '../concerns/council.mjs?v=1.1.307';
 import {openNoticeWizard} from './wizard.mjs?v=1.1.307';
 import {loadOptions} from './options.mjs?v=1.1.252';

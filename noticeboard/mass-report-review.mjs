@@ -1,5 +1,5 @@
 import {monthlyLabel} from '../mass/schedule.mjs?v=1.1.405';
-import {lock,toggleSaved} from './mass-slots.mjs?v=1.1.407';
+import {lock,toggleSaved,sourceButton} from './mass-slots.mjs?v=1.1.409';
 import {esc} from './shared.mjs?v=1.1.252';
 
 const days={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
@@ -102,6 +102,20 @@ export async function openMassReview(root,call,context,list,edit,direct=false){
   if(entry.visibility&&!resolved){
    const current=body.querySelector('[data-visibility]');
    current.insertAdjacentHTML('beforeend',lock(entry.visibility,entry.scope+' · '+entry.time));
+   if(entry.origin){
+    current.insertAdjacentHTML('beforeend',sourceButton(entry.origin,entry.scope+' · '+entry.time));
+    current.querySelector('.slot-source').onclick=async()=>{
+     if(sending)return;
+     const value=entry.origin==='Direct'?'Other':'Direct';
+     if(!confirm('Set this time to '+value+'? Visibility stays unchanged.'))return;
+     sending=true;actions.inert=true;
+     try{
+      const response=await call('/'+encodeURIComponent(data.church.id),'PATCH',{revision:data.revision,sourceOnly:true,sourceChanges:[{key:entry.scope+'|'+entry.time,value}]});
+      data.revision=response.revision;entry.origin=value;visibilitySaved=true;review();status.textContent='Source saved. Report still open.';
+     }catch(error){status.textContent=error.message}
+     finally{sending=false;actions.inert=false}
+    };
+   }
    current.querySelector('.slot-lock').onclick=async()=>{
     if(sending)return;
     sending=true;actions.inert=true;

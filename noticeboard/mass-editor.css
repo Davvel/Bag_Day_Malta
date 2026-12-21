@@ -64,20 +64,18 @@ html[data-theme="dark"] .mass-heading p { color: var(--desk-muted); }
 .mass-church-list small { color: #694318; }
 .mass-church-list small:empty { display: none; }
 .mass-church-list button { flex-shrink: 0; }
-#massResearch { border-top: 1px solid var(--mass-border); padding-top: 12px; }
-#massResearch summary { cursor: pointer; font-weight: 650; min-height: 44px; }
 .mass-section-picker { display: flex; flex-wrap: wrap; gap: 6px; }
 .mass-section-picker button[aria-pressed="true"], #saveMass, #publishMass:not(:disabled) {
   background: var(--mass-accent);
   color: #fff;
 }
-.mass-edit-form fieldset, .mass-special-date, .mass-research-finding {
+.mass-edit-form fieldset, .mass-special-date {
   min-width: 0;
   padding: 12px;
   border: 1px solid var(--mass-border);
   border-radius: 10px;
 }
-.mass-special-date, .mass-research-finding { margin-block: 12px; }
+.mass-special-date { margin-block: 12px; }
 .mass-edit-form legend { font-weight: 700; }
 .mass-detail-fields { display: grid; gap: 8px; }
 .mass-edit-form label, .mass-filters label { min-width: 0; }
@@ -518,7 +516,7 @@ html[data-theme=light] :is(.mass-desk,.church-portal-home){
  background:var(--desk-panel);color:var(--desk-text);border:1px solid var(--desk-line);border-radius:var(--control-radius);
  padding:8px 12px;font:650 15px/1.3 system-ui
 }
-.mass-desk :is(.mass-secondary,.week-undo,[id=cancelMass],.mass-edit-actions button,.mass-section-picker button,.mass-grid-tools button,.mass-research-finding button){
+.mass-desk :is(.mass-secondary,.week-undo,[id=cancelMass],.mass-edit-actions button,.mass-section-picker button,.mass-grid-tools button){
  border-radius:var(--control-radius);border:1px solid var(--desk-line);background:var(--desk-panel);color:var(--desk-text);font:650 15px/1.25 system-ui;padding:9px 12px
 }
 .mass-desk .mass-workbook-tools input::file-selector-button{
@@ -681,30 +679,19 @@ html[data-theme=light] :is([data-visibility=Private],[data-filter-slot=Private])
 .mass-desk [data-period=monthly] .slot-line{grid-template-columns:1fr}
 .monthly-fields .occasion-time{margin:3px 0}
 
-/* Church list and research review */
+/* Church list and source controls */
 .church-toolbar{background:var(--desk-bg);padding:6px 0;z-index:4}
 .mass-desk .church-controls{gap:8px;align-items:center}
 .mass-desk .church-controls .mass-filters{display:flex;flex:1 1 310px;max-width:none;gap:8px;margin:0;min-width:0}
 .mass-desk .mass-filters #massChurchSearch{flex:1 1 150px;min-width:110px}
 .mass-desk .mass-filters #churchOrder{flex:0 1 185px;min-width:140px}
-.church-totals,.finding-actions,.finding-match{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.church-totals{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .church-totals{margin-top:5px;font-size:14px}
 .mass-desk .church-totals button{font-size:14px;padding:6px 9px;min-height:40px}
 .mass-desk .church-totals #review[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}
 .mass-desk :is(.church-summary,.church-totals) [data-filter-slot=Private][data-zero=true]:not([aria-pressed=true]){display:none}
-.mass-desk .review-state,.finding-match.conflict small{color:var(--danger-ink);font-weight:700}
+.mass-desk .review-state{color:var(--danger-ink);font-weight:700}
 .mass-desk .church-summary{scroll-margin-top:135px}
-.research-group{margin:18px 0;border-radius:14px;border:1px solid var(--desk-line);background:var(--desk-panel);overflow-wrap:anywhere}
-.research-group h3{margin:0;padding:14px;color:var(--church-mint)}
-.finding{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) 145px;gap:14px;padding:14px;border-top:1px solid var(--desk-line);align-items:center}
-.finding p{color:var(--desk-muted);margin:4px 0 0}
-.finding-match{padding:6px 0}
-.finding-match+.finding-match{border-top:1px solid var(--desk-line)}
-.finding-match>div{flex:1 1 140px}
-.finding-match small{display:block;color:var(--desk-muted);font-size:14px}
-.finding-actions{justify-content:center}
-.finding-actions a{padding:10px 4px;color:var(--church-mint)}
-.mass-desk .finding button{font-size:14px;padding:6px 10px}
 @media(min-width:860px){
  .church-toolbar:not(:has(details[open])){position:sticky;top:0}
  .mass-desk .church-summary{display:grid;grid-template-columns:minmax(0,1fr) 180px 145px 110px 62px;align-items:center;gap:0 6px;padding:7px 10px;margin-bottom:6px;border-radius:12px}
@@ -720,8 +707,6 @@ html[data-theme=light] :is([data-visibility=Private],[data-filter-slot=Private])
  .mass-desk .church-summary .slot-counts button[data-filter-slot]{padding:4px 7px;font-size:13px}
 }
 @media(max-width:859px){
- .finding{grid-template-columns:minmax(0,1fr);gap:6px}
- .finding-actions{justify-content:flex-start;gap:14px}
  .mass-desk .mass-review-tabs{display:flex;flex-wrap:wrap;gap:5px}
  .mass-desk .mass-review-tabs button.mass-secondary{padding:6px;font-size:14px;flex:auto}
  .mass-desk .church-controls .mass-filters{flex-basis:100%;flex-wrap:wrap}
@@ -770,3 +755,27 @@ body:has(#root > .portal-bar) .noticeboard-header{display:none!important}
  #root .portal-bar select{width:100%}
  #root .portal-bar :is(select,summary,button){font-size:14px;padding:9px 6px}
 }
+
+.mass-desk .mass-bulk{display:flex;flex-wrap:wrap;gap:12px;align-items:end;border:1px solid var(--desk-line);border-radius:12px;margin:12px 0;min-width:0}
+.mass-bulk label{flex:1 1 190px;min-width:0}
+.mass-bulk p{flex-basis:100%;margin:0}
+.mass-desk .slot-counts{flex-wrap:wrap}
+.mass-desk .church-summary .slot-counts{gap:4px}
+.mass-desk .church-summary .slot-counts button[data-filter-slot]{min-height:32px;padding:4px 6px}
+.mass-desk button.slot-source,.correction-sheet button.slot-source,.mass-desk .occasion-editor .occasion-time button.slot-source{
+ min-width:48px;min-height:40px;padding:3px 5px;border-radius:6px;font-size:13px;border:1px solid currentColor
+}
+.mass-desk button.slot-source[data-origin=Direct],.mass-desk .slot-counts button[data-filter-slot=Direct]{background:#b4f1de;color:#064c42}
+.mass-desk button.slot-source[data-origin=Other],.mass-desk .slot-counts button[data-filter-slot=Other]{background:#ffe5ab;color:#673700}
+.mass-desk .slot-counts button[aria-pressed=true]{outline:2px solid var(--desk-text);outline-offset:1px}
+.mass-desk .occasion-time .slot-source{grid-row:2;grid-column:1}
+@media(max-width:680px){
+ .mass-desk .occasion-time .slot-source{grid-row:2;grid-column:2/-1}
+ .mass-desk .mass-edit-form .occasion-time:has(.slot-source) select{grid-row:2;grid-column:1}
+ .mass-desk .week-day:has(.slot-source){flex-wrap:wrap}
+}
+
+button.slot-source[data-origin=Direct]{background:#b4f1de;color:#064c42}
+button.slot-source[data-origin=Other]{background:#ffe5ab;color:#673700}
+.mass-desk .week-slot .slot-source{order:1}
+.mass-desk .week-slot .slot-lock{order:2}

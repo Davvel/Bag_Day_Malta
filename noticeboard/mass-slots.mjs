@@ -11,8 +11,14 @@ export function lock(value,label){
  return `<button type="button" class="slot-lock" title="${esc(title)}" aria-label="${esc(title)}">
  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="${path}M12 14v3"/></svg></button>`;
 }
-export function totals(pub,priv,filter=''){
- return ['Public','Private'].map((value,i)=>`<button type="button" data-filter-slot="${value}" data-zero="${(i?priv:pub)===0}" aria-pressed="${filter===value}">${i?priv:pub} ${value.toLowerCase()}</button>`).join('');
+export function totals(pub,priv,filter='',direct){
+ const counts={Public:pub,Private:priv};
+ if(direct!==undefined)Object.assign(counts,{Direct:direct,Other:pub+priv-direct});
+ return Object.entries(counts).map(([value,count])=>`<button type="button" data-filter-slot="${value}" data-zero="${!count}" aria-pressed="${filter===value}">${count} ${value.toLowerCase()}</button>`).join('');
+}
+export const sourceOf=(church,key)=>church.sources?.[key]==='Direct'?'Direct':'Other';
+export function sourceButton(value,label){
+ return `<button type="button" class="slot-source" data-origin="${value}" aria-label="Change source for ${esc(label)}, currently ${value}">${value}</button>`;
 }
 export async function toggleSaved(call,church,scope,time,value){
  const next=opposite(value);
@@ -25,7 +31,7 @@ export async function toggleSaved(call,church,scope,time,value){
 
 // Keep uncommitted choices with the editor until the schedule is saved.
 export function visibilityEditor(form,church,changed){
- const choices=new Map();
+ const choices=new Map(),origins=new Map();
  const panels=[...form.querySelectorAll('.compact-week,.occasion-editor')];
  const rows=panel=>[...panel.querySelectorAll('.week-slot,.occasion-time')];
  function update(){
@@ -36,7 +42,7 @@ export function visibilityEditor(form,church,changed){
     counts=document.createElement('div');counts.className='slot-counts';
     if(panel.matches('fieldset'))panel.querySelector('legend').after(counts);else panel.prepend(counts);
    }
-   let pub=0,priv=0;
+   let pub=0,priv=0,direct=0;
    for(const row of rows(panel)){
     const input=row.querySelector('input');
     const time=input?input.value:row.dataset.clock;
@@ -54,8 +60,26 @@ export function visibilityEditor(form,church,changed){
     row.classList.toggle('visibility-change',value!==initial&&!!valid);
     row.dataset.key=key;
     if(valid)value==='Public'?pub++:priv++;
+    const original=sourceOf(church,key),origin=origins.get(token)||original;
+    row.classList.toggle('origin-change',!!valid&&original!==origin);
+    row.dataset.origin=origin;
+    if(valid&&origin==='Direct')direct++;
+    let source=row.querySelector('.slot-source');
+    if(!source||source.dataset.token!==token||source.dataset.origin!==origin){
+     source?.remove();
+     row.insertAdjacentHTML('beforeend',sourceButton(origin,label+' '+time));
+     source=row.querySelector('.slot-source');
+     source.dataset.token=token;
+     source.onclick=e=>{
+      e.stopPropagation();
+      origins.set(token,origin==='Direct'?'Other':'Direct');
+      panel.dataset.filter='';
+      update();changed();row.querySelector('.slot-source').focus({preventScroll:true});
+     };
+    }
+    source.disabled=!valid;
     const filter=panel.dataset.filter;
-    row.hidden=!!(filter&&valid&&filter!==value);
+    row.hidden=!!(filter&&valid&&filter!==value&&filter!==origin);
     const button=row.querySelector('.slot-lock');
     if(button?.dataset.token===token&&button.dataset.value===value&&button.disabled===!valid)continue;
     button?.remove();
@@ -100,16 +124,18 @@ export function visibilityEditor(form,church,changed){
     }
     card.hidden=!!panel.dataset.filter&&!badges.childElementCount;
    }
-   const html=totals(pub,priv,panel.dataset.filter);
+   const html=totals(pub,priv,panel.dataset.filter,direct);
    if(counts.innerHTML!==html)counts.innerHTML=html;
    counts.onclick=e=>{
     const value=e.target.dataset.filterSlot;
     if(value){panel.dataset.filter=panel.dataset.filter===value?'':value;update()}
    };
   }
+  for(const token of origins.keys())if(!live.has(token))origins.delete(token);
   for(const token of choices.keys())if(!live.has(token))choices.delete(token);
  }
  const changes=()=>[...form.querySelectorAll('.visibility-change')].map(row=>({key:row.dataset.key,value:row.dataset.visibility}));
  update();
- return {update,changes};
+ const sourceChanges=()=>[...form.querySelectorAll('.origin-change')].map(row=>({key:row.dataset.key,value:row.dataset.origin}));
+ return {update,changes,sourceChanges};
 }

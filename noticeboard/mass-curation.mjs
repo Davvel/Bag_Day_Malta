@@ -1,5 +1,5 @@
 import {monthlyLabel} from '../mass/schedule.mjs?v=1.1.405';
-import {lock,totals,toggleSaved,savedVisibility} from './mass-slots.mjs?v=1.1.407';
+import {sourceButton,sourceOf,lock,totals,toggleSaved,savedVisibility} from './mass-slots.mjs?v=1.1.409';
 import {readMassWorkbook} from './mass-workbook.mjs?v=1.1.356';
 import {esc} from './shared.mjs?v=1.1.252';
 
@@ -54,10 +54,11 @@ function visibility(church,scope,group){
 
 function cardMarkup(church,groups,state,inRange,filterModified){
  const slots=new Map();
- let publicCount=0,privateCount=0,count=0;
+ let direct=0,publicCount=0,privateCount=0,count=0;
  for(const [scope,group] of groups){
   const times=group.times.filter(clock=>!filterModified||inRange(church.lastModified?.[scope]?.[clock]));
   for(const time of group.times){
+   if(sourceOf(church,scope+'|'+time)==='Direct')direct++;
    if(isPublic(church,scope,time))publicCount++;
    else privateCount++;
   }
@@ -79,7 +80,8 @@ function cardMarkup(church,groups,state,inRange,filterModified){
    const chips=group.times.map(time=>{
     const value=savedVisibility(church,scope,time);
     const text=timesLabel({[time]:group.languages[time]?.length?group.languages[time]:['mt']});
-    return `<span class="summary-slot" data-visibility="${value}"><button ${jump(time)}>${esc(text)}</button>${lock(value,(period==='monthly'?label:scope)+' · '+time)}</span>`;
+    const origin=sourceOf(church,scope+'|'+time);
+    return `<span class="summary-slot" data-origin="${origin}"  data-visibility="${value}"><button ${jump(time)}>${esc(text)}</button>${sourceButton(origin,scope+' '+time)}${lock(value,(period==='monthly'?label:scope)+' · '+time)}</span>`;
    }).join('');
    return `<div class="slot-line"><button class="slot-day" ${jump(group.times[0]||'')}>${esc(label)}${occasion?'<small>'+esc(occasion)+'</small>':''}</button><div class="slot-items">${chips||'<button '+jump('')+'>No Mass</button>'}</div></div>`;
   });
@@ -100,7 +102,7 @@ function cardMarkup(church,groups,state,inRange,filterModified){
   <div class="church-flags">
    ${reports?`<button class="report-count" type="button" data-open-reports="${id}">${reports} open report${reports===1?'':'s'}</button>`:''}
    ${status?`<span class="release-state" data-pending="${church.publicationPending}">${status}</span>`:''}
-   <div class="slot-counts">${totals(publicCount,privateCount)}</div>
+   <div class="slot-counts">${totals(publicCount,privateCount,'',direct)}</div>
    ${last?'<span class="last-church">Last opened</span>':''}
    ${reasons.length?'<span class="review-state">Needs review</span>':''}
   </div>
@@ -125,6 +127,35 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
  const preview=panel.querySelector('[data-import-preview]'),review=panel.querySelector('[data-visibility-review]');
  let rows,comparison,publication;
  let churches=initialChurches,visibleIds=new Set(churches.map(church=>church.id));
+ const bulk=panel.querySelector('.mass-bulk');
+ bulk.querySelector('button').onclick=async()=>{
+  if(publication||comparison){alert('Return to the church list before making a bulk change.');return}
+  if(panel.dataset.busy)return;
+  const selector=bulk.querySelector('[data-bulk-scope]'),scope=selector.value;
+  const value=bulk.querySelector('[data-bulk-value]').value;
+  const status=bulk.querySelector('p');
+  if(!scope){status.textContent='Choose a church or the whole locality.';return}
+  const targets=churches.filter(c=>scope==='*'||scope===c.id);
+  let count=0;
+  for(const church of targets)for(const [key,g] of savedGroups(church)){
+   if(value==='Public'&&(g.enabled===false||g.suspended))continue;
+   for(const time of g.times){
+    const current=['Direct','Other'].includes(value)?sourceOf(church,key+'|'+time):savedVisibility(church,key,time);
+    if(current!==value)count++;
+   }
+  }
+  if(!count){status.textContent='No matching changes.';return}
+  const action=value==='Public'?'Publish':'Set';
+  const warning=action+' '+count+' Mass times in '+selector.selectedOptions[0].text+(value==='Public'?'':(' to '+value))+'? This includes seasonal, monthly and special times regardless of filters.'+(value==='Public'?' Disabled seasons and suspended rules are excluded.':'');
+  if(!confirm(warning))return;
+  bulk.disabled=true;panel.dataset.busy='true';
+  try{
+   const revisions=targets.map(c=>[c.id,c.revision]).sort(([x],[y])=>x<y?-1:x>y?1:0);
+   await call('/bulk','POST',{churchId:scope==='*'?null:scope,value,confirm:true,revisions});
+   await onRefresh();
+  }catch(error){status.textContent=error.message}
+  finally{bulk.disabled=false;delete panel.dataset.busy}
+ };
  const overall=document.createElement('div');
  overall.className='slot-counts';
  panel.querySelector('.mass-result-count').after(overall);
@@ -138,8 +169,8 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
     const active=selected&&(!period||period===section.dataset.period)?selected:'';
     const chips=[...section.querySelectorAll('.summary-slot')];
     const pub=chips.filter(el=>el.dataset.visibility==='Public').length;
-    section.querySelector('.slot-counts').innerHTML=totals(pub,chips.length-pub,period&&active);
-    for(const chip of chips)chip.hidden=!!active&&chip.dataset.visibility!==active;
+    section.querySelector('.slot-counts').innerHTML=totals(pub,chips.length-pub,period&&active,chips.filter(el=>el.dataset.origin==='Direct').length);
+    for(const chip of chips)chip.hidden=!!active&&chip.dataset.visibility!==active&&chip.dataset.origin!==active;
     for(const line of section.querySelectorAll('.slot-line')){
      const first=line.querySelector('.summary-slot:not([hidden]) [data-jump]');
      line.hidden=!!active&&!first;
@@ -168,17 +199,18 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
  overall.onclick=filterClick;
  details.onclick=filterClick;
  function updateVisibilitySummary(){
-  let publicCount=0,privateCount=0;
+  let direct=0,publicCount=0,privateCount=0;
   for(const church of churches){
    for(const [scope,group] of savedGroups(church)){
     for(const time of group.times){
+     if(sourceOf(church,scope+'|'+time)==='Direct')direct++;
      if(isPublic(church,scope,time))publicCount++;
      else privateCount++;
     }
    }
   }
   overall.closest('.church-totals').hidden=!!(publication||comparison);
-  overall.innerHTML=totals(publicCount,privateCount);
+  overall.innerHTML=totals(publicCount,privateCount,'',direct);
   visibilitySummary.textContent=publicCount+' Public · '+privateCount+' Private in saved schedules';
  }
  function clearApproval(){
@@ -228,22 +260,26 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
     for(const button of card.querySelectorAll('[data-jump]')){
      button.onclick=()=>editChurch(church,{scope:button.dataset.jump,time:button.dataset.time});
     }
-    for(const button of card.querySelectorAll('.slot-lock')){
+    for(const button of card.querySelectorAll('.slot-lock,.slot-source')){
      button.onclick=async()=>{
       if(panel.dataset.busy)return;
       const chip=button.closest('.summary-slot');
       const {jump:scope,time}=chip.querySelector('[data-jump]').dataset;
       panel.dataset.busy='true';button.disabled=true;
       try{
-       const value=await toggleSaved(call,church,scope,time,chip.dataset.visibility);
-       if(!value)return;
+       const source=button.matches('.slot-source');
+       if(source){
+        const value=chip.dataset.origin==='Direct'?'Other':'Direct';
+        if(!confirm('Set '+church.name+' · '+scope+' · '+time+' to '+value+'? Visibility stays unchanged.'))return;
+        await call('/'+encodeURIComponent(church.id),'PATCH',{sourceOnly:true,revision:church.revision,sourceChanges:[{key:scope+'|'+time,value}]});
+       }else if(!await toggleSaved(call,church,scope,time,chip.dataset.visibility))return;
        const y=card.getBoundingClientRect().top;
        churches=(await call()).churches.sort((a,b)=>a.name.localeCompare(b.name));
-       onRefresh(churches);
+
        renderGrid();
        const restored=[...details.querySelectorAll('article')].find(el=>el.dataset.church===church.id);
        if(restored&&!restored.hidden)window.scrollBy(0,restored.getBoundingClientRect().top-y);
-       feedback.textContent='Visibility saved. Public schedules update at 10 pm Malta time.';
+       feedback.textContent=source?'Source saved.':'Visibility saved. Public schedules update at 10 pm Malta time.';
       }catch(error){alert(error.message)}
       finally{delete panel.dataset.busy;button.disabled=false}
      };
@@ -344,7 +380,7 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
    const [refreshed,snapshot]=await Promise.all([call('/import-preview','POST',{rows}),call()]);
    comparison=refreshed.comparison;
    churches=snapshot.churches.sort((a,b)=>a.name.localeCompare(b.name));
-   onRefresh(churches);
+
    renderGrid();
    actions.replaceChildren();
    feedback.textContent='Corrections saved. Review publication before making the locality Public.';
@@ -398,10 +434,10 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
    clearApproval();
    actions.replaceChildren();
    churches=(await call()).churches.sort((a,b)=>a.name.localeCompare(b.name));
-   onRefresh(churches);
+
    publication=null;
    renderGrid();
-   feedback.textContent='Visibility saved. The next publication will update the app.';
+   feedback.textContent=source?'Source saved.':'Visibility saved. The next publication will update the app.';
   });
  });
  return ids=>{visibleIds=new Set(ids);renderGrid()};
