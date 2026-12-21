@@ -144,12 +144,16 @@ export function monthlyEditor(form,church,dates){
   };
  }
  return {
+  stage({rule,times,languages,label}){
+   const card=create({...rule,times,languages,label},true);
+   return card.querySelector('.starts');
+  },
   collect:ids=>[...editors.values()].map(editor=>editor.read(ids)),
   reveal(id,time){
    const editor=editors.get(id);
    if(!editor)return;
    editor.card.open=true;
-   return [...editor.card.querySelectorAll('input[type=time]')].find(input=>input.value===time);
+   return [...editor.card.querySelectorAll('input[type=time]')].find(input=>input.value===time)||editor.card.querySelector('.add-monthly-time');
   }
  };
 }

@@ -1,5 +1,5 @@
 import {monthlyLabel} from '../mass/schedule.mjs?v=1.1.405';
-import {lock,totals,toggleSaved,savedVisibility} from './mass-slots.mjs?v=1.1.405';
+import {lock,totals,toggleSaved,savedVisibility} from './mass-slots.mjs?v=1.1.407';
 import {readMassWorkbook} from './mass-workbook.mjs?v=1.1.356';
 import {esc} from './shared.mjs?v=1.1.252';
 
@@ -87,7 +87,7 @@ function cardMarkup(church,groups,state,inRange,filterModified){
  }
  const last=state.last===church.id;
  const id=esc(church.id);
- const status=church.publicationPending===true?'Awaiting update':church.publicationPending===false?'Up to date':'';
+ const status=church.publicationPending===true?'Publication pending':church.publicationPending===false?'Publication current':'';
  const reports=church.openReports||0;
  const reasons=state.reasons.get(church.id)||[];
  const html=`<article class="church-summary" data-church="${id}">
@@ -102,17 +102,17 @@ function cardMarkup(church,groups,state,inRange,filterModified){
    ${status?`<span class="release-state" data-pending="${church.publicationPending}">${status}</span>`:''}
    <div class="slot-counts">${totals(publicCount,privateCount)}</div>
    ${last?'<span class="last-church">Last opened</span>':''}
-   ${reasons.length?'<span>Needs review</span>':''}
+   ${reasons.length?'<span class="review-state">Needs review</span>':''}
   </div>
   <div class="church-preview" id="preview-${id}" ${state.expanded.has(church.id)?'':'hidden'}>
    ${reasons.length?'<p>'+esc(reasons.join(' · '))+'</p>':''}
    ${sections.join('')||'<p>No Mass times entered.</p>'}
   </div>
  </article>`;
- return {html,count};
+ return {html,count,privateCount,review:reasons.length>0};
 }
 
-export function setupMassCuration(panel,call,locality,initialChurches,editChurch,state,openReports){
+export function setupMassCuration(panel,call,locality,initialChurches,editChurch,state,openReports,onRefresh){
  const file=panel.querySelector('input[type=file]'),feedback=panel.querySelector('[data-curation-feedback]'),details=panel.querySelector('[data-curation-results]');
  const actions=panel.querySelector('[data-curation-actions]');
  const approval=panel.querySelector('[data-visibility-approval]');
@@ -177,7 +177,7 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
     }
    }
   }
-  overall.hidden=!!(publication||comparison);
+  overall.closest('.church-totals').hidden=!!(publication||comparison);
   overall.innerHTML=totals(publicCount,privateCount);
   visibilitySummary.textContent=publicCount+' Public · '+privateCount+' Private in saved schedules';
  }
@@ -219,8 +219,9 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
    details.innerHTML=churches.filter(c=>visibleIds.has(c.id)).map(c=>{
     const card=cardMarkup(c,savedGroups(c),state,inRange,filterModified);
     matchingTimes+=card.count;
-    return card.html;
-   }).join('');
+    return card;
+   }).filter(card=>card.html).sort((a,b)=>state.order==='private'?b.privateCount-a.privateCount:
+    state.order==='review'?Number(b.review)-Number(a.review):0).map(card=>card.html).join('');
    filterCards();
    for(const card of details.querySelectorAll('.church-summary')){
     const church=churches.find(c=>c.id===card.dataset.church);
@@ -238,6 +239,7 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
        if(!value)return;
        const y=card.getBoundingClientRect().top;
        churches=(await call()).churches.sort((a,b)=>a.name.localeCompare(b.name));
+       onRefresh(churches);
        renderGrid();
        const restored=[...details.querySelectorAll('article')].find(el=>el.dataset.church===church.id);
        if(restored&&!restored.hidden)window.scrollBy(0,restored.getBoundingClientRect().top-y);
@@ -342,6 +344,7 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
    const [refreshed,snapshot]=await Promise.all([call('/import-preview','POST',{rows}),call()]);
    comparison=refreshed.comparison;
    churches=snapshot.churches.sort((a,b)=>a.name.localeCompare(b.name));
+   onRefresh(churches);
    renderGrid();
    actions.replaceChildren();
    feedback.textContent='Corrections saved. Review publication before making the locality Public.';
@@ -395,6 +398,7 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
    clearApproval();
    actions.replaceChildren();
    churches=(await call()).churches.sort((a,b)=>a.name.localeCompare(b.name));
+   onRefresh(churches);
    publication=null;
    renderGrid();
    feedback.textContent='Visibility saved. The next publication will update the app.';

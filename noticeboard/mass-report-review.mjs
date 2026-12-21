@@ -1,5 +1,5 @@
 import {monthlyLabel} from '../mass/schedule.mjs?v=1.1.405';
-import {lock,toggleSaved} from './mass-slots.mjs?v=1.1.405';
+import {lock,toggleSaved} from './mass-slots.mjs?v=1.1.407';
 import {esc} from './shared.mjs?v=1.1.252';
 
 const days={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};

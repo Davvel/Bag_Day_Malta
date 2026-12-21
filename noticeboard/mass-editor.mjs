@@ -1,14 +1,14 @@
-import {monthlyEditor} from './mass-monthly.mjs?v=1.1.405';
+import {renderResearch} from './mass-research.mjs?v=1.1.407';
+import {monthlyEditor} from './mass-monthly.mjs?v=1.1.407';
 import {monthlyLabel} from '../mass/schedule.mjs?v=1.1.405';
-import {visibilityEditor} from './mass-slots.mjs?v=1.1.405';
-import {weeklyEditor} from './mass-week.mjs?v=1.1.405';
+import {visibilityEditor} from './mass-slots.mjs?v=1.1.407';
+import {weeklyEditor} from './mass-week.mjs?v=1.1.407';
 import {portalVersion} from './staff-version.mjs?v=1.1.362';
-import {setupMassCuration} from './mass-curation.mjs?v=1.1.405';
-import {openMassReview} from './mass-report-review.mjs?v=1.1.405';
+import {setupMassCuration} from './mass-curation.mjs?v=1.1.407';
+import {openMassReview} from './mass-report-review.mjs?v=1.1.407';
 import {esc,request} from './shared.mjs?v=1.1.252';
-import {specialDateEditor} from './mass-dates.mjs?v=1.1.405';
+import {specialDateEditor} from './mass-dates.mjs?v=1.1.407';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const safeLink=url=>/^https?:\/\//i.test(url||'')?url:'';
 const hasProvisionalDate=church=>Object.keys(church.exceptions||{}).some(date=>church.exceptionInfo?.[date]?.provisional);
 const reportDate=new Intl.DateTimeFormat('en-MT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Malta'});
 const reportStatuses=['Open','Corrected','Checked\u2014already correct'];
@@ -17,6 +17,7 @@ export async function massDesk(root,page,token,back,reviewContext){
  const api='/noticeboard/'+page.page_id+'/mass';
  const call=(suffix='',method='GET',body)=>request(api+suffix,{method,token,body});
  let supportsMonthly;
+ let view='churches';
  let onlyReview=false;
  let search='';
  let reportStatus='Open';
@@ -36,6 +37,7 @@ export async function massDesk(root,page,token,back,reviewContext){
   const anchor=returning;
   returning=null;
   if(!anchor)return;
+  if(view==='research'){window.scrollTo({top:anchor.y,behavior:'instant'});return}
   const card=[...root.querySelectorAll('[data-church]')].find(el=>el.dataset.church===cards.last);
   const position=card?window.scrollY+card.getBoundingClientRect().top-anchor.top:anchor.y;
   window.scrollTo({top:position,behavior:'instant'});
@@ -111,6 +113,7 @@ export async function massDesk(root,page,token,back,reviewContext){
   cards.reasons=new Map(churches.map(({church,reasons})=>[church.id,reasons]));
   cards.names=new Map(churches.map(({church})=>[church.id,church.name]));
   const totalReports=churches.reduce((sum,{church})=>sum+(church.openReports||0),0);
+  const reviewCount=churches.filter(row=>row.reasons.length).length;
   root.innerHTML=`
    <header class="mass-heading church-overview">
     <button type="button" class="mass-secondary" data-back>← Church menu</button>
@@ -120,15 +123,19 @@ export async function massDesk(root,page,token,back,reviewContext){
    <nav class="mass-review-tabs" aria-label="Mass editor views">
     <button type="button" class="mass-secondary" data-review-tab aria-pressed="true" aria-controls="massScheduleView">Churches</button>
     <button type="button" class="mass-secondary" data-reports-tab aria-pressed="false" aria-controls="massReportsView">Reporting ${totalReports?'<span class="report-total">'+totalReports+'</span>':''}</button>
+    <button type="button" class="mass-secondary" data-research-tab aria-pressed="false" aria-controls="massResearch">Research ${pending.length?'<span class="report-total">'+pending.length+'</span>':''}</button>
    </nav>
    <section id="massScheduleView" aria-label="Church schedules" data-mass-curation>
+    <div class="church-toolbar">
     <div class="church-controls">
+     <form class="mass-filters" role="search">
+      <input type="search" aria-label="Find a church" id="massChurchSearch" placeholder="Search churches…">
+      <select aria-label="Sort churches" id="churchOrder">
+       <option value="name">Name A–Z</option><option value="private">Most private</option><option value="review">Review first</option>
+      </select>
+     </form>
      <details class="advanced-search">
-      <summary>Search &amp; filters</summary>
-      <form class="mass-filters" role="search">
-       <label>Find a church<input type="search" id="massChurchSearch" placeholder="Search by name"></label>
-       <label class="mass-review-filter"><input type="checkbox" id="review"> Needs review (${churches.filter(row=>row.reasons.length).length})</label>
-      </form>
+      <summary>Date filters</summary>
       <fieldset class="mass-modified-filters">
        <legend>Last modified</legend>
        <label>From <input type="date" data-modified-from></label>
@@ -149,9 +156,15 @@ export async function massDesk(root,page,token,back,reviewContext){
       </div>
      </details>
     </div>
+    <div class="church-totals">
+     <span class="mass-result-count" role="status"></span>
+     <button type="button" id="review" aria-pressed="${onlyReview}" ${reviewCount?'':'hidden'}>${reviewCount} need${reviewCount===1?'s':''} review</button>
+     <button type="button" data-open-all ${totalReports?'':'hidden'}>${totalReports} open report${totalReports===1?'':'s'}</button>
+    </div>
+    </div>
     <p role="status" data-curation-feedback></p><div class="mass-grid-tools" data-curation-actions></div>
     <button type="button" class="mass-secondary" data-stop-comparison hidden>Back to churches</button>
-    <p class="mass-result-count" role="status"></p>
+
     <div data-curation-results></div>
     <div class="mass-visibility-approval" data-visibility-approval hidden></div>
    </section>
@@ -162,31 +175,41 @@ export async function massDesk(root,page,token,back,reviewContext){
      <div><strong data-church-label></strong> <button class="mass-secondary" data-report-church hidden>Show all churches</button></div><p role="status" class="mass-report-feedback"></p><div data-report-results aria-live="polite"></div><div class="mass-report-pages" data-report-pages></div>
     </section>
    </div>
-   <details id="massResearch"><summary>Research awaiting review (${pending.length})</summary><p>Add verified times to the church schedule. Use specific dates for monthly services.</p><div></div></details>`;
+   <section id="massResearch" hidden aria-label="Research awaiting review">
+    <p>Verify each source before adding a private draft. Use Monthly recurrence for regular monthly services. Mark reviewed separately when finished.</p>
+    <div></div>
+   </section>`;
   root.querySelector('[data-back]').onclick=()=>{root.classList.remove('mass-desk');back()};
   const timetable=root.querySelector('[data-mass-curation]');
   const reporting=root.querySelector('#massReportsView');
   const timetableTab=root.querySelector('[data-review-tab]');
   const reportingTab=root.querySelector('[data-reports-tab]');
-  function switchView(showReporting){
-   timetable.hidden=showReporting;
-   reporting.hidden=!showReporting;
-   root.querySelector('#massResearch').hidden=showReporting;
-   if(showReporting)void loadReports();
-   timetableTab.setAttribute('aria-pressed',String(!showReporting));
-   reportingTab.setAttribute('aria-pressed',String(showReporting));
-  }
-  timetableTab.onclick=()=>switchView(false);
-  reportingTab.onclick=()=>{reportChurch='';reportOffset=0;switchView(true)};
+  const researchTab=root.querySelector('[data-research-tab]');
   const loadReports=showReports(root.querySelector('.mass-local-reports'));
+  function switchView(next){
+   view=next;
+   for(const [name,tab] of [['churches',timetableTab],['reports',reportingTab],['research',researchTab]]){
+    root.querySelector('#'+tab.getAttribute('aria-controls')).hidden=name!==view;
+    tab.setAttribute('aria-pressed',String(name===view));
+   }
+   if(view==='reports')void loadReports();
+  }
+  timetableTab.onclick=()=>switchView('churches');
+  reportingTab.onclick=()=>{reportChurch='';reportOffset=0;switchView('reports')};
+  researchTab.onclick=()=>switchView('research');
   const advanced=timetable.querySelector('.advanced-search');
   advanced.open=cards.filters;
   advanced.ontoggle=()=>{if(advanced.isConnected)cards.filters=advanced.open};
   const openReports=id=>{
-   reportChurch=id;reportStatus='Open';reportOffset=0;switchView(true);
+   reportChurch=id;reportStatus='Open';reportOffset=0;switchView('reports');
    reportingTab.scrollIntoView({block:'start'});
   };
-  const drawGrid=setupMassCuration(timetable,call,page.locality_name,churches.map(row=>row.church),edit,cards,openReports);
+  root.querySelector('[data-open-all]').onclick=()=>openReports('');
+  const showFindings=updated=>renderResearch(root.querySelector('#massResearch div'),updated,pending,edit,async findingId=>{
+   await call('/research','POST',{findingId,status:'reviewed'});
+   await list('Research marked reviewed.');
+  });
+  const drawGrid=setupMassCuration(timetable,call,page.locality_name,churches.map(row=>row.church),edit,cards,openReports,showFindings);
   const filter=root.querySelector('#review');
   const input=root.querySelector('#massChurchSearch');
   const status=root.querySelector('#massPublicationStatus');
@@ -198,13 +221,16 @@ export async function massDesk(root,page,token,back,reviewContext){
     (!onlyReview||reasons.length)&&normalized(church.name).includes(query));
    drawGrid(visible.map(({church})=>church.id));
   }
-  filter.checked=onlyReview;
+  const order=root.querySelector('#churchOrder');
+  order.value=cards.order||'name';
+  order.onchange=()=>{cards.order=order.value;draw()};
+  if(!reviewCount)onlyReview=false;
   input.value=search;
-  filter.onchange=()=>{onlyReview=filter.checked;draw()};
+  filter.onclick=()=>{onlyReview=!onlyReview;filter.setAttribute('aria-pressed',String(onlyReview));draw()};
   input.oninput=()=>{search=input.value;draw()};
   draw();
   status.textContent=message;
-  restore();
+
   const settings=root.querySelector('[data-reporting-settings]');
   void call('/reporting-settings').then(reporting=>{
    if(!settings.isConnected||!reporting.canManage)return;
@@ -235,15 +261,9 @@ export async function massDesk(root,page,token,back,reviewContext){
    };
   }).catch(error=>{if(settings.isConnected){settings.hidden=false;settings.textContent='Could not load locality reporting settings. '+error.message}});
   root.querySelector('#newChurch').onclick=()=>edit({name:'',times:{},exceptions:{},review:true});
-  const research=root.querySelector('#massResearch div');
-  for(const finding of pending){
-   const section=document.createElement('section');section.className='mass-research-finding';
-   const p=document.createElement('p');p.textContent=[finding.name||finding.church,finding.day||finding.date,finding.time||(finding.times||[]).join(', '),finding.language,finding.condition,finding.notes].filter(Boolean).join(' — ');section.append(p);
-   const url=safeLink(finding.url||finding.source);if(url){const a=document.createElement('a');a.textContent='View source';a.href=url;a.target='_blank';a.rel='noopener noreferrer';section.append(a)}
-   const c=data.churches.find(c=>c.id===finding.churchId);
-   if(c){const b=document.createElement('button');b.textContent='Edit church';b.onclick=()=>edit(c);section.append(b)}
-   const done=document.createElement('button');done.textContent='Mark reviewed';done.onclick=async()=>{done.disabled=true;try{await call('/research','POST',{findingId:finding.findingId,status:'reviewed'});await list()}catch(e){status.textContent=e.message;done.disabled=false}};section.append(done);research.append(section);
-  }
+  showFindings(data.churches);
+  switchView(view);
+  restore();
  }
  function edit(c,target){
   remember(c);
@@ -396,22 +416,32 @@ export async function massDesk(root,page,token,back,reviewContext){
    const section=['date','monthly'].includes(period)?specialDates:seasonEditors[period].group;
    showSection(section);
    let active;
-   if(period==='monthly')active=monthly.reveal(key,target.time);
+   if(target.draft){
+    if(period==='monthly')active=monthly.stage(target.draft);
+    else if(period==='date')active=dates.stage(target.draft);
+    else{
+     weekly.stage(period,key,target.draft);
+     active=[...section.querySelectorAll('.week-slot')].find(row=>row.dataset.scope===target.scope&&row.dataset.clock===target.draft.times[0])?.querySelector('.week-chip');
+    }
+    markChanges();
+    notice.textContent='Private draft · Review before saving';
+   }else if(period==='monthly')active=key?monthly.reveal(key,target.time):section.querySelector('.new-monthly');
    else if(period==='date'){
     const date=[...section.querySelectorAll('.mass-override-date')].find(input=>input.value===key);
+    if(!date)active=section.querySelector("#addSpecialMassDate");
     if(date){
      dates.reveal(date);
      active=[...date.closest('.occasion').querySelectorAll('input[type=time]')].find(input=>input.value===target.time)||date;
     }
    }else{
-    active=[...section.querySelectorAll('.week-slot')].find(row=>row.dataset.scope===target.scope&&row.dataset.clock===target.time)?.querySelector('.week-chip');
+    active=[...section.querySelectorAll('.week-slot')].find(row=>row.dataset.scope===target.scope&&row.dataset.clock===target.time)?.querySelector('.week-chip')||section.querySelector('[data-day='+key+'] [data-add]');
    }
    if(active){
     active.classList.add('slot-focus');
     setTimeout(()=>active.classList.remove('slot-focus'),1800);
     active.scrollIntoView({block:'center',behavior:'instant'});
     active.focus({preventScroll:true});
-    if(active.matches('.week-chip'))active.click();
+    if(!target.draft&&active.matches('.week-chip'))active.click();
    }
   }
   form.onsubmit=async e=>{e.preventDefault();const button=root.querySelector('#saveMass');button.disabled=true;
@@ -432,6 +462,9 @@ export async function massDesk(root,page,token,back,reviewContext){
     const seasonRule=mode.value==='eu-dst'?{mode:'eu-dst'}:mode.value==='last-sunday'?{mode:'last-sunday',summerMonth:Number(values.summerMonth),winterMonth:Number(values.winterMonth)}:{mode:'annual',summerStart:values.summerStart,winterStart:values.winterStart};
     dates.collect(exceptions,exceptionLanguages,exceptionInfo,entryIds);
     const rules=monthly.collect(entryIds);
+    if(target?.draft&&slots.changes().some(change=>change.value==='Public')){
+     throw Error('Save this research draft privately first. Publish separately after review.');
+    }
     if((rules.length||c.monthly?.length)&&!(supportsMonthly??(await call()).supportsMonthly)){
      throw Error('Update the church API before saving monthly rules. No changes were saved.');
     }

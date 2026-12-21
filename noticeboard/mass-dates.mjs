@@ -172,6 +172,11 @@ export function specialDateEditor(form,church){
  refresh();arrange();
  add.onclick=()=>start(create());
  return {
+  stage({date,times,languages,label}){
+   const card=create(date,times,languages,{label,provisional:true});
+   start(card);
+   return card.rows.querySelector('input');
+  },
   schedule(){
    const exceptions={},exceptionInfo={};
    for(const card of cards){

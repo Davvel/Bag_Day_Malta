@@ -12,7 +12,7 @@ export function lock(value,label){
  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="${path}M12 14v3"/></svg></button>`;
 }
 export function totals(pub,priv,filter=''){
- return ['Public','Private'].map((value,i)=>`<button type="button" data-filter-slot="${value}" aria-pressed="${filter===value}">${i?priv:pub} ${value.toLowerCase()}</button>`).join('');
+ return ['Public','Private'].map((value,i)=>`<button type="button" data-filter-slot="${value}" data-zero="${(i?priv:pub)===0}" aria-pressed="${filter===value}">${i?priv:pub} ${value.toLowerCase()}</button>`).join('');
 }
 export async function toggleSaved(call,church,scope,time,value){
  const next=opposite(value);

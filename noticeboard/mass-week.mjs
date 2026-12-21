@@ -171,6 +171,13 @@ export function weeklyEditor(form,church,editors,showSection,changed){
  }
  render();
  return {
+  stage(season,day,{times,languages}){
+   update(season,next=>{
+    const rows=next[season][day];
+    for(const time of times)if(!rows.some(row=>row.time===time))rows.push({time,codes:languages[time],id:null});
+    sorted(rows);
+   });
+  },
   dirty:()=>!same(original,draft),
   collect(season,day){
    const rows=draft[season][day];
