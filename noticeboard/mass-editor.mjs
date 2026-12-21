@@ -3,7 +3,6 @@ import {monthlyEditor} from './mass-monthly.mjs?v=1.1.407';
 import {monthlyLabel} from '../mass/schedule.mjs?v=1.1.405';
 import {visibilityEditor} from './mass-slots.mjs?v=1.1.407';
 import {weeklyEditor} from './mass-week.mjs?v=1.1.407';
-import {portalVersion} from './staff-version.mjs?v=1.1.362';
 import {setupMassCuration} from './mass-curation.mjs?v=1.1.407';
 import {openMassReview} from './mass-report-review.mjs?v=1.1.407';
 import {esc,request} from './shared.mjs?v=1.1.252';
@@ -13,11 +12,11 @@ const hasProvisionalDate=church=>Object.keys(church.exceptions||{}).some(date=>c
 const reportDate=new Intl.DateTimeFormat('en-MT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Malta'});
 const reportStatuses=['Open','Corrected','Checked\u2014already correct'];
 const scheduleLabel=entry=>entry?.kind==='monthly'?monthlyLabel(entry)+' · '+entry.time:entry?[entry.kind==='exception'?'Date override':entry.kind,entry.weekday||entry.date,entry.time].filter(Boolean).join(' \u00b7 '):'Schedule entry unavailable';
-export async function massDesk(root,page,token,back,reviewContext){
+export async function massDesk(root,page,token,back,reviewContext,header,initialView='churches'){
  const api='/noticeboard/'+page.page_id+'/mass';
  const call=(suffix='',method='GET',body)=>request(api+suffix,{method,token,body});
  let supportsMonthly;
- let view='churches';
+ let view=initialView;
  let onlyReview=false;
  let search='';
  let reportStatus='Open';
@@ -62,7 +61,7 @@ export async function massDesk(root,page,token,back,reviewContext){
    try{
     const {items,more}=await call('/reports?'+new URLSearchParams({status:reportStatus,offset:reportOffset,...(reportChurch&&{church:reportChurch})}));
     if(!panel.isConnected||requestId!==sequence)return;
-    results.innerHTML=items.length?'<ul class="mass-church-list">'+items.map(item=>'<li><div><strong>'+esc(item.snapshot.church)+'</strong><small>Reported: '+esc(scheduleLabel(item.snapshot)+' \u00b7 '+item.occurrence_date)+'</small><small data-visibility="' + esc(item.current?.visibility||'') + '">Current: '+esc([scheduleLabel(item.current),item.current?.visibility].filter(Boolean).join(' · '))+'</small><small>'+esc([item.status,reportDate.format(new Date(item.reported_at)),item.reporter_name,item.reporter_email].filter(Boolean).join(' \u00b7 '))+'</small></div><button type="button" class="mass-secondary">Review Mass time</button></li>').join('')+'</ul>':'<p>No reports with this status.</p>';
+    results.innerHTML=items.length?'<ul class="mass-church-list">'+items.map(item=>'<li><div><strong>'+esc(item.snapshot.church)+'</strong><small>Reported: '+esc(scheduleLabel(item.snapshot)+' \u00b7 '+item.occurrence_date)+'</small><small data-visibility="' + esc(item.current?.visibility||'') + '">Current: '+esc([scheduleLabel(item.current),item.current?.visibility].filter(Boolean).join(' · '))+'</small><small>'+esc([item.status,reportDate.format(new Date(item.reported_at)),item.reporter_name,item.reporter_email].filter(Boolean).join(' \u00b7 '))+'</small></div><button type="button" class="mass-secondary">Review Mass time</button></li>').join('')+'</ul>' :reportStatus==='Open'?'<p class="reports-clear">✓ No outstanding reports</p>':'<p>No reports with this status.</p>';
     results.querySelectorAll('button').forEach((button,index)=>{
      const item=items[index];
      button.onclick=async()=>{
@@ -109,16 +108,11 @@ export async function massDesk(root,page,token,back,reviewContext){
   const pendingIds=new Set(pending.map(r=>r.churchId).filter(Boolean));
   const churches=data.churches.map(church=>({church,reasons:reviewReasons(church,pendingIds)}))
    .sort((a,b)=>a.church.name.localeCompare(b.church.name));
-  const locality=esc(page.locality_name);
   cards.reasons=new Map(churches.map(({church,reasons})=>[church.id,reasons]));
   cards.names=new Map(churches.map(({church})=>[church.id,church.name]));
   const totalReports=churches.reduce((sum,{church})=>sum+(church.openReports||0),0);
   const reviewCount=churches.filter(row=>row.reasons.length).length;
   root.innerHTML=`
-   <header class="mass-heading church-overview">
-    <button type="button" class="mass-secondary" data-back>← Church menu</button>
-    <h1>${locality} · Mass times${portalVersion('church')}</h1>
-   </header>
    <div class="release-note"><p id="massPublicationStatus" role="status"></p><small>Public times update at 10 pm Malta time.</small></div>
    <nav class="mass-review-tabs" aria-label="Mass editor views">
     <button type="button" class="mass-secondary" data-review-tab aria-pressed="true" aria-controls="massScheduleView">Churches</button>
@@ -169,17 +163,18 @@ export async function massDesk(root,page,token,back,reviewContext){
     <div class="mass-visibility-approval" data-visibility-approval hidden></div>
    </section>
    <div id="massReportsView" hidden>
-    <section class="mass-publication" data-reporting-settings hidden aria-label="Locality Mass reporting"></section>
     <section class="mass-local-reports" aria-labelledby="massLocalReportsHeading">
      <div class="mass-section-heading"><h2 id="massLocalReportsHeading">Mass time reports</h2><label>Status <select></select></label></div>
      <div><strong data-church-label></strong> <button class="mass-secondary" data-report-church hidden>Show all churches</button></div><p role="status" class="mass-report-feedback"></p><div data-report-results aria-live="polite"></div><div class="mass-report-pages" data-report-pages></div>
     </section>
+    <section class="mass-publication" data-reporting-settings hidden aria-label="Locality Mass reporting"></section>
    </div>
    <section id="massResearch" hidden aria-label="Research awaiting review">
     <p>Verify each source before adding a private draft. Use Monthly recurrence for regular monthly services. Mark reviewed separately when finished.</p>
     <div></div>
    </section>`;
-  root.querySelector('[data-back]').onclick=()=>{root.classList.remove('mass-desk');back()};
+  const canLeave=()=>!root.querySelector('[data-reporting-settings] form[data-changed=true]')||confirm('Discard unsaved reporting settings?');
+  header('Mass times',()=>{root.classList.remove('mass-desk');back()},canLeave,()=>view);
   const timetable=root.querySelector('[data-mass-curation]');
   const reporting=root.querySelector('#massReportsView');
   const timetableTab=root.querySelector('[data-review-tab]');
@@ -235,11 +230,16 @@ export async function massDesk(root,page,token,back,reviewContext){
   void call('/reporting-settings').then(reporting=>{
    if(!settings.isConnected||!reporting.canManage)return;
    settings.hidden=false;
-   settings.innerHTML='<form><h2>Mass reporting for '+locality+'</h2>'+(reporting.email?'<p>Reports for all churches in this locality go to <strong>'+esc(reporting.email)+'</strong>.</p>':'<p>Set a reporting contact in Bag Day Admin before enabling reports.</p>')+'<label><input name="enabled" type="checkbox" role="switch"> Allow reports of incorrect Mass times</label><div class="mass-report-save"><button type="submit">Save reporting setting</button><p role="status" aria-atomic="true"></p></div><p data-reporting-timing hidden></p></form>';
+   settings.innerHTML='<details><summary>Reporting settings · <strong></strong> · '+esc(reporting.email||'No recipient')+'</summary><form>'+(reporting.email?'':'<p>Set a reporting contact in Bag Day Admin before enabling reports.</p>')+'<label><input name="enabled" type="checkbox" role="switch"> Allow reports of incorrect Mass times</label><div class="mass-report-save"><button type="submit">Save reporting setting</button><p role="status" aria-atomic="true"></p></div><p data-reporting-timing hidden></p></form></details>';
    const form=settings.querySelector('form'),enabled=form.elements.enabled,feedback=form.querySelector('[role=status]');
    const timing=form.querySelector("[data-reporting-timing]");
    enabled.checked=reporting.enabled;
-   enabled.onchange=()=>{feedback.textContent="";timing.hidden=true};
+   const updateSummary=()=>{
+    settings.querySelector('summary strong').textContent=reporting.enabled?'Enabled':'Disabled';
+    form.dataset.changed='false';
+   };
+   updateSummary();
+   enabled.onchange=()=>{form.dataset.changed=String(enabled.checked!==!!reporting.enabled);feedback.textContent="";timing.hidden=true};
    form.onsubmit=async event=>{
     event.preventDefault();
     const button=event.submitter;
@@ -249,6 +249,7 @@ export async function massDesk(root,page,token,back,reviewContext){
     timing.hidden=true;
     try{
      await call('/reporting-settings','PATCH',{enabled:enabled.checked});
+     reporting.enabled=enabled.checked;updateSummary();
      feedback.dataset.state='saved';
      feedback.textContent=enabled.checked?'\u2713 Saved \u00b7 Reporting enabled':'\u2713 Saved \u00b7 Reporting disabled';
      timing.textContent=enabled.checked?'Flags appear after the next 10 pm Mass update.':'Flags disappear after the next 10 pm Mass update.';
@@ -269,13 +270,13 @@ export async function massDesk(root,page,token,back,reviewContext){
   remember(c);
   window.scrollTo({top:0,behavior:'instant'});
   const field=(title,key,value,type='text')=>'<label>'+title+'<input name="'+key+'" type="'+type+'" '+(type==='number'?'step="any"':'')+' value="'+esc(String(value??''))+'"></label>';
-  root.innerHTML='<h1>'+esc(c.name||'Add church')+portalVersion('church')+'</h1><form class="mass-edit-form">'+field('Church name','name',c.name)+field('Address','address',c.address)+field('Latitude','lat',c.lat,'number')+field('Longitude','lon',c.lon,'number')+'<p>Leave language unrecorded when it is not known. Set it for each Mass separately.</p><fieldset><legend>Special dates</legend><p>Each special date replaces the entire day’s timetable. A manual entry takes priority over a recurring date.</p><div id="specialMassDates"></div><button id="addSpecialMassDate" type="button">Add special date</button></fieldset>'+'<label><input name="review" type="checkbox" '+(c.review?'checked':'')+'> Needs review</label><p role="alert"></p><button id="saveMass" type="submit">Save changes</button> <button type="button" id="cancelMass">Cancel</button> '+(c.id?'<button type="button" id="deleteMass">Delete church</button>':'')+'</form>';
+  root.innerHTML='<h1>'+esc(c.name||'Add church') +'</h1><form class="mass-edit-form">'+field('Church name','name',c.name)+field('Address','address',c.address)+field('Latitude','lat',c.lat,'number')+field('Longitude','lon',c.lon,'number')+'<p>Leave language unrecorded when it is not known. Set it for each Mass separately.</p><fieldset><legend>Special dates</legend><p>Each special date replaces the entire day’s timetable. A manual entry takes priority over a recurring date.</p><div id="specialMassDates"></div><button id="addSpecialMassDate" type="button">Add special date</button></fieldset>'+'<label><input name="review" type="checkbox" '+(c.review?'checked':'')+'> Needs review</label><p role="alert"></p><button id="saveMass" type="submit">Save changes</button> <button type="button" id="cancelMass">Cancel</button> '+(c.id?'<button type="button" id="deleteMass">Delete church</button>':'')+'</form>';
   const form=root.querySelector('form'),error=form.querySelector('[role=alert]');form.elements.name.required=true;
   const heading=root.querySelector('h1');
   heading.className='mass-editor-title';
   const editorHeader=document.createElement('header');
   editorHeader.className='mass-edit-header';
-  editorHeader.innerHTML='<button type="button" class="mass-secondary" id="massBack">← Timetable</button><p class="mass-locality">'+esc(page.locality_name)+'</p>';
+  editorHeader.innerHTML='<button type="button" class="mass-secondary portal-back" id="massBack">← Mass times</button><p class="mass-locality">'+esc(page.locality_name)+'</p>';
   heading.before(editorHeader);
   editorHeader.append(heading);
   const details=document.createElement('section');
@@ -398,6 +399,7 @@ export async function massDesk(root,page,token,back,reviewContext){
    form.classList.toggle('has-edits',pending);
   }
   const allowExit=()=>!dirty()||confirm('Discard unsaved changes to this church?');
+  header('Mass times',null,allowExit,()=>view);
   const warn=event=>{
    if(form.isConnected&&dirty()){event.preventDefault();event.returnValue=true}
   };

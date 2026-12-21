@@ -1,5 +1,5 @@
 import {portalVersion} from './staff-version.mjs?v=1.1.362';
-import {massDesk} from './mass-editor.mjs?v=1.1.407';
+import {massDesk} from './mass-editor.mjs?v=1.1.408';
 import {mountCouncilConcerns} from '../concerns/council.mjs?v=1.1.307';
 import {openNoticeWizard} from './wizard.mjs?v=1.1.307';
 import {loadOptions} from './options.mjs?v=1.1.252';
@@ -48,6 +48,7 @@ let legacyPageId=location.pathname.match(/^\/EditorPage[1-9]\d*\/?$/)?.[0].repla
 function message(text,type='error'){let el=document.querySelector('#message');if(!el){el=document.createElement('p');el.id='message';el.className='status error';el.setAttribute('role','alert');root.prepend(el)}el.className='status '+type;el.textContent=text}
 async function run(fn){if(busy)return;busy=true;const controls=[...root.querySelectorAll('button,select')].filter(b=>!b.disabled);controls.forEach(b=>b.disabled=true);try{await fn()}catch(e){if(e.status===401){setEditorToken('');login(e.message)}else message(e.message)}finally{busy=false;controls.forEach(b=>{if(b.isConnected)b.disabled=false})}}
 function login(error=''){
+ root.classList.remove('mass-desk');
  root.innerHTML=`<section class="desk-hero login-hero ${activeSection||''}"><h1>${esc(activeSection?sections[activeSection].name+' noticeboard':'Community noticeboards')}${portalVersion(activeSection)}</h1><p>${pendingMassReview?'Sign in with your assigned Google account to review the reported Mass time.':'Sign in with your assigned Google account to manage notices.'}</p><div id="google"></div><p id="message" class="hint" role="status">${esc(error||'Loading Google sign-in…')}</p></section>`;
  request('/auth/public/client-config').then(c=>{if(!c.google_client_id)throw Error('Google sign-in is not configured');const load=()=>{google.accounts.id.initialize({client_id:c.google_client_id,callback:r=>run(async()=>{const auth=await request('/noticeboard/login',{method:'POST',body:{credential:r.credential}});setEditorToken(auth.token);profile=await request('/noticeboard/me',{token});await enter()})});google.accounts.id.renderButton(document.querySelector('#google'),{theme:'outline',size:'large'});if(!error)document.querySelector('#message').textContent=''};if(window.google?.accounts)load();else{let s=document.querySelector('#google-script');if(!s){s=document.createElement('script');s.id='google-script';s.src='https://accounts.google.com/gsi/client';s.async=true;document.head.append(s)}s.onload=load;s.onerror=()=>message('Google sign-in could not load. Please reconnect and refresh.')}}).catch(e=>message(e.message));
 }
@@ -55,10 +56,33 @@ function availableLinks(){return Object.keys(EDITOR_ROUTES).filter(k=>profile.pa
 function signoutButton(){return '<button id="logout" class="secondary">Sign out</button>'}
 function bindSignout(){root.querySelector('#logout')?.addEventListener('click',()=>run(async()=>{try{await request('/noticeboard/logout',{method:'POST',token})}finally{setEditorToken('');profile=null;state=null;pageId='';login()}}))}
 function pickerHTML(){const allowed=authorisedPages(profile.pages,activeSection);return `<label class="editor-locality">Locality<select id="editorLocality" aria-label="Choose an authorised locality"><option value="" ${!pageId?'selected':''} disabled>Choose a locality</option>${allowed.map(p=>`<option value="${esc(p.page_id)}" ${pageId===p.page_id?'selected':''}>${esc(p.locality_name)}</option>`).join('')}</select></label>`}
-function bindPicker(){root.querySelector('#editorLocality')?.addEventListener('change',e=>run(async()=>{
+function churchHeader(page,title,back,onSelect=refresh,canLeave=()=>true){
+ const header=document.createElement('header');
+ header.className='portal-bar';
+ const multiple=authorisedPages(profile.pages,'church').length>1;
+ header.innerHTML=`
+  ${back?'<button type="button" class="portal-back">← Church menu</button>':''}
+  <h1>${esc(title)}</h1>
+  ${multiple?pickerHTML():'<strong>'+esc(page.locality_name)+'</strong>'}
+  <details class="portal-user"><summary>Account</summary>
+   <div>${esc(profile.name||'')}${portalVersion('church')}${signoutButton()}</div>
+  </details>`;
+ header.prepend(document.querySelector('.noticeboard-header .brand').cloneNode(true));
+ root.prepend(header);
+ if(back)header.querySelector('.portal-back').onclick=()=>{if(canLeave())back()};
+ header.querySelector('#logout').addEventListener('click',e=>{if(!canLeave())e.stopImmediatePropagation()});
+ bindPicker(onSelect,canLeave);
+ bindSignout();
+}
+function openMassPage(page,context,initialView){
+ return massDesk(root,page,token,refresh,context,(title,back,canLeave,view)=>
+  churchHeader(page,title,back,next=>openMassPage(next,null,view()),canLeave),initialView);
+}
+function bindPicker(onSelect=refresh,canLeave=()=>true){root.querySelector('#editorLocality')?.addEventListener('change',e=>run(async()=>{
  const previous=pageId,page=profile.pages.find(p=>p.page_id===e.target.value&&p.section===activeSection);
  if(!page)throw Error('This locality is not assigned to your account');
- pageId=page.page_id;try{await refresh();history.replaceState(history.state,'',editorURL(page));window.scrollTo(0,0)}
+ if(!canLeave()){e.target.value=previous;return}
+ pageId=page.page_id;try{await onSelect(page);history.replaceState(history.state,'',editorURL(page));window.scrollTo(0,0)}
  catch(error){pageId=previous;e.target.value=previous;throw error}
 }))}
 async function enter(){
@@ -78,22 +102,18 @@ async function refresh(){
  if(activeSection==='church' && deskArea!=='church-notices'){
   const page=profile.pages.find(p=>p.page_id===id);
   if(pendingMassReview){
-   await massDesk(root,page,token,refresh,pendingMassReview);
+   await openMassPage(page,pendingMassReview);
    pendingMassReview=null;
    return;
   }
-  const multipleLocalities=authorisedPages(profile.pages,activeSection).length>1;
-  root.innerHTML='<section class="church-portal-home"><header class="church-portal-heading">'+
-   '<h1>'+esc(page.locality_name)+' · Church portal'+portalVersion('church')+'</h1>'+signoutButton()+
-   (multipleLocalities?pickerHTML():'')+'</header>'+
+  root.innerHTML='<section class="church-portal-home">'+
    '<div class="church-portal-actions">'+
    '<button type="button" id="openNotices">'+icon('list')+'<span>Post a notice</span>'+icon('next')+'</button>'+
    '<button type="button" id="openMass">'+icon('calendar')+'<span>Manage Mass times</span>'+icon('next')+'</button>'+
    '</div></section>';
-  bindSignout();
-  bindPicker();
+  churchHeader(page,'Church portal');
   root.querySelector('#openNotices').onclick=()=>{deskArea='church-notices';refresh()};
-  root.querySelector('#openMass').onclick=()=>run(()=>massDesk(root,page,token,refresh));
+  root.querySelector('#openMass').onclick=()=>run(()=>openMassPage(page));
   return;
  }
  const [data,availability]=await Promise.all([request(path+'/entries',{token}),request(path+'/availability',{token})]);
@@ -117,7 +137,7 @@ function render(){
  root.innerHTML=`<section class="desk-hero ${p.section}"><h1>${esc(p.locality_name)} · ${section.name}${p.section==='council'?'':' noticeboard'}${portalVersion(p.section)}</h1><details class="desk-account"><summary>${esc(profile.name)}</summary>${signoutButton()}</details></section>
  ${p.section==='council'?`<nav class="concern-admin-tabs" aria-label="Council areas"><button type="button" class="secondary" data-desk-area="notices" aria-pressed="true">Notices</button><button type="button" class="secondary" data-desk-area="concerns" aria-pressed="false">Report a Problem</button>${allowed.length>1?pickerHTML():''}</nav>`:''}
  <section id="councilNotices" aria-label="Notices">
- <div class="desk-toolbar"><strong>All notices (${rows.length+draftRows.length})</strong>${p.section!=="council"?(allowed.length>1?pickerHTML():`<span>${esc(p.locality_name)}</span>`):""}<button id="add" class="primary">+ New notice</button></div>
+ <div class="desk-toolbar"><strong>All notices (${rows.length+draftRows.length})</strong>${p.section!=="council"&&p.section!=="church"?(allowed.length>1?pickerHTML():`<span>${esc(p.locality_name)}</span>`):""}<button id="add" class="primary">+ New notice</button></div>
  <div id="message" role="status"></div>
  <details class="notice-availability concern-settings"><summary>Notice availability</summary>
   <form id="noticeAvailability">
@@ -133,7 +153,7 @@ function render(){
  <div class="desk-publication" ${ready?'':'hidden'}><span>${ready} change${ready===1?'':'s'} ready for ${esc(p.locality_name)}${status.removed?' · '+status.removed+' removal(s)':''}</span><button id="publish" class="primary ${ready?'publish-attention':''}" ${ready?'':'disabled'}>Publish all (${ready})</button></div>
  <footer class="desk-foot"><span>${occupied}/20 notice slots used <button id="slotHelp" class="row-remove" aria-label="About notice slots">${icon('info')}</button></span><span>${status.state==='unknown'?'Publication status unavailable':status.state==='published'?'All current notices published':''} ${state.publication?.published_at?' · Last published '+esc(publishedTime(state.publication.published_at)):''}</span><button id="checkPublication" class="secondary">Refresh status</button></footer></section>
  ${p.section==='council'?'<section class="concern-admin" data-concern-panel hidden aria-label="Report a Problem"></section>':''}`;
- bindPicker();bindSignout();
+ if(p.section!=='church'){bindPicker();bindSignout()}
  const availabilityForm=root.querySelector('#noticeAvailability');
  const selectedChanges=()=>Object.fromEntries([...new FormData(availabilityForm)].filter(([key,value])=>value!==state.availability[key]));
  availabilityForm.onchange=()=>{availabilityForm.querySelector('button').disabled=!Object.keys(selectedChanges()).length};
@@ -163,7 +183,10 @@ function render(){
  root.querySelectorAll('[data-draft]').forEach(b=>b.onclick=()=>edit(null,drafts.find(d=>d.entry_id===b.dataset.draft)));
  root.querySelectorAll('[data-discard]').forEach(b=>b.onclick=()=>{const record=drafts.find(d=>d.entry_id===b.dataset.discard);if(confirm('Discard this unfinished draft?'))run(async()=>{await request('/noticeboard/'+pageId+'/drafts/'+encodeURIComponent(record.entry_id),{method:'DELETE',token,body:{draft_revision:record.revision}});await refresh()})});
  root.querySelector('#checkPublication').onclick=()=>run(async()=>{await refresh();if(noticeStatus(state.items,state.published).state==='published')message('All current notices are published and verified.','success')});
- if(p.section==='church'){const b=document.createElement('button');b.textContent='‹ Church menu';root.prepend(b);b.onclick=()=>{deskArea='notices';refresh()}}
+ if(p.section==='church'){
+  root.querySelector('.desk-hero').remove();
+  churchHeader(p,'Church noticeboard',()=>{deskArea='notices';refresh()});
+ }
  root.querySelector('#add').onclick=()=>edit();root.querySelector('#publish').onclick=()=>{if(noticeStatus(state.items,state.published).state!=='unpublished')return;return run(async()=>{const button=root.querySelector('#publish');button.textContent='Publishing…';message('Publishing and checking the public copy…','pending');try{await request('/noticeboard/'+pageId+'/publish',{method:'POST',token,body:{revision:state.page.revision}});await refresh();if(noticeStatus(state.items,state.published).state!=='published')throw Error('Publish completed, but the latest public copy could not be confirmed. Your saved changes are retained. Use Refresh status to check again.');message(state.public_state==='active'?'Published and verified successfully, including links.':'Publication saved. These notices will be visible when this section reopens.','success')}finally{if(button.isConnected)button.textContent='Publish all ('+ready+')'}})};
 
  root.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>edit(state.items.find(i=>i.entry_id===b.dataset.edit),null,status.changed.has(b.dataset.edit)));
