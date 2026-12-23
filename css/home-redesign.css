@@ -325,9 +325,13 @@ html[data-theme=light],html[data-theme=light] body{color-scheme:light}
 .holiday-advisory a{color:inherit;text-decoration:underline;text-underline-offset:3px;font-weight:700;padding:6px 0 3px}
 .holiday-advisory a:focus-visible{outline:3px solid #382708;outline-offset:3px;border-radius:3px}
 .collection-timing .holiday-advisory{width:100%;box-sizing:border-box}
-.collection-timing .holiday-advisory strong,.holiday-collection-card .holiday-advisory strong{font-size:16px}
 .collection-card .collection-warning-badge{width:1.3em;font-size:clamp(34px,7cqw,65px);border-width:2px;box-shadow:0 2px 7px #0005}
-.bag-button .collection-warning-badge{position:absolute;top:56%;left:50%;transform:translate(24%,-50%);pointer-events:none}
+.collection-card .bag-button .collection-warning-badge{
+ position:absolute;top:61%;left:50%;transform:translate(-50%,-50%);
+ width:auto;height:clamp(46px,51%,120px);font-size:clamp(38px,17cqw,76px);
+ pointer-events:none
+}
+.collection-card .glass-item .collection-warning-badge{top:64%}
 .holiday-collection-card>.collection-warning-badge{align-self:center}
 #collectionCardBody>.holiday-advisory{margin:0 11px 11px}
 

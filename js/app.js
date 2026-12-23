@@ -298,7 +298,10 @@
     if(!unconfirmed&&!advance)return;
     const placement=(unconfirmed&&cardBody.querySelector('.collection-timing'))||cardBody.querySelector('.collection-card')||cardBody;
     placement.insertBefore(holidayNotice,placement.querySelector(':scope > .hospice-battery-link'));
-    $('holidayAdvisoryTitle').textContent=unconfirmed?collectionWarning:`Check collection for ${day<25?'25 December':'1 January'}`;
+    const title=$('holidayAdvisoryTitle');
+    title.hidden=unconfirmed;
+    title.textContent=unconfirmed?'':`Check collection for ${day<25?'25 December':'1 January'}`;
+    holidayNotice.setAttribute('aria-labelledby',unconfirmed?'holidayCollectionHeading':title.id);
     $('holidayAdvisoryDetails').hidden=!unconfirmed;
     const councilURL=window.BAG_DAY_SPONSORS.councilWebsite(locality);
     const councilLink=$('holidayCouncilLink');
@@ -588,7 +591,9 @@
     requestAnimationFrame(syncDayNavigationLayout);
     const schedule=scheduleFor(date);
     $('dashboard').dataset.bag=schedule.bag||'none';
+    $('dashboard').toggleAttribute('data-collection-unconfirmed',schedule.unconfirmed);
     const cardBody=$('collectionCardBody');
+    const warningHeading=`<h2 class="collection-heading" id="holidayCollectionHeading">${collectionWarning}</h2>`;
     const isSunday=date.getUTCDay()===0&&!schedule.bag&&!schedule.unconfirmed;
     $('dashboard').dataset.sunday=String(isSunday);
     $('dashboard').dataset.massSunday=String(date.getUTCDay()===0);
@@ -596,15 +601,16 @@
     if(isSunday){
       cardBody.innerHTML=window.BAG_DAY_SUNDAY.markup(isToday);
     }else if(schedule.unconfirmed&&!schedule.bag){
-      cardBody.innerHTML=`<div class="collection-card holiday-collection-card">${collectionWarningBadge}</div>`;
+      cardBody.innerHTML=`<div class="collection-card holiday-collection-card">${warningHeading}${collectionWarningBadge}</div>`;
     }else if(!schedule.bag){
       cardBody.innerHTML=`<div class="collection-card no-collection"><div class="no-collection-message"><div class="rest-icon" aria-hidden="true">☀</div><div class="bag-name">No collection on ${weekday}</div></div></div>`;
     }else{
       const row=rowFor(locality),time=date.getUTCDay()===6&&row[2]?row[2]:row[1];
       const label={organic:'Organic',mixed:'Mixed waste',recycle:'Recyclables'}[schedule.bag];
-      const figures=`<div class="collection-figures"><div class="collection-item">${bagButton(schedule.bag,c[schedule.bag],schedule.unconfirmed)}</div>${schedule.glass?`<div class="collection-item glass-item">${bagButton('glass',c.glassBottles,schedule.unconfirmed)}<span class="collection-item-label">Glass bottles</span></div>`:''}</div>`;
+      const heading=schedule.unconfirmed?warningHeading:`<h2 class="collection-heading">${label} <span class="collection-day-tag">(${dayLabel})</span></h2>`;
+      const figures=`<div class="collection-figures"><div class="collection-item">${bagButton(schedule.bag,c[schedule.bag],schedule.unconfirmed)}</div>${schedule.glass?`<div class="collection-item glass-item">${bagButton('glass',c.glassBottles,schedule.unconfirmed)}${schedule.unconfirmed?'':'<span class="collection-item-label">Glass bottles</span>'}</div>`:''}</div>`;
       const batteryBanner=date.getUTCDay()>=1&&date.getUTCDay()<=5?`<a class="hospice-battery-link" href="https://batterybin.mt/" target="_blank" rel="noopener noreferrer" aria-label="Batteries for Hospice: find a collection point (opens a new tab)"><img src="icons/hospice-battery.svg" width="26" height="36" alt=""><span class="hospice-battery-copy"><strong>Batteries for Hospice</strong><small>Find a collection point</small></span><svg class="hospice-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></a>`:'';
-      cardBody.innerHTML=`<div class="collection-card"><h2 class="collection-heading">${label} <span class="collection-day-tag">(${dayLabel})</span></h2><div class="collection-main">${figures}<div class="collection-timing">${schedule.unconfirmed?'':`<button type="button" class="put-out-instruction" data-time-info aria-label="Put-out times. More information"><span>Put out between <span class="info-circle" aria-hidden="true">i</span></span><strong>${displayClock(formatTime(time))} <span class="time-between">–</span> ${displayClock(time)}</strong></button>`}</div></div>${batteryBanner}</div>`;
+      cardBody.innerHTML=`<div class="collection-card">${heading}<div class="collection-main">${figures}<div class="collection-timing">${schedule.unconfirmed?'':`<button type="button" class="put-out-instruction" data-time-info aria-label="Put-out times. More information"><span>Put out between <span class="info-circle" aria-hidden="true">i</span></span><strong>${displayClock(formatTime(time))} <span class="time-between">–</span> ${displayClock(time)}</strong></button>`}</div></div>${batteryBanner}</div>`;
 
     }
     renderHolidayNotice(date,schedule.unconfirmed,cardBody,locality);
@@ -657,27 +663,25 @@
     const grid=$('calendarDays');grid.replaceChildren();
     for(let i=0;i<(first.getUTCDay()+6)%7;i++){const blank=document.createElement('span');blank.setAttribute('aria-hidden','true');grid.append(blank);}
     const selectedIso=shownDate().toISOString().slice(0,10);
-    let hasWarning=false;
     for(let day=1;day<=length;day++){
       const date=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),day,12)),iso=date.toISOString().slice(0,10);
       const button=document.createElement('button');button.type='button';button.dataset.date=iso;
       const schedule=scheduleFor(date);
-      button.dataset.bag=schedule.bag || 'none';
-      button.dataset.glass=String(schedule.glass);
+      button.dataset.bag=schedule.unconfirmed?'none':schedule.bag||'none';
+      button.dataset.glass=String(!schedule.unconfirmed&&schedule.glass);
+      button.toggleAttribute('data-collection-unconfirmed',schedule.unconfirmed);
       const types=[...(schedule.bag?[schedule.bag]:[]),...(schedule.glass?['glass']:[])];
       button.disabled=date<today || date>last;
-      const unconfirmed=schedule.unconfirmed&&!button.disabled;
-      hasWarning ||= unconfirmed;
-      button.innerHTML=`<span class="calendar-day-number">${day}</span><span class="calendar-collections" aria-hidden="true">${types.map(calendarSymbol).join('')}${unconfirmed?collectionWarningBadge:''}</span>`;
+      const symbols=schedule.unconfirmed?collectionWarningBadge:types.map(calendarSymbol).join('');
+      button.innerHTML=`<span class="calendar-day-number">${day}</span><span class="calendar-collections" aria-hidden="true">${symbols}</span>`;
       const collection=types.map(type=>type==='glass'?'Glass':copy.en[type]).join(' and ');
-      const description=schedule.unconfirmed?[collectionWarning,collection].filter(Boolean).join('. '):collection||'No collection';
+      const description=schedule.unconfirmed?collectionWarning:collection||'No collection';
       button.setAttribute('aria-label',new Intl.DateTimeFormat('en-GB',{dateStyle:'full',timeZone:'UTC'}).format(date)+': '+description);
       button.setAttribute('aria-pressed',String(iso===selectedIso));
       if(date.getTime()===today.getTime())button.setAttribute('aria-current','date');
       button.onclick=()=>selectCalendarDate(iso);grid.append(button);
     }
-    $('calendarLegend').innerHTML=['organic','mixed','recycle','glass'].map(type=>`<span data-bag="${type}">${calendarSymbol(type)}${type==='glass'?'Glass':type==='organic'?'Organic':type==='mixed'?'Mixed':'Recycling'}</span>`).join('')
-      +(hasWarning?`<span class="calendar-warning-legend">${collectionWarningBadge}${collectionWarning}</span>`:'');
+    $('calendarLegend').innerHTML=['organic','mixed','recycle','glass'].map(type=>`<span data-bag="${type}">${calendarSymbol(type)}${type==='glass'?'Glass':type==='organic'?'Organic':type==='mixed'?'Mixed':'Recycling'}</span>`).join('');
   }
   function openCalendar(event){
     if(changingDay || performance.now()<suppressTapUntil || welcomeNeeded || !$('calendarOverlay').hidden)return;

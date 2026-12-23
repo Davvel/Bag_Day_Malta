@@ -18,6 +18,7 @@
  function dismiss(){clearTimeout(inviteTimer);bubble?.remove();bubble=null;}
  window.addEventListener('bag-day-gesture-cancel',()=>{clear();dismiss();nextAt=Date.now()+15000;});
  function hint(index){
+  if((index===0||index===2)&&document.getElementById('dashboard').hasAttribute('data-collection-unconfirmed'))return false;
   const target=document.querySelector(index===0?'.collection-figures .bag-button':index===1?'#nextDay':index===2?'#bagArea':'.council-noticeboard');
   if(!target||target.disabled||!target.getClientRects().length)return false;
   const rect=target.getBoundingClientRect(),duration=index===3?4200:index===2?2200:index===0?1800:1600;

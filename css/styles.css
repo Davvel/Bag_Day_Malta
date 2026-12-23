@@ -733,11 +733,7 @@ body{height:auto;min-height:var(--app-height,100dvh);overflow-y:visible}
 .calendar-collections{display:flex;align-items:center;justify-content:center;gap:1px;height:28px}
 .calendar-symbol{display:block;width:19px;height:26px;flex:none;filter:drop-shadow(0 1px 1px #0003)}
 .collection-warning-badge{display:inline-grid;place-items:center;flex:none;box-sizing:border-box;width:1.35em;aspect-ratio:1;border:1px solid #733d00;border-radius:50%;background:#ffbf47;color:#321b00;font-weight:850;font-style:normal;line-height:1}
-.calendar-collections .collection-warning-badge,.calendar-warning-legend .collection-warning-badge{font-size:12px}
-.calendar-collections:has(.collection-warning-badge) .calendar-symbol{width:15px}
-.calendar-collections:has(.calendar-symbol + .calendar-symbol + .collection-warning-badge){width:100%;gap:0}
-.calendar-collections:has(.calendar-symbol + .calendar-symbol + .collection-warning-badge) .calendar-symbol{width:min(30%,15px)}
-.calendar-collections .calendar-symbol + .calendar-symbol + .collection-warning-badge{width:min(40%,1.35em)}
+.calendar-collections .collection-warning-badge{font-size:19px}
 .calendar-days button:disabled .calendar-collections{opacity:.28}
 .calendar-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 12px;margin-top:13px;color:var(--secondary);font-size:.7rem}
 .calendar-legend>span{display:flex;align-items:center;gap:4px}
@@ -752,6 +748,7 @@ body{height:auto;min-height:var(--app-height,100dvh);overflow-y:visible}
 #calendarDays button[data-bag=recycle]{--collection-colour:#c6e8cb}
 #calendarDays button[data-bag]:not([data-bag=none]){background:var(--collection-colour);color:#17334b}
 #calendarDays button[data-glass=true]{background:linear-gradient(to right,var(--collection-colour) 0 50%,#c5e5f7 50% 100%);color:#17334b}
+#calendarDays button[data-collection-unconfirmed]{background:#ffe0a0;color:#321b00;border:1px solid #c17a21}
 #calendarDays button[data-bag]:disabled{opacity:.4}
 #calendarDays button[data-bag]:disabled .calendar-collections{opacity:1}
 #calendarDays button[data-bag][aria-current=date]{border:2px solid #285783}
@@ -764,7 +761,6 @@ body{height:auto;min-height:var(--app-height,100dvh);overflow-y:visible}
 .calendar-legend [data-bag=mixed]{background:#bbc2c9}
 .calendar-legend [data-bag=recycle]{background:#c6e8cb}
 .calendar-legend [data-bag=glass]{background:#c5e5f7}
-.calendar-legend .calendar-warning-legend{background:#ffe28a;color:#382708}
 
 #brandSupportButton{border:0;padding:0;position:relative;cursor:pointer}#brandSupportButton::after{content:"";position:absolute;inset:-8px}
 
