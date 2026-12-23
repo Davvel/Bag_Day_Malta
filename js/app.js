@@ -244,8 +244,11 @@
   const formatTime = time => {const [h,m]=time.split(':').map(Number);return `${String((h+20)%24).padStart(2,'0')}:${String(m).padStart(2,'0')}`;};
   const bagImage = type => `<img src="icons/bag-${type}-light.webp" width="768" height="1152" decoding="async" fetchpriority="high" alt="${t()[type]} bag with a large waste sorting symbol">`;
   const displayClock = time => {const [h,m]=time.split(':').map(Number);return `<span class="clock-value">${String(h%12||12).padStart(2,'0')}:${String(m).padStart(2,'0')} <small>${h<12?'AM':'PM'}</small></span>`;};
-  const bagButton = (type, label) => `<button type="button" class="bag-figure bag-button" data-waste-type="${type}" aria-label="What goes in ${label.toLowerCase()}?" aria-haspopup="dialog" aria-controls="wasteOverlay">${type==='glass'?`<img src="icons/glass-light.webp" width="920" height="962" decoding="async" fetchpriority="high" alt="Empty glass bottles in a reusable collection container">`:bagImage(type)}<span class="tap-hand" aria-hidden="true"><svg viewBox="0 0 40 48"><path d="M14 26V8a4 4 0 0 1 8 0v13c1-4 7-4 8 0 3-3 8-1 8 3v10c0 7-5 12-12 12h-3c-5 0-8-2-11-6L4 29c-3-5 3-9 7-5l3 2Z" fill="#fff" stroke="#123453" stroke-width="2.5" stroke-linejoin="round"/></svg></span></button>`;
+  const bagButton = (type, label, unconfirmed) => `<button type="button" class="bag-figure bag-button" data-waste-type="${type}" aria-label="What goes in ${label.toLowerCase()}?" aria-haspopup="dialog" aria-controls="wasteOverlay">${type==='glass'?`<img src="icons/glass-light.webp" width="920" height="962" decoding="async" fetchpriority="high" alt="Empty glass bottles in a reusable collection container">`:bagImage(type)}${unconfirmed?collectionWarningBadge:`<span class="tap-hand" aria-hidden="true"><svg viewBox="0 0 40 48"><path d="M14 26V8a4 4 0 0 1 8 0v13c1-4 7-4 8 0 3-3 8-1 8 3v10c0 7-5 12-12 12h-3c-5 0-8-2-11-6L4 29c-3-5 3-9 7-5l3 2Z" fill="#fff" stroke="#123453" stroke-width="2.5" stroke-linejoin="round"/></svg></span>`}</button>`;
 
+  const collectionWarning='Collection unconfirmed';
+  const collectionWarningBadge='<span class="collection-warning-badge" aria-hidden="true">?</span>';
+  const holidayNotice=$('holidayAdvisory');
   let wasteReturnFocus = null;
   let wastePreviousOverflow = '';
   let wasteCloseTimer = null;
@@ -280,8 +283,29 @@
   function scheduleFor(date) {
     const weekday=date.getUTCDay();
     const bags={1:'organic',2:'mixed',3:'organic',4:'recycle',5:'organic',6:'mixed'};
-    const fridayNumber=Math.floor((date.getUTCDate()-1)/7)+1;
-    return {bag:bags[weekday]||null,glass:weekday===5&&(fridayNumber===1||fridayNumber===3)};
+    const day=date.getUTCDate(),month=date.getUTCMonth();
+    const fridayNumber=Math.floor((day-1)/7)+1;
+    return {
+      bag:bags[weekday]||null,
+      glass:weekday===5&&(fridayNumber===1||fridayNumber===3),
+      unconfirmed:(month===11&&day===25)||(month===0&&day===1)
+    };
+  }
+
+  function renderHolidayNotice(date, unconfirmed, cardBody, locality){
+    const month=date.getUTCMonth(),day=date.getUTCDate();
+    const advance=month===11&&((day>=22&&day<25)||day>=29);
+    if(!unconfirmed&&!advance)return;
+    const placement=(unconfirmed&&cardBody.querySelector('.collection-timing'))||cardBody.querySelector('.collection-card')||cardBody;
+    placement.insertBefore(holidayNotice,placement.querySelector(':scope > .hospice-battery-link'));
+    $('holidayAdvisoryTitle').textContent=unconfirmed?collectionWarning:`Check collection for ${day<25?'25 December':'1 January'}`;
+    $('holidayAdvisoryDetails').hidden=!unconfirmed;
+    const councilURL=window.BAG_DAY_SPONSORS.councilWebsite(locality);
+    const councilLink=$('holidayCouncilLink');
+    councilLink.hidden=!councilURL;
+    if(councilURL){councilLink.href=councilURL;councilLink.setAttribute('aria-label',locality+' local council website (opens in a new tab)');}
+    else councilLink.removeAttribute('href');
+    holidayNotice.hidden=false;
   }
 
   function parseConfig(text){
@@ -564,29 +588,26 @@
     requestAnimationFrame(syncDayNavigationLayout);
     const schedule=scheduleFor(date);
     $('dashboard').dataset.bag=schedule.bag||'none';
-    const isSunday=date.getUTCDay()===0&&!schedule.bag;
+    const cardBody=$('collectionCardBody');
+    const isSunday=date.getUTCDay()===0&&!schedule.bag&&!schedule.unconfirmed;
     $('dashboard').dataset.sunday=String(isSunday);
     $('dashboard').dataset.massSunday=String(date.getUTCDay()===0);
     if(!window.BAG_DAY_TEST_CLOCK?.active)window.BAG_DAY_ANALYTICS?.observe($('collectionStage'),'schedule_view',{bag_type:schedule.bag||'none',day_offset:dayOffset},'schedule:'+date.toISOString().slice(0,10)+':'+(schedule.bag||'none')+':'+!!schedule.glass);
     if(isSunday){
-      $('collectionCardBody').innerHTML=window.BAG_DAY_SUNDAY.markup(isToday);
+      cardBody.innerHTML=window.BAG_DAY_SUNDAY.markup(isToday);
+    }else if(schedule.unconfirmed&&!schedule.bag){
+      cardBody.innerHTML=`<div class="collection-card holiday-collection-card">${collectionWarningBadge}</div>`;
     }else if(!schedule.bag){
-      $('collectionCardBody').innerHTML=`<div class="collection-card no-collection"><div class="no-collection-message"><div class="rest-icon" aria-hidden="true">☀</div><div class="bag-name">No collection on ${weekday}</div></div></div>`;
+      cardBody.innerHTML=`<div class="collection-card no-collection"><div class="no-collection-message"><div class="rest-icon" aria-hidden="true">☀</div><div class="bag-name">No collection on ${weekday}</div></div></div>`;
     }else{
       const row=rowFor(locality),time=date.getUTCDay()===6&&row[2]?row[2]:row[1];
       const label={organic:'Organic',mixed:'Mixed waste',recycle:'Recyclables'}[schedule.bag];
-      const figures=`<div class="collection-figures"><div class="collection-item">${bagButton(schedule.bag,c[schedule.bag])}</div>${schedule.glass?`<div class="collection-item glass-item">${bagButton('glass',c.glassBottles)}<span class="collection-item-label">Glass bottles</span></div>`:''}</div>`;
+      const figures=`<div class="collection-figures"><div class="collection-item">${bagButton(schedule.bag,c[schedule.bag],schedule.unconfirmed)}</div>${schedule.glass?`<div class="collection-item glass-item">${bagButton('glass',c.glassBottles,schedule.unconfirmed)}<span class="collection-item-label">Glass bottles</span></div>`:''}</div>`;
       const batteryBanner=date.getUTCDay()>=1&&date.getUTCDay()<=5?`<a class="hospice-battery-link" href="https://batterybin.mt/" target="_blank" rel="noopener noreferrer" aria-label="Batteries for Hospice: find a collection point (opens a new tab)"><img src="icons/hospice-battery.svg" width="26" height="36" alt=""><span class="hospice-battery-copy"><strong>Batteries for Hospice</strong><small>Find a collection point</small></span><svg class="hospice-external" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 3h7v7m0-7L10 14M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></a>`:'';
-      $('collectionCardBody').innerHTML=`<div class="collection-card"><h2 class="collection-heading">${label} <span class="collection-day-tag">(${dayLabel})</span></h2><div class="collection-main">${figures}<div class="collection-timing"><button type="button" class="put-out-instruction" data-time-info aria-label="Put-out times. More information"><span>Put out between <span class="info-circle" aria-hidden="true">i</span></span><strong>${displayClock(formatTime(time))} <span class="time-between">–</span> ${displayClock(time)}</strong></button></div></div>${batteryBanner}</div>`;
+      cardBody.innerHTML=`<div class="collection-card"><h2 class="collection-heading">${label} <span class="collection-day-tag">(${dayLabel})</span></h2><div class="collection-main">${figures}<div class="collection-timing">${schedule.unconfirmed?'':`<button type="button" class="put-out-instruction" data-time-info aria-label="Put-out times. More information"><span>Put out between <span class="info-circle" aria-hidden="true">i</span></span><strong>${displayClock(formatTime(time))} <span class="time-between">–</span> ${displayClock(time)}</strong></button>`}</div></div>${batteryBanner}</div>`;
 
     }
-    const today=maltaToday(),month=today.getUTCMonth(),day=today.getUTCDate();
-    $('holidayAdvisory').hidden=!((month===11&&((day>=22&&day<=25)||day>=29))||(month===0&&day===1));
-    const councilURL=window.BAG_DAY_SPONSORS.councilWebsite(locality);
-    const councilLink=$('holidayCouncilLink');
-    councilLink.hidden=!councilURL;
-    if(councilURL){councilLink.href=councilURL;councilLink.setAttribute('aria-label',locality+' local council website (opens a new tab)');}
-    else councilLink.removeAttribute('href');
+    renderHolidayNotice(date,schedule.unconfirmed,cardBody,locality);
     const different=!followLocation && !temporaryView && detected&&detected!==selected&&!promptIsDismissed();
     $('locationNotice').hidden=!different;
     if(different)$('noticeText').textContent=`Nearby: ${detected}`;
@@ -633,10 +654,10 @@
     $('calendarPreviousMonth').disabled=calendarMonthIndex<=monthIndex(today);
     $('calendarNextMonth').disabled=calendarMonthIndex>=monthIndex(last);
     $('calendarHelp').textContent=`${selected || 'Your locality'} · Today and the next 30 days`;
-    $('calendarLegend').innerHTML=['organic','mixed','recycle','glass'].map(type=>`<span data-bag="${type}">${calendarSymbol(type)}${type==='glass'?'Glass':type==='organic'?'Organic':type==='mixed'?'Mixed':'Recycling'}</span>`).join('');
     const grid=$('calendarDays');grid.replaceChildren();
     for(let i=0;i<(first.getUTCDay()+6)%7;i++){const blank=document.createElement('span');blank.setAttribute('aria-hidden','true');grid.append(blank);}
     const selectedIso=shownDate().toISOString().slice(0,10);
+    let hasWarning=false;
     for(let day=1;day<=length;day++){
       const date=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),day,12)),iso=date.toISOString().slice(0,10);
       const button=document.createElement('button');button.type='button';button.dataset.date=iso;
@@ -644,13 +665,19 @@
       button.dataset.bag=schedule.bag || 'none';
       button.dataset.glass=String(schedule.glass);
       const types=[...(schedule.bag?[schedule.bag]:[]),...(schedule.glass?['glass']:[])];
-      button.innerHTML=`<span class="calendar-day-number">${day}</span><span class="calendar-collections" aria-hidden="true">${types.map(calendarSymbol).join('')}</span>`;
       button.disabled=date<today || date>last;
-      button.setAttribute('aria-label',new Intl.DateTimeFormat('en-GB',{dateStyle:'full',timeZone:'UTC'}).format(date)+': '+(types.length?types.map(type=>type==='glass'?'Glass':copy.en[type]).join(' and '):'No collection'));
+      const unconfirmed=schedule.unconfirmed&&!button.disabled;
+      hasWarning ||= unconfirmed;
+      button.innerHTML=`<span class="calendar-day-number">${day}</span><span class="calendar-collections" aria-hidden="true">${types.map(calendarSymbol).join('')}${unconfirmed?collectionWarningBadge:''}</span>`;
+      const collection=types.map(type=>type==='glass'?'Glass':copy.en[type]).join(' and ');
+      const description=schedule.unconfirmed?[collectionWarning,collection].filter(Boolean).join('. '):collection||'No collection';
+      button.setAttribute('aria-label',new Intl.DateTimeFormat('en-GB',{dateStyle:'full',timeZone:'UTC'}).format(date)+': '+description);
       button.setAttribute('aria-pressed',String(iso===selectedIso));
       if(date.getTime()===today.getTime())button.setAttribute('aria-current','date');
       button.onclick=()=>selectCalendarDate(iso);grid.append(button);
     }
+    $('calendarLegend').innerHTML=['organic','mixed','recycle','glass'].map(type=>`<span data-bag="${type}">${calendarSymbol(type)}${type==='glass'?'Glass':type==='organic'?'Organic':type==='mixed'?'Mixed':'Recycling'}</span>`).join('')
+      +(hasWarning?`<span class="calendar-warning-legend">${collectionWarningBadge}${collectionWarning}</span>`:'');
   }
   function openCalendar(event){
     if(changingDay || performance.now()<suppressTapUntil || welcomeNeeded || !$('calendarOverlay').hidden)return;
