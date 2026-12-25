@@ -1,5 +1,5 @@
 import {monthlyLabel} from '../mass/schedule.mjs?v=1.1.405';
-import {sourceButton,sourceOf,lock,totals,toggleSaved,savedVisibility} from './mass-slots.mjs?v=1.1.409';
+import {sourceButton,sourceOf,massSources,nextSource,sourceCounts,lock,totals,toggleSaved,savedVisibility} from './mass-slots.mjs?v=1.1.412';
 import {readMassWorkbook} from './mass-workbook.mjs?v=1.1.356';
 import {esc} from './shared.mjs?v=1.1.252';
 
@@ -54,11 +54,12 @@ function visibility(church,scope,group){
 
 function cardMarkup(church,groups,state,inRange,filterModified){
  const slots=new Map();
- let direct=0,publicCount=0,privateCount=0,count=0;
+ let publicCount=0,privateCount=0,count=0;
+ const sources=sourceCounts();
  for(const [scope,group] of groups){
   const times=group.times.filter(clock=>!filterModified||inRange(church.lastModified?.[scope]?.[clock]));
   for(const time of group.times){
-   if(sourceOf(church,scope+'|'+time)==='Direct')direct++;
+   sources[sourceOf(church,scope+'|'+time)]++;
    if(isPublic(church,scope,time))publicCount++;
    else privateCount++;
   }
@@ -102,7 +103,7 @@ function cardMarkup(church,groups,state,inRange,filterModified){
   <div class="church-flags">
    ${reports?`<button class="report-count" type="button" data-open-reports="${id}">${reports} open report${reports===1?'':'s'}</button>`:''}
    ${status?`<span class="release-state" data-pending="${church.publicationPending}">${status}</span>`:''}
-   <div class="slot-counts">${totals(publicCount,privateCount,'',direct)}</div>
+   <div class="slot-counts">${totals(publicCount,privateCount,'',sources)}</div>
    ${last?'<span class="last-church">Last opened</span>':''}
    ${reasons.length?'<span class="review-state">Needs review</span>':''}
   </div>
@@ -140,7 +141,7 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
   for(const church of targets)for(const [key,g] of savedGroups(church)){
    if(value==='Public'&&(g.enabled===false||g.suspended))continue;
    for(const time of g.times){
-    const current=['Direct','Other'].includes(value)?sourceOf(church,key+'|'+time):savedVisibility(church,key,time);
+    const current=massSources.includes(value)?sourceOf(church,key+'|'+time):savedVisibility(church,key,time);
     if(current!==value)count++;
    }
   }
@@ -169,7 +170,9 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
     const active=selected&&(!period||period===section.dataset.period)?selected:'';
     const chips=[...section.querySelectorAll('.summary-slot')];
     const pub=chips.filter(el=>el.dataset.visibility==='Public').length;
-    section.querySelector('.slot-counts').innerHTML=totals(pub,chips.length-pub,period&&active,chips.filter(el=>el.dataset.origin==='Direct').length);
+    const sources=sourceCounts();
+    for(const chip of chips)sources[chip.dataset.origin]++;
+    section.querySelector('.slot-counts').innerHTML=totals(pub,chips.length-pub,period&&active,sources);
     for(const chip of chips)chip.hidden=!!active&&chip.dataset.visibility!==active&&chip.dataset.origin!==active;
     for(const line of section.querySelectorAll('.slot-line')){
      const first=line.querySelector('.summary-slot:not([hidden]) [data-jump]');
@@ -199,18 +202,19 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
  overall.onclick=filterClick;
  details.onclick=filterClick;
  function updateVisibilitySummary(){
-  let direct=0,publicCount=0,privateCount=0;
+  let publicCount=0,privateCount=0;
+  const sources=sourceCounts();
   for(const church of churches){
    for(const [scope,group] of savedGroups(church)){
     for(const time of group.times){
-     if(sourceOf(church,scope+'|'+time)==='Direct')direct++;
+     sources[sourceOf(church,scope+'|'+time)]++;
      if(isPublic(church,scope,time))publicCount++;
      else privateCount++;
     }
    }
   }
   overall.closest('.church-totals').hidden=!!(publication||comparison);
-  overall.innerHTML=totals(publicCount,privateCount,'',direct);
+  overall.innerHTML=totals(publicCount,privateCount,'',sources);
   visibilitySummary.textContent=publicCount+' Public · '+privateCount+' Private in saved schedules';
  }
  function clearApproval(){
@@ -269,7 +273,7 @@ export function setupMassCuration(panel,call,locality,initialChurches,editChurch
       try{
        const source=button.matches('.slot-source');
        if(source){
-        const value=chip.dataset.origin==='Direct'?'Other':'Direct';
+        const value=nextSource(chip.dataset.origin);
         if(!confirm('Set '+church.name+' · '+scope+' · '+time+' to '+value+'? Visibility stays unchanged.'))return;
         await call('/'+encodeURIComponent(church.id),'PATCH',{sourceOnly:true,revision:church.revision,sourceChanges:[{key:scope+'|'+time,value}]});
        }else if(!await toggleSaved(call,church,scope,time,chip.dataset.visibility))return;

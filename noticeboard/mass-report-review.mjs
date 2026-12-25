@@ -1,5 +1,5 @@
 import {monthlyLabel} from '../mass/schedule.mjs?v=1.1.405';
-import {lock,toggleSaved,sourceButton} from './mass-slots.mjs?v=1.1.409';
+import {lock,toggleSaved,sourceButton,nextSource} from './mass-slots.mjs?v=1.1.412';
 import {esc} from './shared.mjs?v=1.1.252';
 
 const days={Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday',Sun:'Sunday'};
@@ -106,7 +106,7 @@ export async function openMassReview(root,call,context,list,edit,direct=false){
     current.insertAdjacentHTML('beforeend',sourceButton(entry.origin,entry.scope+' · '+entry.time));
     current.querySelector('.slot-source').onclick=async()=>{
      if(sending)return;
-     const value=entry.origin==='Direct'?'Other':'Direct';
+     const value=nextSource(entry.origin);
      if(!confirm('Set this time to '+value+'? Visibility stays unchanged.'))return;
      sending=true;actions.inert=true;
      try{

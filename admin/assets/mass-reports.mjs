@@ -1,6 +1,6 @@
 import {monthlyLabel} from '../../mass/schedule.mjs?v=1.1.405';
 import {csv} from './data.mjs';
-import {openMassReview} from '../../noticeboard/mass-report-review.mjs?v=1.1.409';
+import {openMassReview} from '../../noticeboard/mass-report-review.mjs?v=1.1.412';
 
 const dateFormat=new Intl.DateTimeFormat('en-MT',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Malta'});
 const statuses=['Open','Corrected','Checked\u2014already correct'];

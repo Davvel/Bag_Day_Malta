@@ -1,9 +1,9 @@
 import {monthlyEditor} from './mass-monthly.mjs?v=1.1.407';
 import {monthlyLabel} from '../mass/schedule.mjs?v=1.1.405';
-import {visibilityEditor} from './mass-slots.mjs?v=1.1.409';
+import {visibilityEditor} from './mass-slots.mjs?v=1.1.412';
 import {weeklyEditor} from './mass-week.mjs?v=1.1.407';
-import {setupMassCuration} from './mass-curation.mjs?v=1.1.409';
-import {openMassReview} from './mass-report-review.mjs?v=1.1.409';
+import {setupMassCuration} from './mass-curation.mjs?v=1.1.412';
+import {openMassReview} from './mass-report-review.mjs?v=1.1.412';
 import {esc,request} from './shared.mjs?v=1.1.252';
 import {specialDateEditor} from './mass-dates.mjs?v=1.1.409';
 const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -138,7 +138,7 @@ export async function massDesk(root,page,token,back,reviewContext,header,initial
        <label>Scope<select data-bulk-scope><option value="" disabled selected>Choose a church or locality</option>
        <option value="*">All churches in ${esc(page.locality_name)}</option>
        ${churches.map(({church:c})=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('')}</select></label>
-       <label>Change<select data-bulk-value><option value="Direct">Source · Direct</option><option value="Other">Source · Other</option><option value="Private">Visibility · Private</option><option value="Public">Visibility · Public</option></select></label>
+       <label>Change<select data-bulk-value><option value="Direct">Source · Direct</option><option value="Other">Source · Other</option><option value="Parroci">Source · Parroci</option><option value="Private">Visibility · Private</option><option value="Public">Visibility · Public</option></select></label>
        <button type="button" class="mass-secondary" data-bulk-review>Review change</button>
        <p role="status"></p>
       </fieldset>

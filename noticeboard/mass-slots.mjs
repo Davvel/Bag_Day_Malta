@@ -11,12 +11,15 @@ export function lock(value,label){
  return `<button type="button" class="slot-lock" title="${esc(title)}" aria-label="${esc(title)}">
  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="${path}M12 14v3"/></svg></button>`;
 }
-export function totals(pub,priv,filter='',direct){
- const counts={Public:pub,Private:priv};
- if(direct!==undefined)Object.assign(counts,{Direct:direct,Other:pub+priv-direct});
+export const massSources=['Other','Direct','Parroci'];
+export const sourceCounts=()=>({Direct:0,Parroci:0,Other:0});
+
+export function totals(pub,priv,filter='',sources){
+ const counts={Public:pub,Private:priv,...sources};
  return Object.entries(counts).map(([value,count])=>`<button type="button" data-filter-slot="${value}" data-zero="${!count}" aria-pressed="${filter===value}">${count} ${value.toLowerCase()}</button>`).join('');
 }
-export const sourceOf=(church,key)=>church.sources?.[key]==='Direct'?'Direct':'Other';
+export const sourceOf=(church,key)=>massSources.includes(church.sources?.[key])?church.sources[key]:'Other';
+export const nextSource=value=>massSources[(massSources.indexOf(value)+1)%massSources.length];
 export function sourceButton(value,label){
  return `<button type="button" class="slot-source" data-origin="${value}" aria-label="Change source for ${esc(label)}, currently ${value}">${value}</button>`;
 }
@@ -42,7 +45,8 @@ export function visibilityEditor(form,church,changed){
     counts=document.createElement('div');counts.className='slot-counts';
     if(panel.matches('fieldset'))panel.querySelector('legend').after(counts);else panel.prepend(counts);
    }
-   let pub=0,priv=0,direct=0;
+   let pub=0,priv=0;
+   const sources=sourceCounts();
    for(const row of rows(panel)){
     const input=row.querySelector('input');
     const time=input?input.value:row.dataset.clock;
@@ -63,7 +67,7 @@ export function visibilityEditor(form,church,changed){
     const original=sourceOf(church,key),origin=origins.get(token)||original;
     row.classList.toggle('origin-change',!!valid&&original!==origin);
     row.dataset.origin=origin;
-    if(valid&&origin==='Direct')direct++;
+    if(valid)sources[origin]++;
     let source=row.querySelector('.slot-source');
     if(!source||source.dataset.token!==token||source.dataset.origin!==origin){
      source?.remove();
@@ -72,7 +76,7 @@ export function visibilityEditor(form,church,changed){
      source.dataset.token=token;
      source.onclick=e=>{
       e.stopPropagation();
-      origins.set(token,origin==='Direct'?'Other':'Direct');
+      origins.set(token,nextSource(origin));
       panel.dataset.filter='';
       update();changed();row.querySelector('.slot-source').focus({preventScroll:true});
      };
@@ -124,7 +128,7 @@ export function visibilityEditor(form,church,changed){
     }
     card.hidden=!!panel.dataset.filter&&!badges.childElementCount;
    }
-   const html=totals(pub,priv,panel.dataset.filter,direct);
+   const html=totals(pub,priv,panel.dataset.filter,sources);
    if(counts.innerHTML!==html)counts.innerHTML=html;
    counts.onclick=e=>{
     const value=e.target.dataset.filterSlot;

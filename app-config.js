@@ -1,10 +1,10 @@
 /* Single source of truth for the frontend release. Change the version here only. */
 (()=>{
  const staffVersions=Object.freeze({
-  church:'1.1.409',
+  church:'1.1.412',
   council:'1.1.362',
   police:'1.1.362',
-  admin:'1.1.409'
+  admin:'1.1.412'
  });
  const config=Object.freeze({version:'1.1.411',staffVersions,splashEnabled:false});
  globalThis.BAG_DAY_CONFIG=config;
