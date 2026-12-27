@@ -4,7 +4,7 @@
 
 #appContent .topbar .top-actions:has(#featureDiscoveryButton) { column-gap: 12px; }
 #featureDiscoveryButton:active { box-shadow: 0 0 0 3px var(--border); }
-#featureDiscoveryButton svg { width: 1.4rem; height: 1.4rem; }
+#featureDiscoveryButton img { width: 1.65rem; height: 1.65rem; }
 .discovery-open { overflow: hidden; }
 
 .feature-discovery-dialog {

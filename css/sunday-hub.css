@@ -7,3 +7,25 @@
 @media(max-height:620px) and (orientation:landscape){.sunday-hub,.sunday-rest{min-height:160px}.sunday-rest{gap:8px;padding:18px}.sunday-rest svg{width:44px;height:44px}}
 
 #dashboard[data-sunday="true"] #bagArea{border-color:transparent;background:transparent;box-shadow:none}
+
+#dashboard .sunday-discovery {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.5rem;
+  width:fit-content;
+  max-width:100%;
+  min-height:44px;
+  padding:.35rem .85rem;
+  border:1px solid #bd8a58;
+  border-radius:12px;
+  background:#473121;
+  color:#fff4e5;
+  font:700 .95rem/1.2 system-ui,sans-serif;
+  cursor:pointer;
+}
+.sunday-discovery img{width:28px;height:28px;flex:none}
+#dashboard .sunday-discovery:hover{background:#5b3e28}
+html[data-theme="light"] #dashboard .sunday-discovery{background:#f9e9d8;color:#4b2d16;border-color:#976137}
+html[data-theme="light"] #dashboard .sunday-discovery:hover{background:#f0d7be}
+#dashboard.sunday-compact .sunday-discovery{grid-column:1/-1;justify-self:center;margin-top:4px}

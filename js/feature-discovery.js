@@ -2,7 +2,8 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
 
 (() => {
   'use strict';
-  const trigger = document.querySelector('#featureDiscoveryButton');
+  const headerTrigger = document.querySelector('#featureDiscoveryButton');
+  let opener = headerTrigger;
   const dialog = document.querySelector('#featureDiscovery');
   const list = dialog.querySelector('ul');
   const close = dialog.querySelector('.bag-close');
@@ -174,7 +175,7 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
 
   function genie(direction) {
     transition?.cancel();
-    const from = trigger.getBoundingClientRect();
+    const from = (opener.isConnected ? opener : headerTrigger).getBoundingClientRect();
     const to = dialog.getBoundingClientRect();
     const x = from.left + from.width / 2 - (to.left + to.width / 2);
     const y = from.top + from.height / 2 - (to.top + to.height / 2);
@@ -198,8 +199,11 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
     if (href) location.assign(href);
   }
 
-  trigger.addEventListener('click', () => {
+  document.addEventListener('click', event => {
+    const trigger = event.target.closest('#featureDiscoveryButton, #sundayDiscoveryButton');
+    if (!trigger) return;
     if (dialog.open || closing) return;
+    opener = trigger;
     dialog.querySelector('h2').textContent = translate('Discover BagDayMalta', 'Skopri BagDayMalta');
     dialog.querySelector('p').textContent = translate('What would you like to do today?', 'X’tixtieq tagħmel illum?');
     close.setAttribute('aria-label', translate('Close discovery menu', 'Agħlaq il-menu'));
@@ -248,9 +252,9 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
     transition?.cancel();
     closing = false;
     stopSequence();
-    trigger.setAttribute('aria-expanded', 'false');
+    opener.setAttribute('aria-expanded', 'false');
     document.documentElement.classList.remove('discovery-open');
-    trigger.focus({preventScroll: true});
+    (opener.isConnected ? opener : headerTrigger).focus({preventScroll: true});
     scheduleWiggle();
   });
   new MutationObserver(() => { if (dialog.open) refresh(); })
@@ -258,8 +262,10 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
 
   function languageChanged() {
     const label = translate('What else can I do?', 'X’nista’ nagħmel aktar?');
-    trigger.setAttribute('aria-label', label);
-    trigger.title = label;
+    headerTrigger.setAttribute('aria-label', label);
+    headerTrigger.title = label;
+    const sundayLabel = document.querySelector('#sundayDiscoveryButton span');
+    if (sundayLabel) sundayLabel.textContent = label;
   }
   new MutationObserver(languageChanged).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
   languageChanged();
@@ -282,10 +288,10 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
     if (wiggled) return;
     idleTimer = setTimeout(() => {
       if (motion.matches || document.hidden || dialog.open || document.querySelector('.overlay:not([hidden]), #gameModeLayer:not([hidden])')) return;
-      const bounds = trigger.getBoundingClientRect();
+      const bounds = headerTrigger.getBoundingClientRect();
       if (!bounds.height || bounds.top >= innerHeight || bounds.bottom <= 0) return;
       wiggled = true;
-      trigger.firstElementChild.animate([
+      headerTrigger.firstElementChild.animate([
         {transform: 'rotate(0)'}, {transform: 'rotate(-10deg)'}, {transform: 'rotate(9deg)'}, {transform: 'rotate(0)'}
       ], {duration: 200, easing: 'ease-in-out'});
     }, 5000);
