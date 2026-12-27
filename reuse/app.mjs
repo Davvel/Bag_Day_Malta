@@ -1,4 +1,4 @@
-import {showUntilLimits,showUntilFromExpiry,maltaDate} from './show-until.mjs?v=1.1.427';
+import {showUntilFromExpiry,maltaDate} from './show-until.mjs?v=1.1.427';
 import {REUSE_CONFIG} from './config.mjs?v=1.1.252';
 import {compressListingPhoto} from './listing-photo.mjs?v=1.1.427';
 import {titleLength,titleSlice} from './title-text.mjs?v=1.1.252';
@@ -255,7 +255,7 @@ function bindAttributes(old){
 }
 function itemForm(old){
  track('reuse_item_form_open',{operation:old?'edit':'create'});
- const id=old?.item_id||crypto.randomUUID(),limits=showUntilLimits();
+ const id=old?.item_id||crypto.randomUUID();
  const savedPrice=old?.asking_price;
  const savedPaid=Number.isInteger(savedPrice)&&savedPrice>=1&&savedPrice<=999;
  let photo=old?.photo_jpeg||null, icon=photo?'':splitEmojis(old?.item_emojis||'')[0]||'', step=0, preparing=false;
@@ -263,13 +263,12 @@ function itemForm(old){
   `<label>Short item name<input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"></label><p class="field-hint">Second-hand items only.</p>`,
   `<div class="wizard-visual"><label class="wizard-camera wizard-choice"><span id="listingPhotoLabel">Take a photo</span><span id="listingPhotoSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-expanded="false" aria-controls="listingIconPicker">Choose an emoji <span id="listingEmojiSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span></button></div><div id="listingVisual" class="wizard-preview" role="status"></div><div id="listingIconPicker" hidden><div id="listingIcons" class="emoji-palette"></div><label>Search or paste an emoji<input id="listingIconSearch" type="search" enterkeyhint="search" autocomplete="off"></label></div>`,
   `<div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" autocomplete="off" required> Free</label><label><input type="radio" name="priceMode" value="paid" autocomplete="off" required> Set a price</label></div><label id="listingPriceLabel" ${savedPaid?'':'hidden'}>Asking price (€)<input type="text" id="listingPrice" inputmode="numeric" autocomplete="off" aria-describedby="listingPriceHint" value="${savedPaid?savedPrice:''}"><span id="listingPriceHint" class="field-hint" role="status" hidden></span></label>`,
-  `<p>Give us some optional detail on this item or just skip.</p><label>Description <span class="muted">optional</span><textarea name="description" rows="3" maxlength="500">${esc(old?.description||'')}</textarea></label>${attributeFields(old)}`,
-  `<label>Locality<select name="locality_id" required><option value="">Choose a locality</option>${choices(old?.locality_id||homeListingLocality)}</select></label><label>Phone number<input id="phone" name="contact_phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="32" value="${esc(old?.contact_phone||me.contributor?.contact_phone||'')}" placeholder="9912 3456"><span class="field-hint">Use a WhatsApp number so buyers can message you. Share pickup locations and personal details in the private chat.</span></label>`,
-  `<label>Show until<input id="showUntil" name="show_until" type="date" required min="${limits.min}" max="${limits.max}" value="${esc(old?showUntilFromExpiry(old.delete_at):limits.max)}"></label>`
+  `<label>Description <span class="muted">optional</span><textarea name="description" rows="3" maxlength="500">${esc(old?.description||'')}</textarea></label>${attributeFields(old)}`,
+  `<label>Locality<select name="locality_id" required><option value="">Choose a locality</option>${choices(old?.locality_id||homeListingLocality)}</select></label><label>Phone number<input id="phone" name="contact_phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="32" value="${esc(old?.contact_phone||me.contributor?.contact_phone||'')}" placeholder="9912 3456"><span class="field-hint">Use a WhatsApp number so buyers can message you. Share pickup locations and personal details in the private chat.</span></label>`
  ];
- const headings=['Name your item','Show your item','Choose a price','Optional details','Choose a locality','Show until'];
- const stages=['Title','Image','Price','Publish'];
- itemDialog.innerHTML=`<header class="bagday-dialog-header wizard-titlebar"><h2 id="itemTitle" title="${old?'Edit your item':'Sell an item you no longer need'}">${old?'Edit your item':'Sell an item you no longer need'}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header><ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol><form id="itemForm" novalidate>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}${index===3?'<button type="button" class="wizard-skip" id="wizardSkip">Skip</button>':''}</section>`).join('')}<p id="itemError" class="notice" role="alert" hidden></p><div class="form-actions wizard-navigation"><button type="button" class="quiet" id="wizardBack" hidden>‹ Back</button><button id="wizardNext">Next ›</button></div></form>`;
+ const headings=['Name your item','Show your item','Choose a price','Optional details','Choose a locality'];
+ const stages=['Title','Image','Price','Finalise'];
+ itemDialog.innerHTML=`<header class="bagday-dialog-header wizard-titlebar"><h2 id="itemTitle" title="${old?'Edit your item':'Sell an item you no longer need'}">${old?'Edit your item':'Sell an item you no longer need'}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header><ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol><form id="itemForm" novalidate>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}<p id="itemError" class="notice" role="alert" hidden></p><div class="form-actions wizard-navigation"><button type="button" class="quiet" id="wizardBack" hidden>‹ Back</button><button id="wizardNext">Next ›</button></div></form>`;
  const form=$('#itemForm'),steps=[...form.querySelectorAll('.wizard-step')],next=$('#wizardNext'),error=$('#itemError');
  const markers=[...itemDialog.querySelectorAll('.wizard-progress button')];
  const price=$('#listingPrice'),priceHint=$('#listingPriceHint');
@@ -305,9 +304,9 @@ function itemForm(old){
   const ready=steps.map((_,index)=>valid(index));
   const stage=Math.min(step,stages.length-1);
   markers.forEach((marker,index)=>{
-   const publish=index===stages.length-1;
-   const complete=publish?ready.every(Boolean):ready[index];
-   marker.disabled=preparing||(!complete&&!(publish&&ready.slice(0,index).every(Boolean)));
+   const finalise=index===stages.length-1;
+   const complete=finalise?ready.every(Boolean):ready[index];
+   marker.disabled=preparing||(!complete&&!(finalise&&ready.slice(0,index).every(Boolean)));
    marker.classList.toggle('completed',complete);
    marker.firstElementChild.textContent=complete?'✓':'';
    marker.setAttribute('aria-label',stages[index]+(complete?', complete':''));
@@ -383,7 +382,6 @@ function itemForm(old){
  form.addEventListener('input',syncProgress);
  $('#closeItemWizard').onclick=()=>itemDialog.close();
  $('#wizardBack').onclick=()=>showStep(step-1);
- $('#wizardSkip').onclick=()=>{showStep(4)};
  function valid(index,report=false){
   const title=$('#listingTitle');title.setCustomValidity(!title.value.trim()||titleLength(title.value)>40?'Enter a title of 1 to 40 characters.':'');
   if(index===1&&!photo&&!icon){if(report)showError('Choose one photo or icon.');return false}
@@ -397,7 +395,6 @@ function itemForm(old){
   price.required=priceMode==='paid';
   price.setCustomValidity(price.required&&price.value&&(!priceDigits.test(price.value)||Number(price.value)<1)?'Enter a whole price from €1 to €999.':'');
   const phone=$('#phone');phone.setCustomValidity(/^(?:\+?356)?[0-9]{8}$/.test(phone.value.replace(/[\s().-]/g,''))?'':'Enter a Maltese phone number.');
-  const until=$('#showUntil');Object.assign(until,{min:showUntilLimits().min,max:showUntilLimits().max});
   return [...steps[index].querySelectorAll('input,select,textarea')].every(input=>{
    const hidden=input.closest('[hidden]');
    if(hidden&&hidden!==steps[index]&&steps[index].contains(hidden))return true;
@@ -415,7 +412,7 @@ function itemForm(old){
   }
   loading=true;next.disabled=true;showError('');
   const values=Object.fromEntries(new FormData(form));
-  const body={title:values.title,description:values.description,locality_id:values.locality_id,contact_phone:values.contact_phone,show_until:values.show_until,asking_price:priceMode==='free'?0:Number(price.value),item_emojis:icon,photo_jpeg:photo,...collectAttributes(),...(old?{revision:old.revision,external_url:old.external_url||undefined}:{item_id:id})};
+  const body={title:values.title,description:values.description,locality_id:values.locality_id,contact_phone:values.contact_phone,asking_price:priceMode==='free'?0:Number(price.value),item_emojis:icon,photo_jpeg:photo,...collectAttributes(),...(old?{revision:old.revision,external_url:old.external_url||undefined}:{item_id:id})};
   try{
    track('reuse_item_submit',{operation:old?'edit':'create',...contactStats(body)});
    const result=await request('/reuse/items'+(old?'/'+encodeURIComponent(old.item_id):''),{method:old?'PATCH':'POST',body});
