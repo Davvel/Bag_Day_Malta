@@ -7,7 +7,7 @@
   const localityName = document.querySelector('#localityName');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const catalogue = [
-    ['reuse', 'Give away an unused item', 'Agħti oġġett li m’għadekx tuża', 'reuse/'],
+    ['reuse', 'Sell an unused item', 'Bigħ oġġett li m’għadekx tuża', 'reuse/'],
     ['report', 'Report a problem in {locality}', 'Irrapporta problema f’{locality}'],
     ['mass', 'Look for the next Mass', 'Fittex il-quddiesa li jmiss', 'mass/'],
     ['police', 'Police Notice Board', 'Bord tal-Avviżi tal-Pulizija'],
