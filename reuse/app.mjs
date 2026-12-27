@@ -217,44 +217,61 @@ function itemForm(old){
  let photo=old?.photo_jpeg||null, icon=photo?'':splitEmojis(old?.item_emojis||'')[0]||'', step=0, preparing=false;
  const panels=[
   `<label>Short item name<input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"></label><p class="field-hint">Second-hand items only.</p>`,
-  `<div class="wizard-visual"><span aria-hidden="true">📱</span><label class="wizard-camera"><span>${photo?'Replace photo':'Take a photo'}</span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label><button id="chooseListingIcon" type="button" class="quiet">Choose an icon</button></div><div id="listingVisual" class="wizard-preview"></div><div id="listingIconPicker" hidden><label>Search icons<input id="listingIconSearch" type="search" placeholder="Search or paste an emoji"></label><div id="listingIcons" class="emoji-palette"></div></div>`,
-  `<p class="wizard-free-note">Give it away for free.</p><div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" ${old?.asking_price?'':'checked'}> Free</label><label><input type="radio" name="priceMode" value="paid" ${old?.asking_price?'checked':''}> Set a price</label></div><label id="listingPriceLabel" ${old?.asking_price?'':'hidden'}>Asking price (€)<input type="number" id="listingPrice" min="0" max="999" step="1" inputmode="numeric" value="${old?.asking_price||0}"></label>`,
+  `<div class="wizard-visual"><span aria-hidden="true">📱</span><label class="wizard-camera"><span id="listingPhotoLabel">Take a photo</span><span id="listingPhotoSelected" class="wizard-selected" hidden>Selected</span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label><button id="chooseListingIcon" type="button" class="quiet" aria-expanded="false" aria-controls="listingIconPicker">Choose an emoji <span id="listingEmojiSelected" class="wizard-selected" hidden>Selected</span></button></div><div id="listingVisual" class="wizard-preview" role="status"></div><div id="listingIconPicker" hidden><div id="listingIcons" class="emoji-palette"></div><label>Search or paste an emoji<input id="listingIconSearch" type="search" enterkeyhint="search" autocomplete="off"></label></div>`,
+  `<div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" ${old?.asking_price?'':'checked'}> Free</label><label><input type="radio" name="priceMode" value="paid" ${old?.asking_price?'checked':''}> Set a price</label></div><label id="listingPriceLabel" ${old?.asking_price?'':'hidden'}>Asking price (€)<input type="number" id="listingPrice" min="0" max="999" step="1" inputmode="numeric" value="${old?.asking_price||0}"></label>`,
   `<p>Give us some optional detail on this item or just skip.</p><label>Description <span class="muted">optional</span><textarea name="description" rows="3" maxlength="500">${esc(old?.description||'')}</textarea></label>${attributeFields(old)}`,
   `<label>Locality<select name="locality_id" required><option value="">Choose a locality</option>${choices(old?.locality_id||homeListingLocality)}</select></label><label>Phone number<input id="phone" name="contact_phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="32" value="${esc(old?.contact_phone||me.contributor?.contact_phone||'')}" placeholder="9912 3456"><span class="field-hint">Use a WhatsApp number so buyers can message you. Share pickup locations and personal details in the private chat.</span></label>`,
   `<label>Show until<input id="showUntil" name="show_until" type="date" required min="${limits.min}" max="${limits.max}" value="${esc(old?showUntilFromExpiry(old.delete_at):limits.max)}"></label>`
  ];
  const headings=['Name your item','Show your item','Choose a price','Optional details','Choose a locality','Show until'];
- itemDialog.innerHTML=`<button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button><h2 id="itemTitle">${old?'Edit your item':'Sell an item you no longer need'}</h2><p id="wizardProgress" class="eyebrow" aria-live="polite"></p><form id="itemForm" novalidate>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}<p id="itemError" class="notice" role="alert" hidden></p><div class="form-actions"><button type="button" class="quiet" id="wizardBack">Back</button><button type="button" class="quiet" id="wizardSkip">Skip</button><button id="wizardNext">Next</button></div></form>`;
+ const stages=['Title','Image','Price','Publish'];
+ itemDialog.innerHTML=`<header class="wizard-titlebar"><h2 id="itemTitle">${old?'Edit your item':'Sell an item you no longer need'}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header><ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li>${label}</li>`).join('')}</ol><form id="itemForm" novalidate>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}${index===3?'<button type="button" class="wizard-skip" id="wizardSkip">Skip</button>':''}</section>`).join('')}<p id="itemError" class="notice" role="alert" hidden></p><div class="form-actions wizard-navigation"><button type="button" class="quiet" id="wizardBack" hidden>‹ Back</button><button id="wizardNext">Next ›</button></div></form>`;
  const form=$('#itemForm'),steps=[...form.querySelectorAll('.wizard-step')],next=$('#wizardNext'),error=$('#itemError');
  const collectAttributes=bindAttributes(old);
  const showError=text=>{error.textContent=text;error.hidden=!text};
  function showStep(index){
   step=index;showError('');
   steps.forEach((section,i)=>section.hidden=index!==i);
-  $('#wizardProgress').textContent=`Step ${index+1} of ${steps.length}`;
-  $('#wizardBack').hidden=index===0;$('#wizardSkip').hidden=index!==3;
-  next.textContent=index===steps.length-1?(old?'Save changes':'Publish item'):'Next';
+  const stage=Math.min(index,stages.length-1);
+  itemDialog.querySelectorAll('.wizard-progress li').forEach((marker,i)=>{
+   marker.classList.toggle('completed',i<stage);
+   if(i===stage)marker.setAttribute('aria-current','step');
+   else marker.removeAttribute('aria-current');
+  });
+  $('#wizardBack').hidden=index===0;
+  next.textContent=index===steps.length-1?(old?'Save changes':'Publish item'):'Next ›';
   itemDialog.scrollTop=0;steps[index].querySelector('h3').focus();
  }
  function preview(){
   $('#listingVisual').innerHTML=photo?`<img alt="Item photo preview" src="data:image/jpeg;base64,${esc(photo)}">`:icon?`<span aria-label="Selected icon">${esc(icon)}</span>`:'';
-  $('#listingPhoto').previousElementSibling.textContent=photo?'Replace photo':'Take a photo';
+  $('#listingPhotoLabel').textContent=photo?'Replace photo':'Take a photo';
+  $('#listingPhotoSelected').hidden=!photo;
+  $('#listingEmojiSelected').hidden=!icon;
+ }
+ function showEmojiPicker(open){
+  $('#listingIconPicker').hidden=!open;
+  $('#chooseListingIcon').setAttribute('aria-expanded',String(open));
  }
  function icons(){
   const query=$('#listingIconSearch').value.trim().toLowerCase();
   const matches=[...new Set([...emojiCandidates(query),...EMOJI_PALETTE.filter(entry=>(entry.name+' '+entry.group+' '+(entry.keywords||'')+' '+(iconSearchAliases[entry.symbol]||'')).toLowerCase().includes(query)).map(entry=>entry.symbol)])];
   $('#listingIcons').innerHTML=matches.map(symbol=>`<button type="button" aria-label="Choose ${esc(EMOJI_PALETTE.find(entry=>entry.symbol===symbol)?.name||symbol)}" data-icon="${esc(symbol)}">${esc(symbol)}</button>`).join('')||'<p>No matching icons.</p>';
  }
- $('#chooseListingIcon').onclick=()=>{$('#listingIconPicker').hidden=false;icons();$('#listingIconSearch').focus()};
+ $('#chooseListingIcon').onclick=()=>{
+  const open=$('#listingIconPicker').hidden;
+  showEmojiPicker(open);
+  if(open)icons();
+ };
  $('#listingIconSearch').oninput=icons;
+ $('#listingIconSearch').onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing)event.preventDefault()};
  $('#listingIcons').onclick=event=>{
   const button=event.target.closest('button[data-icon]');if(!button)return;
-  icon=button.dataset.icon;photo=null;$('#listingPhoto').value='';$('#listingIconPicker').hidden=true;preview();$('#chooseListingIcon').focus();
+  icon=button.dataset.icon;photo=null;$('#listingPhoto').value='';showEmojiPicker(false);preview();$('#chooseListingIcon').focus();
  };
  $('#listingPhoto').onchange=async event=>{
   const file=event.target.files?.[0];if(!file)return;
   preparing=true;next.disabled=true;$('#chooseListingIcon').disabled=true;showError('');
-  try{const encoded=await compressListingPhoto(file);if(!form.isConnected)return;photo=encoded;icon='';$('#listingIconPicker').hidden=true;preview()}
+  try{const encoded=await compressListingPhoto(file);if(!form.isConnected)return;photo=encoded;icon='';showEmojiPicker(false);preview()}
   catch(err){if(form.isConnected)showError(err.message)}
   finally{preparing=false;if(form.isConnected){next.disabled=false;$('#chooseListingIcon').disabled=false;event.target.value=''}}
  };
