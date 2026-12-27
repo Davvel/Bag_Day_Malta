@@ -135,3 +135,26 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 .item-row .item-symbols{width:60px;min-height:60px;font-size:40px}.item-row .item-symbols[data-count="1"]{font-size:40px}.remaining-days{white-space:nowrap;color:var(--accent)}
 
 .required-mark,.required-error{color:#ff8585;font-weight:700}.required-error{font-size:13px;margin:8px 0}.required-error[hidden]{display:none}.field-invalid{border:2px solid #ff8585!important}#itemError:not([hidden]),#enrolError:not([hidden]){color:#ffb0b0;border-color:#ff8585;background:#512b30}
+.reuse-list-card{min-width:0}
+.reuse-list-card .item-row{width:100%}
+.reuse-quick-contact{display:flex;flex-wrap:wrap;gap:.45rem;padding:.4rem 0}
+.reuse-list-card .reuse-quick-contact{padding-inline:.6rem}
+.reuse-quick-contact button{min-height:44px}
+.reuse-price{display:inline-block;border-radius:999px;padding:.18em .55em;font-size:.8em;white-space:nowrap;background:#284968;color:#fff}
+.reuse-price.reuse-free{background:#ffdf75;color:#352600}
+.reuse-thumb{width:52px;height:52px;object-fit:contain;border-radius:8px;background:var(--surface,#263649)}
+.wizard-step h3{margin:.5rem 0}
+.wizard-visual{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}
+.wizard-visual>span,.wizard-preview span{font-size:2rem}
+.wizard-camera{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;position:relative;padding:.4rem .8rem;border:1px solid currentColor;border-radius:.65rem}
+.wizard-camera:focus-within{outline:2px solid currentColor}
+.wizard-camera input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.wizard-preview img{max-width:96px;max-height:96px;object-fit:contain;margin:.75rem 0;border-radius:.5rem}
+.wizard-visual~div .emoji-palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:.3rem;max-height:14rem;overflow:auto}
+.wizard-prices{display:flex;flex-wrap:wrap;gap:.75rem;margin:.5rem 0}
+.wizard-prices label{display:flex;align-items:center;gap:.3rem;min-height:44px}
+.wizard-prices input{width:auto}
+.wizard-free-note{color:#2e250e;background:#ffdf75;padding:.65rem;border-radius:.55rem;font-weight:700}
+.listing-report{margin-top:.75rem}
+.reuse-quick-contact svg{width:1.15em;height:1.15em;vertical-align:-.2em}
+#itemDialog:has(.wizard-step)>h2{padding-inline-end:48px}
