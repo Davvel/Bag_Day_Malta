@@ -256,6 +256,7 @@ function bindAttributes(old){
 function itemForm(old){
  track('reuse_item_form_open',{operation:old?'edit':'create'});
  const id=old?.item_id||crypto.randomUUID();
+ const titleLimit=40;
  const savedPrice=old?.asking_price;
  const savedPaid=Number.isInteger(savedPrice)&&savedPrice>=1&&savedPrice<=999;
  let photo=old?.photo_jpeg||null, icon=photo?'':splitEmojis(old?.item_emojis||'')[0]||'', step=0, preparing=false;
@@ -270,11 +271,31 @@ function itemForm(old){
  const stages=['Title','Image','Price','Finalise'];
  itemDialog.innerHTML=`<header class="bagday-dialog-header wizard-titlebar"><h2 id="itemTitle" title="${old?'Edit your item':'Sell an item you no longer need'}">${old?'Edit your item':'Sell an item you no longer need'}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header><ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol><form id="itemForm" novalidate>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}<p id="itemError" class="notice" role="alert" hidden></p><div class="form-actions wizard-navigation"><button type="button" class="quiet" id="wizardBack" hidden>‹ Back</button><button id="wizardNext">Next ›</button></div></form>`;
  const form=$('#itemForm'),steps=[...form.querySelectorAll('.wizard-step')],next=$('#wizardNext'),error=$('#itemError');
+ const title=$('#listingTitle');
  const markers=[...itemDialog.querySelectorAll('.wizard-progress button')];
  const price=$('#listingPrice'),priceHint=$('#listingPriceHint');
  const priceDigits=/^[0-9]{0,3}$/;
  let priceMode=savedPrice===0?'free':savedPaid?'paid':'';
  let lastPrice=price.value;
+ function limitTitleInsertion(event,text){
+  if(!text)return;
+  const start=title.selectionStart,end=title.selectionEnd;
+  const before=title.value.slice(0,start),after=title.value.slice(end);
+  if(titleLength(before+text+after)<=titleLimit)return;
+  event.preventDefault();
+  const available=Math.max(0,titleLimit-titleLength(before+after));
+  const accepted=titleSlice(text,available);
+  if(!accepted)return;
+  title.setRangeText(accepted,start,end,'end');
+  title.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ title.addEventListener('beforeinput',event=>{
+  if(event.cancelable&&!event.isComposing)limitTitleInsertion(event,event.data);
+ });
+ title.addEventListener('paste',event=>limitTitleInsertion(event,event.clipboardData?.getData('text')));
+ function limitTitleValue(){if(titleLength(title.value)>titleLimit)title.value=titleSlice(title.value,titleLimit)}
+ title.addEventListener('input',event=>{if(!event.isComposing)limitTitleValue()});
+ title.addEventListener('compositionend',()=>{limitTitleValue();syncProgress()});
  for(const radio of form.querySelectorAll('input[name="priceMode"]'))radio.checked=radio.value===priceMode;
  function priceFeedback(candidate){
   priceHint.textContent=/^[0-9]+$/.test(candidate)?'Enter up to three digits.':'Whole euros only.';
@@ -383,7 +404,7 @@ function itemForm(old){
  $('#closeItemWizard').onclick=()=>itemDialog.close();
  $('#wizardBack').onclick=()=>showStep(step-1);
  function valid(index,report=false){
-  const title=$('#listingTitle');title.setCustomValidity(!title.value.trim()||titleLength(title.value)>40?'Enter a title of 1 to 40 characters.':'');
+  title.setCustomValidity(!title.value.trim()||titleLength(title.value)>titleLimit?`Enter a title of 1 to ${titleLimit} characters.`:'');
   if(index===1&&!photo&&!icon){if(report)showError('Choose one photo or icon.');return false}
   if(index===2&&!priceMode){
    if(report){
