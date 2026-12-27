@@ -199,33 +199,45 @@ dialog:is(#itemDialog,#signinDialog,#endItemDialog,.item-details) > .bagday-dial
   color:var(--muted);
   font-size:.75rem;
 }
-.wizard-progress li{position:relative;padding-block-start:1.15rem}
-.wizard-progress li::before{
-  content:"";
-  position:absolute;
-  z-index:1;
-  inset-block-start:0;
-  inset-inline-start:50%;
-  transform:translateX(-50%);
-  width:.65rem;
-  height:.65rem;
-  border:1px solid var(--muted);
-  border-radius:50%;
-  background:var(--panel);
-}
+.wizard-progress li{position:relative;min-width:0}
 .wizard-progress li:not(:last-child)::after{
   content:"";
   position:absolute;
-  inset-block-start:.32rem;
+  inset-block-start:calc(.35rem + 9px);
   inset-inline-start:50%;
   width:100%;
   border-top:1px solid var(--line);
+  pointer-events:none;
 }
-.wizard-progress .completed::before,.wizard-progress [aria-current="step"]::before{
-  border-color:var(--accent);
-  background:var(--accent);
+.wizard-progress button{
+  position:relative;
+  z-index:1;
+  display:grid;
+  justify-items:center;
+  gap:.25rem;
+  width:100%;
+  min-height:44px;
+  padding:.35rem 0;
+  color:var(--ink);
+  background:none;
+  font:inherit;
 }
+.wizard-progress button:disabled{opacity:1;color:var(--muted)}
+.wizard-stage-dot{
+  display:grid;
+  place-items:center;
+  width:18px;
+  height:18px;
+  border:1px solid var(--muted);
+  border-radius:50%;
+  background:var(--panel);
+  font-size:12px;
+  font-weight:800;
+}
+.wizard-progress .completed .wizard-stage-dot{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+.wizard-progress button:not(:disabled):not(.completed) .wizard-stage-dot{border-color:var(--accent)}
 .wizard-progress [aria-current="step"]{color:var(--ink);font-weight:750}
+.wizard-progress [aria-current="step"] .wizard-stage-dot{outline:2px solid var(--accent);outline-offset:2px}
 .wizard-skip{background:none;color:var(--ink);text-decoration:underline;padding-inline:.15rem}
 .form-actions.wizard-navigation{display:flex;justify-content:space-between}
 #wizardNext{margin-inline-start:auto}
