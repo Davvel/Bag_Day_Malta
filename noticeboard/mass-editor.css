@@ -383,6 +383,10 @@ html[data-theme=light] .mass-desk{--church-mint:#136351}
 .church-preview{border-top:1px solid var(--desk-line);padding:4px 14px 14px}
 .church-preview p{font-size:14px;color:var(--desk-muted);padding-top:8px}
 .church-preview h4{margin:12px 0 4px;color:var(--church-mint);font-size:15px}
+.mass-evidence ul{margin:0;padding-inline-start:1.25rem;font-size:14px;line-height:1.5}
+.mass-evidence li+li{margin-block-start:4px}
+.mass-evidence a{color:inherit;text-underline-offset:.18em}
+.mass-evidence a:focus-visible{outline:2px solid var(--church-mint);outline-offset:3px}
 .slot-line{display:grid;grid-template-columns:minmax(96px,22%) 1fr;gap:8px;padding:4px 0;font:500 15px/1.4 system-ui;font-variant-numeric:tabular-nums}
 .church-summary button:focus-visible,.church-controls summary:focus-visible{outline:2px solid var(--church-mint);outline-offset:-3px}
 @media(max-width:500px){

@@ -52,6 +52,17 @@ function visibility(church,scope,group){
  return published===0?'Private':published===group.times.length?'Public':'Mixed visibility';
 }
 
+function evidenceMarkup(evidence){
+ if(!Array.isArray(evidence)||!evidence.length)return '';
+ const rows=evidence.map(({scope,title,href})=>{
+  const source=esc(title);
+  const link=typeof href==='string'&&/^https:\/\//i.test(href)
+   ?`<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${source}</a>`:source;
+  return `<li><strong>${esc(scope)}</strong> · ${link}</li>`;
+ }).join('');
+ return `<section class="mass-evidence"><h4>Mass sources</h4><ul>${rows}</ul></section>`;
+}
+
 function cardMarkup(church,groups,state,inRange,filterModified){
  const slots=new Map();
  let publicCount=0,privateCount=0,count=0;
@@ -109,6 +120,7 @@ function cardMarkup(church,groups,state,inRange,filterModified){
   </div>
   <div class="church-preview" id="preview-${id}" ${state.expanded.has(church.id)?'':'hidden'}>
    ${reasons.length?'<p>'+esc(reasons.join(' · '))+'</p>':''}
+   ${evidenceMarkup(church.massEvidence)}
    ${sections.join('')||'<p>No Mass times entered.</p>'}
   </div>
  </article>`;
