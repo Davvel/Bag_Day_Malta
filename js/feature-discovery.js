@@ -124,7 +124,7 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
     stopSequence();
     const rows = [...list.querySelectorAll('.discovery-row:not([aria-disabled])')];
     if (!rows.length || !dialog.open || closing || motion.matches || document.hidden) return;
-    const duration = 600;
+    const duration = 1200;
     const tint = getComputedStyle(dialog).getPropertyValue('--discovery-glow').trim();
 
     function highlight(index) {
@@ -152,7 +152,7 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
         {...highlighted, offset: 0.5},
         resting
       ], {duration, easing: 'ease-in-out'});
-      glowTimer = setTimeout(() => highlight(index + 1), duration + (index === rows.length - 1 ? 225 : 25));
+      glowTimer = setTimeout(() => highlight(index + 1), duration + (index === rows.length - 1 ? 225 : 50));
     }
 
     glowTimer = setTimeout(() => highlight(0), delay);
