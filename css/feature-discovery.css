@@ -8,7 +8,8 @@
 .discovery-open { overflow: hidden; }
 
 .feature-discovery-dialog {
-  --discovery-glow: rgb(211 126 66 / 39%);
+  --discovery-glow: rgb(224 176 57 / 43%);
+  --discovery-wash: color-mix(in srgb, #fff0a8 62%, var(--surface));
   box-sizing: border-box;
   width: min(31rem, calc(100% - 24px));
   max-height: calc(100dvh - 24px);
@@ -23,7 +24,8 @@
 }
 
 [data-theme="dark"] .feature-discovery-dialog {
-  --discovery-glow: rgb(255 210 172 / 46%);
+  --discovery-glow: rgb(255 228 136 / 52%);
+  --discovery-wash: color-mix(in srgb, #fff0a8 23%, var(--surface));
 }
 
 .feature-discovery-dialog::backdrop {

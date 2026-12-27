@@ -124,7 +124,7 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
     stopSequence();
     const rows = [...list.querySelectorAll('.discovery-row:not([aria-disabled])')];
     if (!rows.length || !dialog.open || closing || motion.matches || document.hidden) return;
-    const duration = 4000;
+    const duration = 3600;
     const tint = getComputedStyle(dialog).getPropertyValue('--discovery-glow').trim();
 
     function highlight(index) {
@@ -145,10 +145,13 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
       }
       const edge = `inset 0 0 0 1px ${tint}, inset 0 0 14px ${tint}`;
       const clear = 'inset 0 0 0 1px transparent, inset 0 0 14px transparent';
+      const resting = {boxShadow: clear, backgroundColor: 'var(--surface)', transform: 'scale(1)'};
+      const highlighted = {boxShadow: edge, backgroundColor: 'var(--discovery-wash)', transform: 'scale(1.05)'};
       glow = row.animate([
-        {boxShadow: clear, transform: 'scale(1)'},
-        {boxShadow: edge, transform: 'scale(1.02)', offset: 0.48},
-        {boxShadow: clear, transform: 'scale(1)'}
+        resting,
+        {...highlighted, offset: 0.25},
+        {...highlighted, offset: 0.73},
+        resting
       ], {duration, easing: 'ease-in-out'});
       glowTimer = setTimeout(() => highlight(index + 1), duration + (index === rows.length - 1 ? 900 : 450));
     }
