@@ -28,7 +28,7 @@ function account(){const signed=!!me;$('#signin').hidden=signed;$('#signout').hi
 function tabs(){const browseTab=$('#browseTab');browseTab.hidden=false;for(const [id,v] of [['browseTab','browse'],['mineTab','mine']])v===view?$('#'+id).setAttribute('aria-current','page'):$('#'+id).removeAttribute('aria-current')}
 async function run(fn,button){if(loading)return;loading=true;if(button)button.disabled=true;try{await fn()}catch(e){if(e.status===401){me=null;account()}message(e.message)}finally{loading=false;if(button?.isConnected)button.disabled=false}}
 async function refreshMe(){try{me=await request('/reuse/me')}catch(e){if(e.status===401||e.code==='R17')me=null;else throw e}account()}
-async function signIn(next){track('reuse_signin_open');afterLogin=next;$('#signinError').hidden=true;$('#googleButton').replaceChildren();loginDialog.showModal();
+async function signIn(next,reason='Use your Google account to continue.'){track('reuse_signin_open');afterLogin=next;$('#signinReason').textContent=reason;$('#signinError').hidden=true;$('#googleButton').replaceChildren();loginDialog.showModal();
  try{
   const config=await request('/auth/public/config');
   if(!window.google?.accounts){await new Promise((resolve,reject)=>{const old=$('#gsi-script');if(old)old.remove();const s=document.createElement('script');s.id='gsi-script';s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=resolve;s.onerror=()=>reject(Error('Google sign-in could not load. Please try again.'));document.head.append(s)})}
@@ -38,7 +38,7 @@ async function signIn(next){track('reuse_signin_open');afterLogin=next;$('#signi
   google.accounts.id.renderButton($('#googleButton'),{theme:'outline',size:'large',width:Math.min(320,window.innerWidth-96)});
  }catch(e){failed('signin',e);$('#signinError').textContent=e.message;$('#signinError').hidden=false}
 }
-async function needLogin(next){if(!me)return signIn(next);return next()}
+async function needLogin(next,reason){if(!me)return signIn(next,reason);return next()}
 function showLocationHint(){const hint=$('#locationHint');if(hint){hint.textContent=locationHint;hint.hidden=allLocalities}}
 function reloadFeed(){page=0;$('#prev').hidden=true;$('#next').hidden=true;feed().catch(e=>message(e.message))}
 async function browse(){clearTimeout(searchTimer);closeListingHelp();view='browse';tabs();content.innerHTML=`<div class="locality-filters"><label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label><label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label><button id="give" type="button" aria-label="Sell an item you no longer need"><span aria-hidden="true">+</span> Sell</button></div><form id="searchForm" class="item-search" role="search"><label class="visually-hidden" for="itemSearch">Search items</label><input id="itemSearch" type="search" maxlength="80" placeholder="Search items…" value="${esc(searchQuery)}" autocomplete="off"><button type="submit" class="quiet" aria-label="Search items">Search</button></form><p id="locationHint" class="locality-context" role="status"></p><p id="feedSummary" role="status"></p><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" ${page?'':'hidden'}>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
@@ -127,7 +127,7 @@ function bindContacts(container,item){
    if(button.dataset.reuseContact==='call'){location.href='tel:+'+number;return}
    const draft=['Hi, I am interested in this item. Is it still available?',itemTitle(item)+' · '+priceLabel(item),listingLink(item)].join('\n');
    location.href='https://wa.me/'+number+'?'+new URLSearchParams({text:draft});
-  }),button);
+  },'Use your Google account to contact the seller.'),button);
  }
 }
 function openDetails(item){
@@ -135,20 +135,31 @@ function openDetails(item){
  const owned=!!ownItem;if(owned)item=ownItem;
  const link=null;
  const state=owned?(item.report_hidden?'HIDDEN AFTER REPORTS':item.status==='LIVE'?'AVAILABLE':item.status==='PENDING'?'AWAITING APPROVAL':item.status):'';
- detailsDialog.innerHTML=`<button type="button" id="closeDetails" class="bag-close" aria-label="Close item details"></button>${owned?`<span class="pill ${owned&&item.status==='PENDING'?'pending':owned&&item.status==='REJECTED'?'rejected':''}">${esc(state)}</span>`:''}<div class="detail-heading">${hasListingPhoto(item)?'':symbolMark(item,true)}<div class="detail-heading-copy"><h2 id="detailTitle">${titleText(item)}</h2>${priceBadge(item)}</div></div>${hasListingPhoto(item)?symbolMark(item,true):''}<div class="detail-location item-meta">${itemMetadata(item,owned,true)}</div><p class="detail-description">${esc(item.description||'')}</p>${attributeDetails(item)}<p class="detail-expiry">Show Until ${esc(date((item.show_until||showUntilFromExpiry(item.delete_at))+'T12:00:00Z'))}</p><p id="detailError" class="notice" role="alert" hidden></p>${owned&&item.decision_note?`<p class="notice small">${esc(item.decision_note)}</p>`:''}${!owned&&(hasPhone(item)||item.contact_phone)?`<div class="detail-contact" data-contact-id="${esc(item.item_id)}">${contactButtons()}<p id="contactMessage" class="contact-hint" role="status">${me?'':'Sign in with Google to see the number.'}</p></div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="detail-link" id="detailAdvert">Open original advert ↗</a>`:''}${!owned?`<details class="listing-report"><summary>Report listing</summary><form id="listingReport"><label>Reason<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button>Send report</button></form></details>`:''}${owned?`<div class="detail-actions"><div class="item-actions">${['LIVE','PENDING','REJECTED'].includes(item.status)?'<button type="button" class="quiet" id="editDetail">Edit</button>':''}${['LIVE','PENDING'].includes(item.status)?'<button type="button" id="takeDetail">Mark as taken</button><button type="button" class="quiet" id="withdrawDetail">Withdraw</button>':''}</div></div>`:''}`;
+ detailsDialog.innerHTML=`<header class="bagday-dialog-header"><h2 id="detailTitle" title="${titleText(item)}">${titleText(item)}</h2><button type="button" id="closeDetails" class="bag-close" aria-label="Close item details"></button></header><div class="reuse-dialog-body"><div class="detail-price-row">${priceBadge(item)}${owned?`<span class="pill ${owned&&item.status==='PENDING'?'pending':owned&&item.status==='REJECTED'?'rejected':''}">${esc(state)}</span>`:''}</div><div class="listing-detail-visual">${symbolMark(item,true)}</div><div class="detail-location item-meta">${itemMetadata(item,owned,true)}</div><p class="detail-description">${esc(item.description||'')}</p>${attributeDetails(item)}<p class="detail-expiry">Show Until ${esc(date((item.show_until||showUntilFromExpiry(item.delete_at))+'T12:00:00Z'))}</p><p id="detailError" class="notice" role="alert" hidden></p>${owned&&item.decision_note?`<p class="notice small">${esc(item.decision_note)}</p>`:''}${!owned&&(hasPhone(item)||item.contact_phone)?`<div class="detail-contact" data-contact-id="${esc(item.item_id)}">${contactButtons()}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="detail-link" id="detailAdvert">Open original advert ↗</a>`:''}${!owned?`<div class="listing-report"><button type="button" id="openListingReport" class="quiet" aria-controls="listingReport">Report a fake or inappropriate listing</button><form id="listingReport" hidden><label>What’s wrong with this listing?<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button>Send report</button></form></div>`:''}${owned?`<div class="detail-actions"><div class="item-actions">${['LIVE','PENDING','REJECTED'].includes(item.status)?'<button type="button" class="quiet" id="editDetail">Edit</button>':''}${['LIVE','PENDING'].includes(item.status)?'<button type="button" id="takeDetail">Mark as taken</button><button type="button" class="quiet" id="withdrawDetail">Withdraw</button>':''}</div></div>`:''}</div>`;
  $('#closeDetails').onclick=()=>detailsDialog.close();
  bindContacts(detailsDialog,item);
  const report=detailsDialog.querySelector('#listingReport');
- if(report)report.onsubmit=event=>{
-  event.preventDefault();
-  const reason=report.elements.reason.value.trim();
-  if(!reason)return;
-  run(()=>needLogin(async()=>{
-   await request('/reuse/items/'+encodeURIComponent(item.item_id)+'/report',{method:'POST',body:{reason}});
-   const confirmation=document.createElement('p');confirmation.setAttribute('role','status');confirmation.textContent='Report received.';
-   report.replaceWith(confirmation);
-  }),event.submitter);
- };
+ if(report){
+  const reportButton=detailsDialog.querySelector('#openListingReport');
+  reportButton.onclick=()=>needLogin(()=>{
+   if(!me||!detailsDialog.open||!report.isConnected)return;
+   if(me.items?.some(listing=>listing.item_id===item.item_id)){openDetails(item);return}
+   reportButton.hidden=true;
+   report.hidden=false;
+   report.elements.reason.focus();
+  },'Use your Google account to report this listing.');
+  report.onsubmit=event=>{
+   event.preventDefault();
+   const reason=report.elements.reason.value.trim();
+   if(!reason)return;
+   run(async()=>{
+    if(!me){report.hidden=true;reportButton.hidden=false;return reportButton.click()}
+    await request('/reuse/items/'+encodeURIComponent(item.item_id)+'/report',{method:'POST',body:{reason}});
+    const confirmation=document.createElement('p');confirmation.setAttribute('role','status');confirmation.textContent='Report received.';
+    report.replaceWith(confirmation);
+   },event.submitter);
+  };
+ }
  if($('#detailAdvert')){const click=()=>track('reuse_advert_click');$('#detailAdvert').addEventListener('click',click);$('#detailAdvert').addEventListener('auxclick',e=>{if(e.button===1)click()})}
  if(owned){if($('#editDetail'))$('#editDetail').onclick=()=>{detailsDialog.close();itemForm(item)};if($('#takeDetail'))$('#takeDetail').onclick=e=>endItem(item,'TAKEN',e.currentTarget);if($('#withdrawDetail'))$('#withdrawDetail').onclick=e=>endItem(item,'WITHDRAW',e.currentTarget)}
  if(!detailsDialog.open)detailsDialog.showModal();detailsDialog.scrollTop=0;

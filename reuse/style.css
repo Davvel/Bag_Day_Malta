@@ -176,11 +176,12 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 .listing-report{margin-top:.75rem}
 .reuse-quick-contact svg{width:1.15em;height:1.15em;vertical-align:-.2em}
 #itemDialog:has(.wizard-titlebar){padding:0 0 18px}
-#itemDialog .wizard-titlebar{
+dialog:is(#signinDialog,.item-details){padding:0}
+dialog:is(#itemDialog,#signinDialog,.item-details) > .bagday-dialog-header{
   --dialog-header-surface:#18374d;
   --dialog-header-divider:var(--line);
 }
-[data-theme="light"] #itemDialog .wizard-titlebar{--dialog-header-surface:#e5eff6}
+[data-theme="light"] dialog:is(#itemDialog,#signinDialog,.item-details) > .bagday-dialog-header{--dialog-header-surface:#e5eff6}
 #itemDialog :is(.wizard-progress,#itemForm){margin-inline:14px}
 .wizard-progress{
   display:grid;
@@ -237,19 +238,29 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
   gap: .45rem;
   padding: 0 .75rem .65rem;
 }
-.item-details > #closeDetails {
-  position: absolute;
-  inset: .75rem .75rem auto auto;
+.reuse-dialog-body{padding:14px}
+.detail-price-row{display:flex;align-items:center;gap:.5rem}
+.detail-price-row .reuse-price{font-size:1rem}
+.listing-detail-visual{
+  display:grid;
+  place-items:center;
+  margin:.75rem 0;
+  padding:.55rem;
+  border:1px solid var(--line);
+  border-radius:.75rem;
+  background:var(--soft);
 }
-.item-details .detail-heading { padding-inline-end: 48px; }
-.detail-heading-copy { min-width: 0; }
-.detail-heading-copy .reuse-price { margin-block-start: .35rem; }
+.listing-detail-visual .detail-symbols{
+  width:clamp(72px,24vw,110px);
+  min-height:clamp(72px,24vw,110px);
+  font-size:clamp(44px,14vw,72px);
+}
+.detail-contact .reuse-quick-contact{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
 .reuse-detail-photo {
   display: block;
-  width: min(100%, 256px);
-  height: clamp(120px, 30dvh, 220px);
+  width: 100%;
+  height: clamp(160px, 42dvh, 330px);
   object-fit: contain;
-  margin: .75rem auto;
+  margin: 0 auto;
   border-radius: .75rem;
-  background: var(--surface, #263649);
 }
