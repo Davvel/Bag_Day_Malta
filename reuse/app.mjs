@@ -125,7 +125,7 @@ function bindContacts(container,item){
    const number=String(result.contact_phone).replace(/\D/g,'');
    if(!/^356[0-9]{8}$/.test(number))throw Error('This number is unavailable.');
    if(button.dataset.reuseContact==='call'){location.href='tel:+'+number;return}
-   const draft=[`Is ${itemTitle(item)} available?`,'','View on Bag Day ↗',listingLink(item)].join('\n');
+   const draft=[`Is ${itemTitle(item)} available?`, '', listingLink(item)].join('\n');
    location.href='https://wa.me/'+number+'?'+new URLSearchParams({text:draft});
   },'Use your Google account to contact the seller.'),button);
  }
