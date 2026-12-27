@@ -8,13 +8,14 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
   const close = dialog.querySelector('.bag-close');
   const localityName = document.querySelector('#localityName');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const menuDuration = 450;
   const catalogue = [
     ['reuse', 'Sell an unused item', 'Bigħ oġġett li m’għadekx tuża', 'reuse/'],
     ['report', 'Report a problem in {locality}', 'Irrapporta problema f’{locality}'],
     ['mass', 'Look for the next Mass', 'Fittex il-quddiesa li jmiss', 'mass/'],
-    ['police', 'Police Notice Board', 'Bord tal-Avviżi tal-Pulizija'],
-    ['church', 'Church Notice Board', 'Bord tal-Avviżi tal-Knisja'],
-    ['council', 'Local Council Notice Board', 'Bord tal-Avviżi tal-Kunsill Lokali'],
+    ['police', 'Read the Police Notice Board', 'Aqra l-Bord tal-Avviżi tal-Pulizija'],
+    ['church', 'Read the Church Notice Board', 'Aqra l-Bord tal-Avviżi tal-Knisja'],
+    ['council', 'Read the Local Council Notice Board', 'Aqra l-Bord tal-Avviżi tal-Kunsill Lokali'],
     ['roadshow', 'Find where to drop off oil and paint', 'Sib fejn tista’ twassal iż-żejt u ż-żebgħa'],
     ['bulky', 'Get rid of bulky items', 'Neħħi l-oġġetti goffi'],
     ['game', 'Play the Sorting Game', 'Ilgħab il-Logħba tas-Separazzjoni']
@@ -119,7 +120,7 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
     glow?.cancel();
   }
 
-  function startSequence(delay = 320) {
+  function startSequence(delay = menuDuration + 20) {
     stopSequence();
     const rows = [...list.querySelectorAll('.discovery-row:not([aria-disabled])')];
     if (!rows.length || !dialog.open || closing || motion.matches || document.hidden) return;
@@ -145,9 +146,9 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
       const edge = `inset 0 0 0 1px ${tint}, inset 0 0 14px ${tint}`;
       const clear = 'inset 0 0 0 1px transparent, inset 0 0 14px transparent';
       glow = row.animate([
-        {boxShadow: clear},
-        {boxShadow: edge, offset: 0.48},
-        {boxShadow: clear}
+        {boxShadow: clear, transform: 'scale(1)'},
+        {boxShadow: edge, transform: 'scale(1.02)', offset: 0.48},
+        {boxShadow: clear, transform: 'scale(1)'}
       ], {duration, easing: 'ease-in-out'});
       glowTimer = setTimeout(() => highlight(index + 1), duration + (index === rows.length - 1 ? 900 : 450));
     }
@@ -166,7 +167,7 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
     if (!dialog.open || closing || ticket !== generation) return;
     render(place);
     list.removeAttribute('aria-busy');
-    startSequence(animate ? 320 : 0);
+    startSequence(animate ? menuDuration + 20 : 0);
   }
 
   function genie(direction) {
@@ -179,7 +180,7 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
       {transform: `translate(${x}px, ${y}px) scale(${from.width / to.width}, ${from.height / to.height})`, opacity: 0.25, borderRadius: '40%'},
       {transform: `translate(${x * .35}px, ${y * .28}px) scale(.8, .83)`, opacity: 0.96, offset: 0.62},
       {transform: 'none', opacity: 1}
-    ], {duration: 300, direction, fill: 'both', easing: 'cubic-bezier(.2,.7,.25,1)'});
+    ], {duration: menuDuration, direction, fill: 'both', easing: 'cubic-bezier(.2,.7,.25,1)'});
     return transition;
   }
 
