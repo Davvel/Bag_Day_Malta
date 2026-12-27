@@ -124,14 +124,14 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
     stopSequence();
     const rows = [...list.querySelectorAll('.discovery-row:not([aria-disabled])')];
     if (!rows.length || !dialog.open || closing || motion.matches || document.hidden) return;
-    const duration = 1800;
+    const duration = 600;
     const tint = getComputedStyle(dialog).getPropertyValue('--discovery-glow').trim();
 
     function highlight(index) {
       if (!dialog.open || closing || motion.matches || document.hidden) return;
       if (index === rows.length) {
         if (followHighlights) dialog.scrollTo({top: 0, behavior: 'smooth'});
-        glowTimer = setTimeout(() => highlight(0), 425);
+        glowTimer = setTimeout(() => highlight(0), 212.5);
         return;
       }
 
@@ -149,11 +149,10 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
       const highlighted = {boxShadow: edge, backgroundColor: 'var(--discovery-wash)', transform: 'scale(1.05)'};
       glow = row.animate([
         resting,
-        {...highlighted, offset: 0.25},
-        {...highlighted, offset: 0.73},
+        {...highlighted, offset: 0.5},
         resting
       ], {duration, easing: 'ease-in-out'});
-      glowTimer = setTimeout(() => highlight(index + 1), duration + (index === rows.length - 1 ? 450 : 225));
+      glowTimer = setTimeout(() => highlight(index + 1), duration + (index === rows.length - 1 ? 225 : 25));
     }
 
     glowTimer = setTimeout(() => highlight(0), delay);
