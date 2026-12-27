@@ -1,3 +1,5 @@
+import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1.252';
+
 (() => {
   'use strict';
   const trigger = document.querySelector('#featureDiscoveryButton');
@@ -32,7 +34,6 @@
     reuse: '<path d="M5 9a7 7 0 0 1 12-2l3 3m0-5v5h-5M19 15a7 7 0 0 1-12 2l-3-3m0 5v-5h5"/>',
     report: '<path d="M5 21V4m0 1c6-5 8 4 14 0v10c-6 4-8-5-14 0"/>',
     mass: churchIcon,
-    police: '<path d="m12 1 2.4 5.2 5.4-2-2 5.4L23 12l-5.2 2.4 2 5.4-5.4-2L12 23l-2.4-5.2-5.4 2 2-5.4L1 12l5.2-2.4-2-5.4 5.4 2Z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="5" class="discovery-badge-centre"/>',
     church: churchIcon,
     council: '<path d="m16 5 3-.8a1 1 0 0 1 1.2.8L23 17a1 1 0 0 1-.8 1.2l-5.9 1.4"/><path d="m8 5-3-.6a1 1 0 0 0-1.2.8L1 18a1 1 0 0 0 .8 1.2l12 2.5a1 1 0 0 0 1.2-.8l2.8-12.8a1 1 0 0 0-.8-1.2L14 6.3M6 9l8 1.7M5.5 12l8 1.7M5 15l8 1.7m-3-11-1 2m.4-4.5 2-1.4 3 1.4-1.3 2.8-3.1-1z"/>',
     roadshow: '<path d="M2 5h12v12H2zM14 9h4l4 4v4h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
@@ -41,8 +42,8 @@
   };
   const translate = (en, mt) => document.documentElement.lang === 'mt' ? mt : en;
   const locality = () => localityName.textContent.trim();
-  const animations = [];
-  const followTimers = [];
+  let glow;
+  let glowTimer;
   let generation = 0;
   let idleTimer;
   let wiggled = false;
@@ -93,7 +94,7 @@
       const icon = document.createElement('span');
       icon.className = 'discovery-icon';
       icon.setAttribute('aria-hidden', 'true');
-      icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + icons[id] + '</svg>';
+      icon.innerHTML = id === 'police' ? noticeboardIcon(sections.police.icon) : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + icons[id] + '</svg>';
       const label = document.createElement('span');
       label.textContent = translate(en, mt).replace('{locality}', name || translate('your locality', 'il-lokalità tiegħek'));
       row.append(icon, label);
@@ -114,8 +115,44 @@
   }
 
   function stopSequence() {
-    for (const animation of animations.splice(0)) animation.cancel();
-    for (const timer of followTimers.splice(0)) clearTimeout(timer);
+    clearTimeout(glowTimer);
+    glow?.cancel();
+  }
+
+  function startSequence(delay = 320) {
+    stopSequence();
+    const rows = [...list.querySelectorAll('.discovery-row:not([aria-disabled])')];
+    if (!rows.length || !dialog.open || closing || motion.matches || document.hidden) return;
+    const duration = 4000;
+    const tint = getComputedStyle(dialog).getPropertyValue('--discovery-glow').trim();
+
+    function highlight(index) {
+      if (!dialog.open || closing || motion.matches || document.hidden) return;
+      if (index === rows.length) {
+        if (followHighlights) dialog.scrollTo({top: 0, behavior: 'smooth'});
+        glowTimer = setTimeout(() => highlight(0), 850);
+        return;
+      }
+
+      const row = rows[index];
+      if (followHighlights) {
+        const bounds = row.getBoundingClientRect();
+        const viewport = dialog.getBoundingClientRect();
+        if (bounds.bottom > viewport.bottom - 12) {
+          dialog.scrollBy({top: bounds.bottom - viewport.bottom + 16, behavior: 'smooth'});
+        }
+      }
+      const edge = `inset 0 0 0 1px ${tint}, inset 0 0 14px ${tint}`;
+      const clear = 'inset 0 0 0 1px transparent, inset 0 0 14px transparent';
+      glow = row.animate([
+        {boxShadow: clear},
+        {boxShadow: edge, offset: 0.48},
+        {boxShadow: clear}
+      ], {duration, easing: 'ease-in-out'});
+      glowTimer = setTimeout(() => highlight(index + 1), duration + (index === rows.length - 1 ? 900 : 450));
+    }
+
+    glowTimer = setTimeout(() => highlight(0), delay);
   }
 
   async function refresh(animate = false) {
@@ -129,25 +166,7 @@
     if (!dialog.open || closing || ticket !== generation) return;
     render(place);
     list.removeAttribute('aria-busy');
-    if (!animate || motion.matches) return;
-    const styles = getComputedStyle(dialog);
-    const backgroundColor = styles.getPropertyValue('--discovery-highlight').trim();
-    const color = styles.getPropertyValue('--discovery-highlight-text').trim();
-    list.querySelectorAll('.discovery-row:not([aria-disabled])').forEach((row, index) => {
-      const highlight = {backgroundColor, color, borderColor: '#c79543'};
-      const delay = 320 + index * 2500;
-      animations.push(row.animate([
-        {},
-        {...highlight, offset: 0.15},
-        {...highlight, offset: 0.82},
-        {}
-      ], {duration: 2000, delay, easing: 'ease-in-out'}));
-      followTimers.push(setTimeout(() => {
-        if (!followHighlights) return;
-        const distance = row.getBoundingClientRect().bottom - dialog.getBoundingClientRect().bottom + 16;
-        if (distance > 0) dialog.scrollBy({top: distance, behavior: 'smooth'});
-      }, delay));
-    });
+    startSequence(animate ? 320 : 0);
   }
 
   function genie(direction) {
@@ -213,7 +232,7 @@
     try { place = await window.BAG_DAY_CONCERNS?.getLocality(name); } catch {}
     if (!dialog.open || closing || ticket !== generation) return;
     const {href} = destination(id, null, place, name);
-    if (!href) { render(place); return; }
+    if (!href) { render(place); startSequence(); return; }
     dismiss(href);
   });
   close.addEventListener('click', () => dismiss());
@@ -242,9 +261,17 @@
   new MutationObserver(languageChanged).observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
   languageChanged();
   motion.addEventListener('change', () => {
-    if (!motion.matches) return;
-    transition?.cancel();
-    stopSequence();
+    if (motion.matches) {
+      transition?.cancel();
+      stopSequence();
+    } else if (dialog.open) startSequence();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopSequence();
+    else if (dialog.open) {
+      if (followHighlights) dialog.scrollTop = 0;
+      startSequence();
+    }
   });
 
   function scheduleWiggle() {
