@@ -251,15 +251,19 @@ dialog:is(#itemDialog,#signinDialog,.item-details) > .bagday-dialog-header{
   display:grid;
   place-items:center;
   margin:.75rem 0;
+}
+.listing-detail-visual.has-photo{
   padding:.55rem;
   border:1px solid var(--line);
   border-radius:.75rem;
   background:var(--soft);
 }
 .listing-detail-visual .detail-symbols{
-  width:clamp(72px,24vw,110px);
-  min-height:clamp(72px,24vw,110px);
-  font-size:clamp(44px,14vw,72px);
+  width:64px;
+  min-height:64px;
+}
+.listing-detail-visual .detail-symbols[data-count="1"]{
+  font-size:36px;
 }
 .detail-contact .reuse-quick-contact{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
 .reuse-detail-photo {
