@@ -2,11 +2,14 @@
   grid-template-columns: minmax(0, 90px) minmax(0, 1fr) max-content;
 }
 
+#appContent .topbar .top-actions:has(#featureDiscoveryButton) { column-gap: 12px; }
 #featureDiscoveryButton:active { box-shadow: 0 0 0 3px var(--border); }
 #featureDiscoveryButton svg { width: 1.4rem; height: 1.4rem; }
 .discovery-open { overflow: hidden; }
 
 .feature-discovery-dialog {
+  --discovery-highlight: #ffe4ae;
+  --discovery-highlight-text: #472b13;
   box-sizing: border-box;
   width: min(31rem, calc(100% - 24px));
   max-height: calc(100dvh - 24px);
@@ -43,8 +46,13 @@
   background: var(--surface);
   color: var(--ink);
   text-decoration: none;
+  font: inherit;
   font-weight: 700;
+  text-align: start;
 }
+.discovery-row:is(a, button) { cursor: pointer; }
+.discovery-row:is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+button.discovery-row { width: 100%; }
 .discovery-row:hover:not([aria-disabled]) { background: var(--raised); }
 .discovery-row[aria-disabled] { color: var(--secondary); background: var(--card); }
 .discovery-row small { display: block; font-weight: 500; }

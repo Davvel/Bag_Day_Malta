@@ -12,8 +12,21 @@
     ['mass', 'Look for the next Mass', 'Fittex il-quddiesa li jmiss', 'mass/'],
     ['police', 'Police Notice Board', 'Bord tal-Avviżi tal-Pulizija'],
     ['church', 'Church Notice Board', 'Bord tal-Avviżi tal-Knisja'],
-    ['council', 'Local Council Notice Board', 'Bord tal-Avviżi tal-Kunsill Lokali']
+    ['council', 'Local Council Notice Board', 'Bord tal-Avviżi tal-Kunsill Lokali'],
+    ['roadshow', 'Find where to drop off oil and paint', 'Sib fejn tista’ twassal iż-żejt u ż-żebgħa'],
+    ['bulky', 'Get rid of bulky items', 'Neħħi l-oġġetti goffi'],
+    ['game', 'Play the Sorting Game', 'Ilgħab il-Logħba tas-Separazzjoni']
   ];
+  const shortcutSelectors = {
+    roadshow: '#roadshowModeButton',
+    bulky: '#councilPanel .council-bulky',
+    game: '#gameModeButton'
+  };
+  function getShortcut(id) {
+    const selector = shortcutSelectors[id];
+    const shortcut = selector && document.querySelector(selector);
+    return shortcut && !shortcut.closest('[hidden]') && !shortcut.disabled ? shortcut : null;
+  }
   const churchIcon = '<path d="M3 21h18M5 21V11l7-5 7 5v10M9 21v-5a3 3 0 0 1 6 0v5M12 2v4M10 3.5h4"/>';
   const icons = {
     reuse: '<path d="M5 9a7 7 0 0 1 12-2l3 3m0-5v5h-5M19 15a7 7 0 0 1-12 2l-3-3m0 5v-5h5"/>',
@@ -21,19 +34,30 @@
     mass: churchIcon,
     police: '<path d="m12 1 2.4 5.2 5.4-2-2 5.4L23 12l-5.2 2.4 2 5.4-5.4-2L12 23l-2.4-5.2-5.4 2 2-5.4L1 12l5.2-2.4-2-5.4 5.4 2Z" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="5" class="discovery-badge-centre"/>',
     church: churchIcon,
-    council: '<path d="m16 5 3-.8a1 1 0 0 1 1.2.8L23 17a1 1 0 0 1-.8 1.2l-5.9 1.4"/><path d="m8 5-3-.6a1 1 0 0 0-1.2.8L1 18a1 1 0 0 0 .8 1.2l12 2.5a1 1 0 0 0 1.2-.8l2.8-12.8a1 1 0 0 0-.8-1.2L14 6.3M6 9l8 1.7M5.5 12l8 1.7M5 15l8 1.7m-3-11-1 2m.4-4.5 2-1.4 3 1.4-1.3 2.8-3.1-1z"/>'
+    council: '<path d="m16 5 3-.8a1 1 0 0 1 1.2.8L23 17a1 1 0 0 1-.8 1.2l-5.9 1.4"/><path d="m8 5-3-.6a1 1 0 0 0-1.2.8L1 18a1 1 0 0 0 .8 1.2l12 2.5a1 1 0 0 0 1.2-.8l2.8-12.8a1 1 0 0 0-.8-1.2L14 6.3M6 9l8 1.7M5.5 12l8 1.7M5 15l8 1.7m-3-11-1 2m.4-4.5 2-1.4 3 1.4-1.3 2.8-3.1-1z"/>',
+    roadshow: '<path d="M2 5h12v12H2zM14 9h4l4 4v4h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+    bulky: '<path d="M5 12V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M5 18v2m14-2v2"/><path d="M5 12a2 2 0 1 0-3 2v4h20v-4a2 2 0 1 0-4-1H6z"/>',
+    game: '<path d="M7 7h10c3 0 5 4 5 8 0 3-2 4-4 2l-2-2H8l-2 2c-2 2-4 1-4-2 0-4 2-8 5-8zM7 9v4m-2-2h4m7 0h.1m3 1h.1"/>'
   };
   const translate = (en, mt) => document.documentElement.lang === 'mt' ? mt : en;
   const locality = () => localityName.textContent.trim();
   const animations = [];
+  const followTimers = [];
   let generation = 0;
   let idleTimer;
   let wiggled = false;
   let transition;
   let closing = false;
+  let followHighlights = true;
 
   function destination(id, fallback, place, name) {
     if (fallback) return {href: fallback};
+    if (shortcutSelectors[id]) {
+      const shortcut = getShortcut(id);
+      if (shortcut?.href) return {href: shortcut.href, target: shortcut.target, rel: shortcut.rel};
+      if (shortcut) return {action: true};
+      return {reason: translate('Unavailable in your locality', 'Mhux disponibbli fil-lokalità tiegħek')};
+    }
     if (!place) return {reason: translate('Availability could not be checked', 'Ma stajniex niċċekkjaw id-disponibbiltà')};
     const states = place.notices || {};
     const state = id === 'report' ? place.report_state : states[id];
@@ -54,14 +78,17 @@
     for (const [id, en, mt, fallback] of catalogue) {
       const item = list.querySelector('[data-service="' + id + '"]') || document.createElement('li');
       item.dataset.service = id;
-      const checking = loading && !fallback;
-      const {href, reason} = checking
+      const checking = loading && !fallback && !shortcutSelectors[id];
+      const {href, action, target, rel, reason} = checking
         ? {reason: translate('Checking availability…', 'Qed niċċekkjaw id-disponibbiltà…')}
         : destination(id, fallback, place, name);
-      const row = document.createElement(href ? 'a' : 'span');
+      const row = document.createElement(href ? 'a' : action ? 'button' : 'span');
       row.className = 'discovery-row';
       row.dataset.discoveryService = id;
-      if (href) row.href = href;
+      if (href) {
+        row.href = href;
+        if (target) { row.target = target; row.rel = rel; }
+      } else if (action) row.type = 'button';
       else row.setAttribute('aria-disabled', 'true');
       const icon = document.createElement('span');
       icon.className = 'discovery-icon';
@@ -82,12 +109,13 @@
       }
       item.replaceChildren(row);
       if (!item.parentNode) list.append(item);
-      if (focusId === id) (href ? row : close).focus();
+      if (focusId === id) (href || action ? row : close).focus();
     }
   }
 
   function stopSequence() {
     for (const animation of animations.splice(0)) animation.cancel();
+    for (const timer of followTimers.splice(0)) clearTimeout(timer);
   }
 
   async function refresh(animate = false) {
@@ -102,13 +130,23 @@
     render(place);
     list.removeAttribute('aria-busy');
     if (!animate || motion.matches) return;
-    list.querySelectorAll('a .discovery-icon').forEach((icon, index) => {
-      animations.push(icon.animate([
-        {transform: 'scale(1) rotate(0)'},
-        {transform: 'scale(1.22) rotate(-8deg)', offset: 0.35},
-        {transform: 'scale(1.16) rotate(5deg)', offset: 0.68},
-        {transform: 'scale(1) rotate(0)'}
-      ], {duration: 2000, delay: 320 + index * 2500, easing: 'ease-in-out'}));
+    const styles = getComputedStyle(dialog);
+    const backgroundColor = styles.getPropertyValue('--discovery-highlight').trim();
+    const color = styles.getPropertyValue('--discovery-highlight-text').trim();
+    list.querySelectorAll('.discovery-row:not([aria-disabled])').forEach((row, index) => {
+      const highlight = {backgroundColor, color, borderColor: '#c79543'};
+      const delay = 320 + index * 2500;
+      animations.push(row.animate([
+        {},
+        {...highlight, offset: 0.15},
+        {...highlight, offset: 0.82},
+        {}
+      ], {duration: 2000, delay, easing: 'ease-in-out'}));
+      followTimers.push(setTimeout(() => {
+        if (!followHighlights) return;
+        const distance = row.getBoundingClientRect().bottom - dialog.getBoundingClientRect().bottom + 16;
+        if (distance > 0) dialog.scrollBy({top: distance, behavior: 'smooth'});
+      }, delay));
     });
   }
 
@@ -126,13 +164,14 @@
     return transition;
   }
 
-  async function dismiss(href) {
+  async function dismiss(href, action) {
     if (closing || !dialog.open) return;
     closing = true;
     stopSequence();
     if (!motion.matches) {
       try { await genie('reverse').finished; } catch {}
     }
+    if (action) dialog.addEventListener('close', action, {once: true});
     dialog.close();
     if (href) location.assign(href);
   }
@@ -143,6 +182,8 @@
     dialog.querySelector('p').textContent = translate('What would you like to do today?', 'X’tixtieq tagħmel illum?');
     close.setAttribute('aria-label', translate('Close discovery menu', 'Agħlaq il-menu'));
     dialog.showModal();
+    followHighlights = true;
+    dialog.scrollTop = 0;
     trigger.setAttribute('aria-expanded', 'true');
     document.documentElement.classList.add('discovery-open');
     close.focus();
@@ -154,11 +195,17 @@
   });
 
   list.addEventListener('click', async event => {
-    const link = event.target.closest('a');
-    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest('a, button');
+    if (!link) return;
+    if (link.target === '_blank') { dismiss(); return; }
+    if (link.href && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
     event.preventDefault();
     if (closing) return;
     const id = link.dataset.discoveryService;
+    if (link.tagName === 'BUTTON') {
+      dismiss(null, () => getShortcut(id)?.click());
+      return;
+    }
     if (id === 'mass' || id === 'reuse') { dismiss(link.href); return; }
     const name = locality();
     const ticket = generation;
@@ -170,6 +217,9 @@
     dismiss(href);
   });
   close.addEventListener('click', () => dismiss());
+  for (const event of ['pointerdown', 'wheel', 'touchstart', 'keydown']) {
+    dialog.addEventListener(event, () => { followHighlights = false; }, {passive: true});
+  }
   dialog.addEventListener('cancel', event => { event.preventDefault(); dismiss(); });
   dialog.addEventListener('close', () => {
     ++generation;
