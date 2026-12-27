@@ -1,0 +1,25 @@
+.bagday-dialog-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--dialog-header-surface);
+  border-bottom: 1px solid var(--dialog-header-divider);
+}
+
+.bagday-dialog-header > h2 {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font: 800 clamp(13px, 4vw, 18px)/1.35 system-ui, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bagday-dialog-header > .bag-close {
+  position: static;
+  justify-self: end;
+}

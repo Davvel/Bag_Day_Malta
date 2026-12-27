@@ -332,13 +332,13 @@ html[data-zoomed="true"] .public-notices #root>.source-panel{overflow:visible;fl
 .public-notices dialog.calendar-day-modal{box-sizing:border-box;inset:0;margin:auto;width:min(720px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100dvh - 32px);padding:0;border:4px solid #fff;border-radius:18px;background:var(--nb-card);color:var(--nb-ink);box-shadow:0 20px 65px #0008;overflow:hidden}
 .calendar-day-modal::backdrop{background:rgba(0,0,0,.65)}
 .calendar-day-modal .day-events{display:flex;flex-direction:column;max-height:calc(100dvh - 40px);padding:0}
-.calendar-day-modal .day-results-heading{flex:none;margin:0;padding:12px 14px;background:var(--nb-soft);border-bottom:1px solid var(--nb-border);gap:12px}
-.calendar-day-modal .day-results-heading h2{margin:0;font-size:18px;line-height:1.35}
+.calendar-day-modal .day-results-heading{display:grid;flex:none;margin:0;gap:12px;--dialog-header-surface:var(--nb-soft);--dialog-header-divider:var(--nb-border)}
+
 .day-modal-content{overflow:auto;overscroll-behavior:contain;padding:0 14px 14px;min-height:0}
 .calendar-day-modal .result-group{border-left:4px solid var(--accent);padding:4px 0 4px 10px;margin:12px 0}
 .calendar-day-modal .result-locality{font-size:15px;color:var(--nb-secondary)}
 .public-notices:has(#dayDialog[open]){overflow:hidden}
-@media(max-width:380px){.notice-view-titlebar{padding:8px;gap:6px}.notice-view-titlebar h2{font-size:16px;gap:5px}.view-mode-button{font-size:12px;padding:6px}.calendar-day-modal .day-results-heading h2{font-size:16px}}
+@media(max-width:380px){.notice-view-titlebar{padding:8px;gap:6px}.notice-view-titlebar h2{font-size:16px;gap:5px}.view-mode-button{font-size:12px;padding:6px}}
 
 /* Notice details: source/date header and readable, consistently sized titles. */
 dialog.notice-detail-modal{box-sizing:border-box;width:min(720px,calc(100% - 24px));max-width:calc(100% - 24px);max-height:calc(100dvh - 32px);padding:0;border:4px solid #fff;border-radius:18px;background:var(--nb-card);color:var(--nb-ink);overflow:hidden;--notice-source:#86c9ff}

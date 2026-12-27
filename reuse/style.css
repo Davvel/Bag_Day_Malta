@@ -160,17 +160,13 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 .wizard-prices input{width:auto}
 .listing-report{margin-top:.75rem}
 .reuse-quick-contact svg{width:1.15em;height:1.15em;vertical-align:-.2em}
-.wizard-titlebar{
-  display:grid;
-  grid-template-columns:minmax(0,1fr) 44px;
-  align-items:center;
-  gap:.5rem;
-  padding:.55rem .65rem;
-  background:var(--bg);
-  border-radius:.7rem;
+#itemDialog:has(.wizard-titlebar){padding:0 0 18px}
+#itemDialog .wizard-titlebar{
+  --dialog-header-surface:#18374d;
+  --dialog-header-divider:var(--line);
 }
-.wizard-titlebar h2{margin:0;padding:0;font-size:clamp(1rem,5vw,1.3rem);line-height:1.25}
-#itemDialog .wizard-titlebar .bag-close{position:static;justify-self:end}
+[data-theme="light"] #itemDialog .wizard-titlebar{--dialog-header-surface:#e5eff6}
+#itemDialog :is(.wizard-progress,#itemForm){margin-inline:14px}
 .wizard-progress{
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
