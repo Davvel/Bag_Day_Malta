@@ -262,7 +262,7 @@ function itemForm(old){
  const panels=[
   `<label>Short item name<input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"></label><p class="field-hint">Second-hand items only.</p>`,
   `<div class="wizard-visual"><label class="wizard-camera wizard-choice"><span id="listingPhotoLabel">Take a photo</span><span id="listingPhotoSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-expanded="false" aria-controls="listingIconPicker">Choose an emoji <span id="listingEmojiSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span></button></div><div id="listingVisual" class="wizard-preview" role="status"></div><div id="listingIconPicker" hidden><div id="listingIcons" class="emoji-palette"></div><label>Search or paste an emoji<input id="listingIconSearch" type="search" enterkeyhint="search" autocomplete="off"></label></div>`,
-  `<div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" required ${savedPrice===0?'checked':''}> Free</label><label><input type="radio" name="priceMode" value="paid" required ${savedPaid?'checked':''}> Set a price</label></div><label id="listingPriceLabel" ${savedPaid?'':'hidden'}>Asking price (€)<input type="text" id="listingPrice" inputmode="numeric" autocomplete="off" aria-describedby="listingPriceHint" value="${savedPaid?savedPrice:''}"><span id="listingPriceHint" class="field-hint" role="status" hidden></span></label>`,
+  `<div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" autocomplete="off" required> Free</label><label><input type="radio" name="priceMode" value="paid" autocomplete="off" required> Set a price</label></div><label id="listingPriceLabel" ${savedPaid?'':'hidden'}>Asking price (€)<input type="text" id="listingPrice" inputmode="numeric" autocomplete="off" aria-describedby="listingPriceHint" value="${savedPaid?savedPrice:''}"><span id="listingPriceHint" class="field-hint" role="status" hidden></span></label>`,
   `<p>Give us some optional detail on this item or just skip.</p><label>Description <span class="muted">optional</span><textarea name="description" rows="3" maxlength="500">${esc(old?.description||'')}</textarea></label>${attributeFields(old)}`,
   `<label>Locality<select name="locality_id" required><option value="">Choose a locality</option>${choices(old?.locality_id||homeListingLocality)}</select></label><label>Phone number<input id="phone" name="contact_phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="32" value="${esc(old?.contact_phone||me.contributor?.contact_phone||'')}" placeholder="9912 3456"><span class="field-hint">Use a WhatsApp number so buyers can message you. Share pickup locations and personal details in the private chat.</span></label>`,
   `<label>Show until<input id="showUntil" name="show_until" type="date" required min="${limits.min}" max="${limits.max}" value="${esc(old?showUntilFromExpiry(old.delete_at):limits.max)}"></label>`
@@ -274,7 +274,9 @@ function itemForm(old){
  const markers=[...itemDialog.querySelectorAll('.wizard-progress button')];
  const price=$('#listingPrice'),priceHint=$('#listingPriceHint');
  const priceDigits=/^[0-9]{0,3}$/;
+ let priceMode=savedPrice===0?'free':savedPaid?'paid':'';
  let lastPrice=price.value;
+ for(const radio of form.querySelectorAll('input[name="priceMode"]'))radio.checked=radio.value===priceMode;
  function priceFeedback(candidate){
   priceHint.textContent=/^[0-9]+$/.test(candidate)?'Enter up to three digits.':'Whole euros only.';
   priceHint.hidden=false;
@@ -370,10 +372,12 @@ function itemForm(old){
  };
  form.onchange=event=>{
   if(event.target.name!=='priceMode')return;
-  const paid=event.target.value==='paid';
+  priceMode=event.target.value;
+  const paid=priceMode==='paid';
   $('#listingPriceLabel').hidden=!paid;
   if(paid)lastPrice=price.value='';
   priceHint.hidden=true;
+  showError('');
   syncProgress();
  };
  form.addEventListener('input',syncProgress);
@@ -383,7 +387,14 @@ function itemForm(old){
  function valid(index,report=false){
   const title=$('#listingTitle');title.setCustomValidity(!title.value.trim()||titleLength(title.value)>40?'Enter a title of 1 to 40 characters.':'');
   if(index===1&&!photo&&!icon){if(report)showError('Choose one photo or icon.');return false}
-  price.required=!$('#listingPriceLabel').hidden;
+  if(index===2&&!priceMode){
+   if(report){
+    showError('Choose Free or Set a price.');
+    form.querySelector('input[name="priceMode"]').focus();
+   }
+   return false;
+  }
+  price.required=priceMode==='paid';
   price.setCustomValidity(price.required&&price.value&&(!priceDigits.test(price.value)||Number(price.value)<1)?'Enter a whole price from €1 to €999.':'');
   const phone=$('#phone');phone.setCustomValidity(/^(?:\+?356)?[0-9]{8}$/.test(phone.value.replace(/[\s().-]/g,''))?'':'Enter a Maltese phone number.');
   const until=$('#showUntil');Object.assign(until,{min:showUntilLimits().min,max:showUntilLimits().max});
@@ -404,7 +415,7 @@ function itemForm(old){
   }
   loading=true;next.disabled=true;showError('');
   const values=Object.fromEntries(new FormData(form));
-  const body={title:values.title,description:values.description,locality_id:values.locality_id,contact_phone:values.contact_phone,show_until:values.show_until,asking_price:values.priceMode==='free'?0:Number(price.value),item_emojis:icon,photo_jpeg:photo,...collectAttributes(),...(old?{revision:old.revision,external_url:old.external_url||undefined}:{item_id:id})};
+  const body={title:values.title,description:values.description,locality_id:values.locality_id,contact_phone:values.contact_phone,show_until:values.show_until,asking_price:priceMode==='free'?0:Number(price.value),item_emojis:icon,photo_jpeg:photo,...collectAttributes(),...(old?{revision:old.revision,external_url:old.external_url||undefined}:{item_id:id})};
   try{
    track('reuse_item_submit',{operation:old?'edit':'create',...contactStats(body)});
    const result=await request('/reuse/items'+(old?'/'+encodeURIComponent(old.item_id):''),{method:old?'PATCH':'POST',body});
