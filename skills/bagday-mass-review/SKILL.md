@@ -5,7 +5,7 @@ description: Review Bag Day Malta Mass schedules and holiday overrides by church
 
 # Review Bag Day Malta Mass schedules
 
-Version v1.0.6
+Version v1.0.7
 
 Resolve each four-character review code using the workbook's **Churches** tab and its **App church ID**. Use that ID to locate the record in `mass/churches.json` in the frontend checkout. Check the name and locality before matching external sources, especially when churches share a dedication. Preserve existing code-to-ID mappings when refreshing the workbook.
 
@@ -28,7 +28,7 @@ When a clear official public source confirms a Mass time, set it to **Direct** a
 
 Use **PH** by default. A **GO** approving the proposed changes authorizes preparing the handover. Use **EE** only when the user explicitly asks for end-to-end execution or selects **EE**. If the requested workflow is ambiguous, ask before executing any deployment step. Use Bag Day Admin or the app only when the user explicitly asks for app access or for an action that requires it.
 
-- **PH (PowerShell handover)** — Check the proposed changes and risks against the approved scope before handing over the script. Put the versioned `.ps1` and any required batch files in the local `bagday-api` checkout. In chat, give the commands directly in one copy-and-paste PowerShell block, ready to run from the root of `bagday-api`. The script previews and checks the scope, stops if the preview differs, and otherwise applies without an interactive `APPLY` prompt. It verifies the database writes by reading back the affected records. The user runs the command, publishes the website, and does the live-site testing.
+- **PH (PowerShell handover)** — Check the proposed changes and risks against the approved scope before handing over the script. Put the versioned Mass `.ps1` launcher in `bagday-api/CRUD_Scripts` and its batch files in `bagday-api/data`. In chat, give the commands directly in one copy-and-paste PowerShell block, ready to run from the root of `bagday-api`. The script previews and checks the scope, stops if the preview differs, and otherwise applies without an interactive `APPLY` prompt. It verifies the database writes by reading back the affected records. The user runs the command, publishes the website, and does the live-site testing.
 - **EE (End-to-end deployment)** — Run the explicitly requested PowerShell, publication, and live verification steps within the approved scope.
 
 Accept PH and EE as explicit choices, regardless of capitalisation.
@@ -37,7 +37,7 @@ Accept PH and EE as explicit choices, regardless of capitalisation.
 
 When generating a parish workbook, use Good for recorded times with reasonable support and no specific unresolved issue. Use Missing where an applicable timetable is absent. Reserve Dubious for a specific discrepancy worth the editor's attention, such as a credible conflicting time, a published Mass absent from the app, or a date where the ordinary timetable is likely to mislead. A general season review flag or the absence of a date override alone does not make every row Dubious. Keep the specific evidence in the review log and leave parish confirmation to the editor.
 
-When asked to prepare new findings for the database, add or revise the relevant entries in `bagday-api/data/mass-bulk-zejtun.json` or the active batch file. Reuse `Update_Mass_Bulk.ps1` and the existing [batch format](../../../bagday-api/MASS_BULK_UPDATE.md). Validate the changed entries and report them briefly. Run the bulk update or publish only when requested.
+When asked to prepare new findings for the database, add or revise the relevant entries in `bagday-api/data/mass-bulk-zejtun.json` or the active batch file. Reuse `CRUD_Scripts/Update_Mass_Bulk.ps1` and the existing [batch format](../../../bagday-api/MASS_BULK_UPDATE.md). Validate the changed entries and report them briefly. Run the bulk update or publish only when requested.
 
 Use the existing provisional field for a date that needs review. The Church Portal includes the church in its Needs review filter while any date is provisional. Under Special dates, clear the affected date's Needs review checkbox when its times are confirmed, then save.
 
