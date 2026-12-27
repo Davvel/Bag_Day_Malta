@@ -17,7 +17,14 @@ let locality=params().get('locality')||homeLocality;
 // New visits and reloads return to the saved Home locality. In-document Back
 // and browser history restoration retain the current browsing context.
 const restoringVisit=performance.getEntriesByType?.('navigation')?.[0]?.type==='back_forward'&&history.state?.noticeboard;
-if(!restoringVisit){const u=new URL(location.href);u.searchParams.set('locality',homeLocality);u.searchParams.delete('all');history.replaceState(history.state,'',u);locality=homeLocality;}
+if(!restoringVisit){
+ const u=new URL(location.href);
+ const discoveryLocality=u.searchParams.get('from')==='discovery'&&u.searchParams.get('locality');
+ locality=discoveryLocality||homeLocality;
+ u.searchParams.set('locality',locality);
+ u.searchParams.delete('all');
+ history.replaceState(history.state,'',u);
+}
 
 if(params().get('audience')==='all'||params().get('view')==='search'){
  const u=new URL(location.href);if(u.searchParams.get('audience')==='all')u.searchParams.delete('audience');if(u.searchParams.get('view')==='search')u.searchParams.delete('view');history.replaceState(history.state,'',u);
