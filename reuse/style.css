@@ -135,10 +135,7 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 .item-row .item-symbols{width:60px;min-height:60px;font-size:40px}.item-row .item-symbols[data-count="1"]{font-size:40px}.remaining-days{white-space:nowrap;color:var(--accent)}
 
 .required-mark,.required-error{color:#ff8585;font-weight:700}.required-error{font-size:13px;margin:8px 0}.required-error[hidden]{display:none}.field-invalid{border:2px solid #ff8585!important}#itemError:not([hidden]),#enrolError:not([hidden]){color:#ffb0b0;border-color:#ff8585;background:#512b30}
-.reuse-list-card{min-width:0}
-.reuse-list-card .item-row{width:100%}
 .reuse-quick-contact{display:flex;flex-wrap:wrap;gap:.45rem;padding:.4rem 0}
-.reuse-list-card .reuse-quick-contact{padding-inline:.6rem}
 .reuse-quick-contact button{min-height:44px}
 .reuse-price{display:inline-block;border-radius:999px;padding:.18em .55em;font-size:.8em;white-space:nowrap;background:#284968;color:#fff}
 .reuse-price.reuse-free{background:#ffdf75;color:#352600}
@@ -158,3 +155,34 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 .listing-report{margin-top:.75rem}
 .reuse-quick-contact svg{width:1.15em;height:1.15em;vertical-align:-.2em}
 #itemDialog:has(.wizard-step)>h2{padding-inline-end:48px}
+.reuse-list-card {
+  min-width: 0;
+  border: 1px solid var(--row-border);
+  border-radius: 14px;
+  background: linear-gradient(125deg, var(--row-start), var(--row-end));
+}
+.reuse-list-card .item-row {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.reuse-list-card .reuse-quick-contact {
+  gap: .45rem;
+  padding: 0 .75rem .65rem;
+}
+.item-details > #closeDetails {
+  position: absolute;
+  inset: .75rem .75rem auto auto;
+}
+.item-details .detail-heading { padding-inline-end: 48px; }
+.detail-heading-copy { min-width: 0; }
+.detail-heading-copy .reuse-price { margin-block-start: .35rem; }
+.reuse-detail-photo {
+  display: block;
+  width: min(100%, 256px);
+  height: clamp(120px, 30dvh, 220px);
+  object-fit: contain;
+  margin: .75rem auto;
+  border-radius: .75rem;
+  background: var(--surface, #263649);
+}
