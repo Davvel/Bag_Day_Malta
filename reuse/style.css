@@ -144,7 +144,8 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
   white-space:normal;
   overflow-wrap:anywhere;
 }
-.item-details > .bagday-dialog-header > h2 .reuse-free{margin-inline-start:8px}
+.listing-title-line .reuse-free,
+.item-details > .bagday-dialog-header > h2 .reuse-free{margin-inline-end:8px}
 .item-details > .bagday-dialog-header > h2{
   white-space:normal;
   overflow-wrap:anywhere;
