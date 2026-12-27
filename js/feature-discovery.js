@@ -8,7 +8,7 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
   const close = dialog.querySelector('.bag-close');
   const localityName = document.querySelector('#localityName');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  const menuDuration = 450;
+  const menuDuration = 225;
   const catalogue = [
     ['reuse', 'Sell an unused item', 'Bigħ oġġett li m’għadekx tuża', 'reuse/'],
     ['report', 'Report a problem in {locality}', 'Irrapporta problema f’{locality}'],
@@ -120,18 +120,18 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
     glow?.cancel();
   }
 
-  function startSequence(delay = menuDuration + 20) {
+  function startSequence(delay = menuDuration + 10) {
     stopSequence();
     const rows = [...list.querySelectorAll('.discovery-row:not([aria-disabled])')];
     if (!rows.length || !dialog.open || closing || motion.matches || document.hidden) return;
-    const duration = 3600;
+    const duration = 1800;
     const tint = getComputedStyle(dialog).getPropertyValue('--discovery-glow').trim();
 
     function highlight(index) {
       if (!dialog.open || closing || motion.matches || document.hidden) return;
       if (index === rows.length) {
         if (followHighlights) dialog.scrollTo({top: 0, behavior: 'smooth'});
-        glowTimer = setTimeout(() => highlight(0), 850);
+        glowTimer = setTimeout(() => highlight(0), 425);
         return;
       }
 
@@ -153,7 +153,7 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
         {...highlighted, offset: 0.73},
         resting
       ], {duration, easing: 'ease-in-out'});
-      glowTimer = setTimeout(() => highlight(index + 1), duration + (index === rows.length - 1 ? 900 : 450));
+      glowTimer = setTimeout(() => highlight(index + 1), duration + (index === rows.length - 1 ? 450 : 225));
     }
 
     glowTimer = setTimeout(() => highlight(0), delay);
@@ -170,7 +170,7 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
     if (!dialog.open || closing || ticket !== generation) return;
     render(place);
     list.removeAttribute('aria-busy');
-    startSequence(animate ? menuDuration + 20 : 0);
+    startSequence(animate ? menuDuration + 10 : 0);
   }
 
   function genie(direction) {
@@ -211,7 +211,7 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
     document.documentElement.classList.add('discovery-open');
     close.focus();
     if (!motion.matches) {
-      trigger.firstElementChild.animate([{transform:'rotate(-16deg)'}, {transform:'rotate(12deg)'}, {transform:'none'}], 300);
+      trigger.firstElementChild.animate([{transform:'rotate(-16deg)'}, {transform:'rotate(12deg)'}, {transform:'none'}], 150);
     }
     refresh(true);
     if (!motion.matches) genie('normal');
@@ -288,7 +288,7 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
       wiggled = true;
       trigger.firstElementChild.animate([
         {transform: 'rotate(0)'}, {transform: 'rotate(-10deg)'}, {transform: 'rotate(9deg)'}, {transform: 'rotate(0)'}
-      ], {duration: 400, easing: 'ease-in-out'});
+      ], {duration: 200, easing: 'ease-in-out'});
     }, 5000);
   }
   for (const event of ['pointermove', 'pointerdown', 'keydown', 'scroll']) {
