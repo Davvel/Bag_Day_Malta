@@ -140,20 +140,12 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 .reuse-price{display:inline-block;border-radius:999px;padding:.18em .55em;font-size:.8em;white-space:nowrap;background:#284968;color:#fff}
 .reuse-price.reuse-free{background:#ffdf75;color:#352600}
 .item-row .item-description.listing-title-line{
-  display:flex;
-  align-items:center;
-  gap:8px;
-}
-.listing-title-text{
-  min-width:0;
+  display:block;
   white-space:normal;
   overflow-wrap:anywhere;
 }
-.listing-title-line .reuse-price{flex:none}
-.item-details > .bagday-dialog-header:has(> .reuse-free){
-  grid-template-columns:minmax(0,max-content) max-content minmax(44px,1fr);
-  gap:8px;
-}
+.listing-title-line .reuse-price,
+.item-details > .bagday-dialog-header > h2 .reuse-free{margin-inline-start:8px}
 .item-details > .bagday-dialog-header > h2{
   white-space:normal;
   overflow-wrap:anywhere;
