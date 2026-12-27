@@ -1,7 +1,7 @@
 /* Single source of truth for the frontend release. Change the version here only. */
 (()=>{
  const staffVersions=Object.freeze({
-  church:'1.1.413',
+  church:'1.1.414',
   council:'1.1.362',
   police:'1.1.362',
   admin:'1.1.412'

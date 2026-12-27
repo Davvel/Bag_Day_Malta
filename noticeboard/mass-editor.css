@@ -731,7 +731,7 @@ body:has(#root > .portal-bar) .noticeboard-header{display:none!important}
 }
 #root .portal-bar .brand{width:105px;flex:none}
 .portal-bar .brand img{width:100%;height:auto}
-#root .portal-bar h1{font-size:21px;line-height:1.2;color:white;margin:0 auto 0 0}
+#root .portal-bar h1{font-size:21px;line-height:1.2;color:white;margin:0 auto 0 0;min-width:0}
 #root .portal-bar .editor-locality{display:block;font-size:0;margin:0;max-width:100%;width:auto}
 #root .portal-bar :is(select,summary,button),#root button.portal-back{
  color:white;background:#162941;border:1px solid #607993;border-radius:10px;
@@ -739,7 +739,7 @@ body:has(#root > .portal-bar) .noticeboard-header{display:none!important}
 }
 #root .portal-bar select{width:auto;max-width:100%;color-scheme:dark;padding-right:24px}
 .portal-user>div{position:absolute;right:8px;top:calc(100% - 5px);z-index:15;display:grid;gap:10px;justify-items:start;padding:16px;background:#11233b;border:1px solid #607993;border-radius:12px;max-width:95%;overflow-wrap:anywhere;box-shadow:0 10px 25px #0004}
-.portal-user .staff-version{color:#c1d9ee;margin:0}
+#root .portal-bar h1 .staff-version{color:#c1d9ee;border-color:#607993;margin:0 0 0 .45em}
 .mass-desk [data-reporting-settings] summary{cursor:pointer;line-height:1.6;overflow-wrap:anywhere;padding:10px 0}
 .mass-desk [data-reporting-settings] details{width:100%;min-width:0}
 .mass-desk .reports-clear{color:var(--church-mint);font-weight:bold;padding:16px 0}

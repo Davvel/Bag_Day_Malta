@@ -62,10 +62,10 @@ function churchHeader(page,title,back,onSelect=refresh,canLeave=()=>true){
  const multiple=authorisedPages(profile.pages,'church').length>1;
  header.innerHTML=`
   ${back?'<button type="button" class="portal-back">← Church menu</button>':''}
-  <h1>${esc(title)}</h1>
+  <h1>${esc(title)} ${portalVersion('church')}</h1>
   ${multiple?pickerHTML():'<strong>'+esc(page.locality_name)+'</strong>'}
   <details class="portal-user"><summary>Account</summary>
-   <div>${esc(profile.name||'')}${portalVersion('church')}${signoutButton()}</div>
+   <div>${esc(profile.name||'')}${signoutButton()}</div>
   </details>`;
  header.prepend(document.querySelector('.noticeboard-header .brand').cloneNode(true));
  root.prepend(header);
