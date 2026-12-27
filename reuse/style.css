@@ -143,17 +143,32 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 .wizard-step h3{margin:.5rem 0}
 .wizard-visual{display:flex;flex-wrap:wrap;align-items:center;gap:.65rem}
 .wizard-visual>span,.wizard-preview span{font-size:2rem}
-.wizard-camera{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;position:relative;padding:.4rem .8rem;border:1px solid currentColor;border-radius:.65rem}
-.wizard-camera:focus-within{outline:2px solid currentColor}
+.wizard-visual .wizard-choice{
+  cursor:pointer;
+  min-height:44px;
+  display:inline-flex;
+  align-items:center;
+  gap:.35rem;
+  position:relative;
+  padding:.4rem .8rem;
+  border:1px solid var(--line);
+  border-radius:.65rem;
+  background:var(--panel);
+  color:var(--ink);
+  font-weight:700;
+}
+.wizard-camera:has(input:focus-visible){outline:2px dotted #78b4ff;outline-offset:3px}
 .wizard-camera input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .wizard-preview img{max-width:96px;max-height:96px;object-fit:contain;margin:.75rem 0;border-radius:.5rem}
 .wizard-visual~div .emoji-palette{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:.3rem;max-height:clamp(5.75rem,25dvh,14rem);overflow:auto;overscroll-behavior:contain}
 #listingIconPicker:has(#listingIconSearch:focus) .emoji-palette{max-height:6rem}
 #listingIconPicker label{margin-block-start:.55rem}
-.wizard-selected{display:inline-block;margin-inline-start:.35em;color:var(--ink);font-size:.75em;font-weight:700}
-.wizard-visual :is(.wizard-camera,#chooseListingIcon):has(.wizard-selected:not([hidden])){
+.wizard-selected{display:inline-block;font-size:.75em;font-weight:700}
+.wizard-visual .wizard-choice.is-active{
   border-color:var(--accent);
-  box-shadow:inset 0 0 0 1px var(--accent);
+  background:var(--accent);
+  color:var(--on-accent);
+  box-shadow:inset 0 2px 3px #0003;
 }
 .wizard-prices{display:flex;flex-wrap:wrap;gap:.75rem;margin:.5rem 0}
 .wizard-prices label{display:flex;align-items:center;gap:.3rem;min-height:44px}

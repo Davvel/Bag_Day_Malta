@@ -217,7 +217,7 @@ function itemForm(old){
  let photo=old?.photo_jpeg||null, icon=photo?'':splitEmojis(old?.item_emojis||'')[0]||'', step=0, preparing=false;
  const panels=[
   `<label>Short item name<input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"></label><p class="field-hint">Second-hand items only.</p>`,
-  `<div class="wizard-visual"><span aria-hidden="true">📱</span><label class="wizard-camera"><span id="listingPhotoLabel">Take a photo</span><span id="listingPhotoSelected" class="wizard-selected" hidden>Selected</span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label><button id="chooseListingIcon" type="button" class="quiet" aria-expanded="false" aria-controls="listingIconPicker">Choose an emoji <span id="listingEmojiSelected" class="wizard-selected" hidden>Selected</span></button></div><div id="listingVisual" class="wizard-preview" role="status"></div><div id="listingIconPicker" hidden><div id="listingIcons" class="emoji-palette"></div><label>Search or paste an emoji<input id="listingIconSearch" type="search" enterkeyhint="search" autocomplete="off"></label></div>`,
+  `<div class="wizard-visual"><span aria-hidden="true">📱</span><label class="wizard-camera wizard-choice"><span id="listingPhotoLabel">Take a photo</span><span id="listingPhotoSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span> Selected</span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-expanded="false" aria-controls="listingIconPicker">Choose an emoji <span id="listingEmojiSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span> Selected</span></button></div><div id="listingVisual" class="wizard-preview" role="status"></div><div id="listingIconPicker" hidden><div id="listingIcons" class="emoji-palette"></div><label>Search or paste an emoji<input id="listingIconSearch" type="search" enterkeyhint="search" autocomplete="off"></label></div>`,
   `<div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" ${old?.asking_price?'':'checked'}> Free</label><label><input type="radio" name="priceMode" value="paid" ${old?.asking_price?'checked':''}> Set a price</label></div><label id="listingPriceLabel" ${old?.asking_price?'':'hidden'}>Asking price (€)<input type="number" id="listingPrice" min="0" max="999" step="1" inputmode="numeric" value="${old?.asking_price||0}"></label>`,
   `<p>Give us some optional detail on this item or just skip.</p><label>Description <span class="muted">optional</span><textarea name="description" rows="3" maxlength="500">${esc(old?.description||'')}</textarea></label>${attributeFields(old)}`,
   `<label>Locality<select name="locality_id" required><option value="">Choose a locality</option>${choices(old?.locality_id||homeListingLocality)}</select></label><label>Phone number<input id="phone" name="contact_phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="32" value="${esc(old?.contact_phone||me.contributor?.contact_phone||'')}" placeholder="9912 3456"><span class="field-hint">Use a WhatsApp number so buyers can message you. Share pickup locations and personal details in the private chat.</span></label>`,
@@ -245,12 +245,20 @@ function itemForm(old){
  function preview(){
   $('#listingVisual').innerHTML=photo?`<img alt="Item photo preview" src="data:image/jpeg;base64,${esc(photo)}">`:icon?`<span aria-label="Selected icon">${esc(icon)}</span>`:'';
   $('#listingPhotoLabel').textContent=photo?'Replace photo':'Take a photo';
-  $('#listingPhotoSelected').hidden=!photo;
+  syncImageChoices();
+ }
+ function syncImageChoices(){
+  const pickingEmoji=!$('#listingIconPicker').hidden;
+  const photoActive=Boolean(photo)&&!pickingEmoji;
+  $('#listingPhoto').closest('.wizard-choice').classList.toggle('is-active',photoActive);
+  $('#chooseListingIcon').classList.toggle('is-active',pickingEmoji||Boolean(icon));
+  $('#listingPhotoSelected').hidden=!photoActive;
   $('#listingEmojiSelected').hidden=!icon;
  }
  function showEmojiPicker(open){
   $('#listingIconPicker').hidden=!open;
   $('#chooseListingIcon').setAttribute('aria-expanded',String(open));
+  syncImageChoices();
  }
  function icons(){
   const query=$('#listingIconSearch').value.trim().toLowerCase();
