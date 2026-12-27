@@ -146,15 +146,20 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 }
 .listing-title-text{
   min-width:0;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+  white-space:normal;
+  overflow-wrap:anywhere;
 }
 .listing-title-line .reuse-price{flex:none}
 .item-details > .bagday-dialog-header:has(> .reuse-free){
   grid-template-columns:minmax(0,max-content) max-content minmax(44px,1fr);
   gap:8px;
 }
+.item-details > .bagday-dialog-header > h2{
+  white-space:normal;
+  overflow-wrap:anywhere;
+  overflow:visible;
+}
+.item-details > .bagday-dialog-header > .bag-close{align-self:start}
 .reuse-thumb{width:52px;height:52px;object-fit:contain;border-radius:8px;background:var(--surface,#263649)}
 .wizard-step h3{margin:.5rem 0}
 .wizard-visual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
