@@ -182,12 +182,12 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 .listing-report{margin-top:.75rem}
 .reuse-quick-contact svg{width:1.15em;height:1.15em;vertical-align:-.2em}
 #itemDialog:has(.wizard-titlebar){padding:0 0 18px}
-dialog:is(#signinDialog,.item-details){padding:0}
-dialog:is(#itemDialog,#signinDialog,.item-details) > .bagday-dialog-header{
+dialog:is(#signinDialog,#endItemDialog,.item-details){padding:0}
+dialog:is(#itemDialog,#signinDialog,#endItemDialog,.item-details) > .bagday-dialog-header{
   --dialog-header-surface:#18374d;
   --dialog-header-divider:var(--line);
 }
-[data-theme="light"] dialog:is(#itemDialog,#signinDialog,.item-details) > .bagday-dialog-header{--dialog-header-surface:#e5eff6}
+[data-theme="light"] dialog:is(#itemDialog,#signinDialog,#endItemDialog,.item-details) > .bagday-dialog-header{--dialog-header-surface:#e5eff6}
 #itemDialog :is(.wizard-progress,#itemForm){margin-inline:14px}
 .wizard-progress{
   display:grid;

@@ -161,12 +161,43 @@ function openDetails(item){
   };
  }
  if($('#detailAdvert')){const click=()=>track('reuse_advert_click');$('#detailAdvert').addEventListener('click',click);$('#detailAdvert').addEventListener('auxclick',e=>{if(e.button===1)click()})}
- if(owned){if($('#editDetail'))$('#editDetail').onclick=()=>{detailsDialog.close();itemForm(item)};if($('#takeDetail'))$('#takeDetail').onclick=e=>endItem(item,'TAKEN',e.currentTarget);if($('#withdrawDetail'))$('#withdrawDetail').onclick=e=>endItem(item,'WITHDRAW',e.currentTarget)}
+ if(owned){if($('#editDetail'))$('#editDetail').onclick=()=>{detailsDialog.close();itemForm(item)};if($('#takeDetail'))$('#takeDetail').onclick=()=>confirmEndItem(item,'TAKEN');if($('#withdrawDetail'))$('#withdrawDetail').onclick=()=>confirmEndItem(item,'WITHDRAW')}
  if(!detailsDialog.open)detailsDialog.showModal();detailsDialog.scrollTop=0;
  // A reopened listing must revalidate availability before revealing its number.
  if(!owned)track('reuse_item_open',{has_phone:hasPhone(item)?1:0,has_url:link?1:0});
 }
-function endItem(item,action,button){run(async()=>{await request('/reuse/items/'+encodeURIComponent(item.item_id),{method:'PATCH',body:{action,revision:item.revision}});track(action==='TAKEN'?'reuse_item_taken':'reuse_item_withdrawn');detailsDialog.close();await mine();message(action==='TAKEN'?'Marked as taken. Thank you for passing it on.':'Your item has been withdrawn.')},button)}
+function confirmEndItem(item,action){
+ const dialog=$('#endItemDialog');
+ if(dialog.open||loading)return;
+ const taken=action==='TAKEN';
+ $('#endItemTitle').textContent=taken?'Mark this item as taken?':'Withdraw this item?';
+ $('#endItemSummary').textContent=taken
+  ?'This tells buyers the item is gone and frees up one of your 10 slots.'
+  :'This removes the listing from Browse and frees up one of your 10 slots.';
+ const approve=$('#confirmEndItem'),cancel=$('#cancelEndItem'),close=$('#closeEndItem'),error=$('#endItemError');
+ approve.textContent=taken?'Mark as taken':'Withdraw';
+ error.hidden=true;
+ close.onclick=cancel.onclick=()=>dialog.close();
+ dialog.oncancel=event=>{if(approve.disabled)event.preventDefault()};
+ approve.onclick=()=>run(async()=>{
+  error.hidden=true;
+  close.disabled=cancel.disabled=true;
+  try{
+   await request('/reuse/items/'+encodeURIComponent(item.item_id),{method:'PATCH',body:{action,revision:item.revision}});
+   track(taken?'reuse_item_taken':'reuse_item_withdrawn');
+   dialog.close();
+   detailsDialog.close();
+   await mine();
+   message(taken?'Marked as taken. Thank you for passing it on.':'Your item has been withdrawn.');
+  }catch(err){
+   if(!dialog.open)throw err;
+   error.textContent=err.message;
+   error.hidden=false;
+  }finally{close.disabled=cancel.disabled=false}
+ },approve);
+ dialog.showModal();
+ cancel.focus();
+}
 function bindListingHelp(){
  const control=$('.add-item-control'),help=$('#listingLimitHelp'),tip=$('#listingLimitTip');let pinned=false;
  const show=()=>{tip.hidden=false;help.setAttribute('aria-expanded','true')};
