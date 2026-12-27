@@ -144,7 +144,6 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
   white-space:normal;
   overflow-wrap:anywhere;
 }
-.listing-title-line .reuse-price,
 .item-details > .bagday-dialog-header > h2 .reuse-free{margin-inline-start:8px}
 .item-details > .bagday-dialog-header > h2{
   white-space:normal;
@@ -261,10 +260,18 @@ dialog:is(#itemDialog,#signinDialog,#endItemDialog,.item-details) > .bagday-dial
   background: linear-gradient(125deg, var(--row-start), var(--row-end));
 }
 .reuse-list-card .item-row {
+  align-items:flex-start;
   border: 0;
   background: transparent;
   box-shadow: none;
 }
+.reuse-list-card .item-row > :is(.item-symbols,.reuse-thumb){
+  flex:none;
+  width:60px;
+  height:60px;
+  min-height:60px;
+}
+.reuse-list-card .item-chevron{align-self:center}
 .reuse-list-card .reuse-quick-contact {
   gap: .45rem;
   padding: 0 .75rem .65rem;
