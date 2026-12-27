@@ -5,6 +5,8 @@ description: Review Bag Day Malta Mass schedules and holiday overrides by church
 
 # Review Bag Day Malta Mass schedules
 
+Version v1.0.4
+
 Resolve each four-character review code using the workbook's **Churches** tab and its **App church ID**. Use that ID to locate the record in `mass/churches.json` in the frontend checkout. Check the name and locality before matching external sources, especially when churches share a dedication. Preserve existing code-to-ID mappings when refreshing the workbook.
 
 ## Check manual confirmations first
@@ -19,6 +21,15 @@ Record each confirmation when received. Keep the app church ID, review code, exa
 - If an override looks odd, compare it with the older values in `bagday-api/data/Mass_Schedule_Ledger_v1.1.json` when available. An exact match to a retired timetable is a reason to check for stale carryover. A different holiday timetable can also be intentional.
 - Search for a dated parish bulletin or announcement, then relevant Archdiocese material and secondary listings. Use the locality and church name, including Maltese terms where helpful. Check the event year, the stated update date, and whether the source describes Mass or a preceding vigil or procession. A crawl date says when the page was seen. Repetitions of the same upstream listing provide one line of evidence.
 - Report the recorded times, the best evidence found, and the specific discrepancy or uncertainty. If public sources do not settle it, record a pending review with what would settle it. Keep plausible differences provisional pending evidence. A usual weekday time alone does not establish a holiday correction. Record manual confirmations separately. Apply changes to the app data or workbook when the user requests them.
+
+## Ask who will deploy
+
+Before each deployment, ask the user to choose one of the following options. Include the choice in the deployment preview when there is one. Wait for an explicit choice before starting the deployment workflow.
+
+- **EE (End-to-end deployment)** — Run the PowerShell workflow, publish through the project's usual publisher, and verify the live result within the approved scope.
+- **PH (PowerShell handover)** — Check the proposed changes and risks against the approved scope before handing over the script. Put the versioned `.ps1` and any required batch files in the local `bagday-api` checkout. In chat, give the commands directly in one copy-and-paste PowerShell block, ready to run from the root of `bagday-api`. The script previews and checks the scope, stops if the preview differs, and otherwise applies without an interactive `APPLY` prompt. It verifies the database writes by reading back the affected records. The user runs the command, publishes the website, and does the live-site testing.
+
+Accept PH and EE as explicit choices, regardless of capitalisation.
 
 ## Extend the existing bulk batch
 
