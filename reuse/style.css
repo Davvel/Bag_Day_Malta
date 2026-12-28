@@ -325,8 +325,7 @@ dialog.item-details{
   box-shadow:0 20px 65px #0008;
 }
 .item-details::backdrop{background:rgb(0 0 0 / 65%)}
-.detail-price-row{display:flex;align-items:center;gap:.5rem}
-.detail-price-row .reuse-price{font-size:1rem}
+.detail-status{margin-bottom:.4rem}
 .listing-detail-visual{
   display:grid;
   place-items:center;
