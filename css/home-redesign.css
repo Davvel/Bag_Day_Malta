@@ -221,7 +221,7 @@ button.put-out-instruction{width:100%;border:0;background:transparent;color:inhe
 #collectionCardBody .collection-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap;line-height:1.12}
 #collectionCardBody .collection-day-tag{font-size:clamp(13px,2.8cqw,19px);font-weight:600;white-space:nowrap;opacity:.92}
 .reuse-shortcut{border:1px solid #416c95!important;border-radius:13px!important;background:#103c68!important;color:#f5fbff!important;display:grid!important;place-items:center!important}
-.reuse-shortcut svg{width:26px;height:26px}
+.reuse-shortcut .reuse-handshake{display:grid;place-items:center;width:24px;height:24px;font:normal 22px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 @media(orientation:landscape) and (max-height:600px){
 #appContent .app{width:100%;max-width:none;padding-left:12px;padding-right:12px}
 #dashboard .collection-date{margin-top:0!important;margin-bottom:4px!important}
