@@ -87,6 +87,10 @@ function unique(entries){
  return [...new Map(entries.map(entry=>[key(entry.symbol),entry])).values()];
 }
 
-export function listingEmojiSuggestions(title,matches=[]){
- return unique([...matches.slice(0,1),...listingEmojiMatches(title).slice(0,8),...commonItems]).slice(0,8);
+export function listingEmojiSuggestions(titleMatches,searchMatches=[],selected=''){
+ const suggestions=unique([...searchMatches.slice(0,1),...titleMatches.slice(0,4),...commonItems]).slice(0,4);
+ if(selected&&!suggestions.some(entry=>entry.symbol===selected)){
+  suggestions[3]={symbol:selected,name:bySymbol.get(key(selected))?.name||'Selected icon'};
+ }
+ return suggestions;
 }

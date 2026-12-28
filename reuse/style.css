@@ -175,9 +175,9 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 .wizard-camera:has(input:focus-visible){outline:2px dotted #78b4ff;outline-offset:3px}
 .wizard-camera input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .wizard-preview:not(:empty){display:grid;place-items:center;margin-block:.6rem}
-.wizard-preview img{display:block;max-width:min(100%,200px);max-height:clamp(110px,26dvh,180px);object-fit:contain;border-radius:.5rem}
-.wizard-preview > span{display:grid;place-items:center;width:4rem;height:4rem;font-size:2.4rem}
-#listingIconPicker label{margin-block-start:.55rem}
+.wizard-choice-symbol{font-size:1.55rem;line-height:1;flex:none}
+.wizard-preview img{display:block;width:min(100%,280px);height:clamp(128px,31dvh,230px);object-fit:contain;border-radius:.65rem}
+.wizard-preview > span{display:grid;place-items:center;width:6rem;height:6rem;font-size:4rem;background:var(--soft);border:1px solid var(--line);border-radius:1rem}
 .wizard-selected{position:absolute;inset-inline-end:.28rem;inset-block-start:.2rem;font-size:.8rem;font-weight:700}
 .wizard-visual .wizard-choice.is-active{
   border-color:var(--accent);
@@ -192,18 +192,20 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 .wizard-prices input[type="radio"]:focus:not(:focus-visible){outline:none}
 .listing-report{margin-top:.75rem}
 .reuse-quick-contact svg{width:1.15em;height:1.15em;vertical-align:-.2em}
-#itemDialog:has(.wizard-titlebar){padding:0 0 18px}
+#itemDialog{padding:0;overflow:hidden}
+#itemDialog[open]{display:flex;flex-direction:column}
 dialog:is(#signinDialog,#endItemDialog,.item-details){padding:0}
-dialog:is(#itemDialog,#signinDialog,#endItemDialog,.item-details) > .bagday-dialog-header{
+:is(.wizard-fixed,dialog:is(#listingIconPicker,#signinDialog,#endItemDialog,.item-details)) > .bagday-dialog-header{
   --dialog-header-surface:#18374d;
   --dialog-header-divider:var(--line);
 }
-[data-theme="light"] dialog:is(#itemDialog,#signinDialog,#endItemDialog,.item-details) > .bagday-dialog-header{--dialog-header-surface:#e5eff6}
-#itemDialog :is(.wizard-progress,#itemForm){margin-inline:14px}
+[data-theme="light"] :is(.wizard-fixed,dialog:is(#listingIconPicker,#signinDialog,#endItemDialog,.item-details)) > .bagday-dialog-header{--dialog-header-surface:#e5eff6}
+.wizard-fixed{flex:none;background:var(--panel);border-bottom:1px solid var(--line)}
+.wizard-fixed .bagday-dialog-header{padding-block:5px}
 .wizard-progress{
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
-  margin:.85rem 0;
+  margin:.2rem 14px;
   padding:0;
   list-style:none;
   text-align:center;
@@ -355,27 +357,62 @@ dialog.item-details{
   font-size: clamp(64px, 25vw, 150px);
 }
 .listing-reference {color: var(--muted); font-size: .85rem; margin: .4rem 0}
-.wizard-item-ref {margin: .65rem 18px 0}
-#itemDialog:has(.wizard-titlebar) {border: 3px solid #fff}
+#itemDialog {border: 3px solid #fff}
 body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
-#itemForm {touch-action: pan-y pinch-zoom}
+#itemForm {
+  display: grid;
+  align-content: start;
+  gap: .45rem;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+  padding: .3rem 14px .75rem;
+}
 .wizard-navigation {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr);
+  align-items: center;
+  gap: 4px;
+  margin: 0 14px .45rem;
+  padding: 2px 4px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.wizard-navigation button {
+  min-height: 44px;
   display: flex;
-  justify-content: space-between;
-  gap: .5rem;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  border: 0;
+  border-radius: 9px;
+  padding: .15rem .2rem;
+  background: transparent;
+  color: var(--ink);
+  font-size: .8rem;
 }
-.wizard-navigation-top {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding-block: .2rem;
-  background: var(--panel);
+.wizard-navigation button:hover {background: var(--panel)}
+.wizard-navigation button:disabled {opacity: .43}
+.wizard-navigation button > [aria-hidden] {font-size: 1.55rem;line-height: .8}
+.wizard-navigation button.wizard-submit {background: var(--accent); color: var(--on-accent)}
+.wizard-item-ref {
+  color: var(--muted);
+  text-align: center;
+  font-size: .7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.wizard-navigation-bottom {margin-block-start: .45rem}
-.wizard-navigation button {min-height: 44px; padding: .2rem .7rem; font-size: .82rem}
-.wizard-navigation button:disabled {opacity: .45}
-.wizard-step {scroll-margin-top: 54px}
-#itemError {scroll-margin-top: 54px}
+.wizard-item-ref strong {color: var(--ink); margin-inline-start: .15rem}
+.wizard-visual .wizard-choice {gap: .4rem; padding-inline: .5rem}
+.wizard-swipe-hint {display:flex;justify-content:center;align-items:center;gap:.45rem;margin:.75rem 0 .1rem;color:var(--muted);font-size:.75rem}
+.wizard-swipe-hint span {font-size:1.25rem;line-height:1;animation:reuse-swipe-demo 1.15s ease-in-out 2}
+@keyframes reuse-swipe-demo {
+  28% {transform:translateX(-5px)}
+  70% {transform:translateX(5px)}
+}
 .wizard-step[data-direction] {animation: reuse-step-slide 240ms cubic-bezier(.2,.8,.2,1) both; --step-offset: 14px}
 .wizard-step[data-direction="back"] {--step-offset: -14px}
 .wizard-progress [aria-current="step"] .wizard-stage-dot {animation: reuse-step-pop 280ms ease-out}
@@ -387,28 +424,57 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
   45% {transform: scale(1.2)}
 }
 
+#listingIconPicker {
+  position: fixed;
+  inset: var(--viewport-top, 0) auto auto var(--viewport-left, 0);
+  width: var(--usable-width, 100%);
+  height: var(--usable-height, 100dvh);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#listingIconPicker[open] {display: flex;flex-direction: column}
+#listingIconPicker > header {flex: none; padding-block: 5px}
+.listing-picker-content {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+  width: min(100%, 620px);
+  margin-inline: auto;
+  padding: .5rem 12px max(.6rem, env(safe-area-inset-bottom));
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.listing-picker-content > :not(.emoji-catalogue) {flex: none}
+#listingIconSearch {scroll-margin-block: .4rem}
 .emoji-category {display: flex; align-items: center; gap: .55rem; font-size: .8rem}
 .emoji-category select {width: auto; min-width: 0; min-height: 44px; flex: 1; font-size: .85rem}
 .emoji-catalogue {
-  height: clamp(92px, 22dvh, 184px);
+  flex: 1 0 46px;
+  min-height: 46px;
   overflow: auto;
   overscroll-behavior: contain;
   overflow-anchor: none;
   border: 1px solid var(--line);
   border-radius: .6rem;
 }
-#listingIconPicker:has(#listingIconSearch:focus) .emoji-catalogue {height: 92px}
 .emoji-rows {display: grid}
 .emoji-rows .emoji-tile {height: 42px; min-height: 42px; margin: 2px; padding: 0; font-size: 1.35rem}
 .emoji-tray {
-  margin-block-start: .55rem;
   padding: .45rem .5rem .55rem;
   border: 1px solid var(--line);
   border-bottom: 4px solid #aa7645;
   border-radius: .7rem;
   background: color-mix(in srgb, var(--panel), #be905c 16%);
 }
-.emoji-tray h4 {margin: 0 0 .35rem; font-size: .8rem}
+.emoji-tray h3 {margin: 0 0 .35rem; font-size: .8rem}
 #listingEmojiTray {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem}
 #listingEmojiTray .emoji-tile {
   min-height: 48px;
@@ -425,16 +491,12 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
 #listingIconPicker .emoji-tile[aria-pressed="true"] {outline: 2px solid #24825a; outline-offset: -3px; background: #b6eccd}
 #listingIconPicker .emoji-tile:focus-visible {outline: 2px solid #4f92e1; outline-offset: -2px}
 #listingEmojiTray .emoji-tile[aria-pressed="true"] {animation: reuse-step-pop 200ms ease-out}
-#itemForm:has(#listingIconPicker:not([hidden])) .wizard-preview:not(:has(img)) {display: none}
 @keyframes reuse-tile-in {
   from {opacity: .5; transform: translateY(5px) rotate(-4deg)}
 }
-@media (min-width: 520px) {
-  #listingEmojiTray {grid-template-columns: repeat(8, minmax(0, 1fr))}
-}
 @media (prefers-reduced-motion: reduce) {
   .wizard-step[data-direction], .wizard-progress [aria-current="step"] .wizard-stage-dot,
-  #listingEmojiTray .emoji-tile, #listingEmojiTray .emoji-tile[aria-pressed="true"] {animation: none}
+  .wizard-swipe-hint span, #listingEmojiTray .emoji-tile, #listingEmojiTray .emoji-tile[aria-pressed="true"] {animation: none}
 }
 .wizard-step[data-step="2"]:not([hidden]) .wizard-prices:not(:has(input:checked)) label:has(input[value="free"]) {
   animation: reuse-free-glow 1.35s ease-in-out;
