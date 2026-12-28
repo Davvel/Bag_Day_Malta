@@ -211,12 +211,12 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
   flex-direction:column;
   height:min(620px, calc(min(var(--usable-height, 100dvh), 100dvh) - var(--sponsor-dock-height) - 24px));
 }
-dialog:is(#signinDialog,#endItemDialog,.item-details){padding:0}
-:is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,#endItemDialog,.item-details)) > .bagday-dialog-header{
+dialog:is(#signinDialog,.item-details){padding:0}
+:is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,.item-details)) > .bagday-dialog-header{
   --dialog-header-surface:#18374d;
   --dialog-header-divider:var(--line);
 }
-[data-theme="light"] :is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,#endItemDialog,.item-details)) > .bagday-dialog-header{--dialog-header-surface:#e5eff6}
+[data-theme="light"] :is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,.item-details)) > .bagday-dialog-header{--dialog-header-surface:#e5eff6}
 .wizard-fixed{flex:none;background:var(--panel);border-bottom:1px solid var(--line)}
 .wizard-fixed .bagday-dialog-header{
   grid-template-columns:44px minmax(0,1fr) 44px;
@@ -288,19 +288,25 @@ dialog:is(#signinDialog,#endItemDialog,.item-details){padding:0}
   background: linear-gradient(125deg, var(--row-start), var(--row-end));
 }
 .reuse-list-card .item-row {
-  position:relative;
   align-items:flex-start;
   border: 0;
   background: transparent;
   box-shadow: none;
 }
 .item-card-price{
-  position:absolute;
-  inset-block-start:.6rem;
-  inset-inline-end:.65rem;
+  align-self:center;
+  flex:none;
+  margin-inline-end:-.25rem;
 }
-.item-card-price .reuse-price{text-align:center;min-width:2.6rem}
-.item-row:has(.item-card-price) .listing-title-line{padding-inline-end:2.8rem}
+.item-card-price .reuse-price{
+  min-width:2.6rem;
+  padding:.2em .42em;
+  font-size:clamp(1.15rem,4.7vw,1.55rem);
+  font-weight:800;
+  line-height:1.15;
+  text-align:center;
+}
+.item-row:has(.item-card-price) .remaining-days{white-space:normal}
 .reuse-list-card .item-row > :is(.item-symbols,.reuse-thumb){
   flex:none;
   width:60px;
@@ -353,6 +359,17 @@ dialog.item-details{
 .listing-detail-meta .detail-location{margin:0;justify-content:center}
 .listing-detail-reference{display:flex;justify-content:center;align-items:center;gap:.4rem .8rem;flex-wrap:wrap}
 .listing-detail-reference :is(.listing-reference,.detail-expiry){margin:0;font-size:.8rem}
+#endItemConfirm{
+  width:min(100%,24rem);
+  margin-inline:auto;
+  padding:.75rem;
+  border:1px solid var(--line);
+  border-radius:.8rem;
+  background:var(--soft);
+}
+#endItemConfirm h3{margin:0;font-size:1rem}
+#endItemSummary{margin:.25rem 0 .7rem;color:var(--muted);font-size:.875rem}
+#endItemConfirm .form-actions button{min-height:44px;padding:.4rem .55rem;font-size:.84rem}
 .item-details .detail-contact{
   padding:.6rem 0 0;
   margin:.65rem 0 0;

@@ -92,6 +92,7 @@ function ownerName(item,owned=false){
  return typeof value==='string'&&!value.includes('@')?value.trim().split(/\s+/u)[0]:'';
 }
 const priceLabel=item=>item.asking_price?'€'+item.asking_price:'FREE';
+const listingEndWord=item=>item.asking_price>0?'sold':'taken';
 const priceBadge=item=>`<span class="reuse-price ${item.asking_price?'':'reuse-free'}">${item.asking_price?esc(priceLabel(item)):'<span aria-hidden="true">★</span> FREE'}</span>`;
 const listingLink=item=>{const url=new URL('./',location.href);url.searchParams.set('item',item.item_id);return url.href};
 const hasListingPhoto=item=>!!(item.photo_jpeg||item.has_photo);
@@ -139,11 +140,12 @@ function bindContacts(container,item){
  }
 }
 function openDetails(item){
+ detailsDialog.oncancel=null;
  const ownItem=me?.items?.find(own=>own.item_id===item.item_id);
  const owned=!!ownItem;if(owned)item=ownItem;
  const link=null;
  const state=owned?(item.report_hidden?'HIDDEN AFTER REPORTS':item.status==='LIVE'?'':item.status==='PENDING'?'AWAITING APPROVAL':item.status):'';
- detailsDialog.innerHTML=`<header class="bagday-dialog-header"><h2 id="detailTitle" title="${titleText(item)}">${item.asking_price?'':priceBadge(item)+'<wbr>'}${titleText(item)}</h2><button type="button" id="closeDetails" class="bag-close" aria-label="Close item details"></button></header><div class="reuse-dialog-body"><div class="detail-price-row" ${!item.asking_price&&!state?'hidden':''}>${item.asking_price?priceBadge(item):''}${state?`<span class="pill ${owned&&item.status==='PENDING'?'pending':owned&&item.status==='REJECTED'?'rejected':''}">${esc(state)}</span>`:''}</div><div class="listing-detail-visual${hasListingPhoto(item)?' has-photo':''}"><button type="button" class="quiet listing-visual-button" id="openListingVisual" aria-label="Enlarge item image">${symbolMark(item,true)}</button></div><div class="listing-detail-meta"><div class="detail-location item-meta">${itemMetadata(item,owned,true)}</div><div class="listing-detail-reference">${item.item_ref?`<span class="listing-reference">Item ref: ${esc(item.item_ref)}</span>`:''}${deletionCountdown(item,'detail-expiry')}</div></div><p class="detail-description">${esc(item.description||'')}</p>${attributeDetails(item)}<p id="detailError" class="notice" role="alert" hidden></p>${owned&&item.decision_note?`<p class="notice small">${esc(item.decision_note)}</p>`:''}${!owned&&(hasPhone(item)||item.contact_phone)?`<div class="detail-contact" data-contact-id="${esc(item.item_id)}">${contactButtons()}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="detail-link" id="detailAdvert">Open original advert ↗</a>`:''}${!owned?`<div class="listing-report"><button type="button" id="openListingReport" class="quiet" aria-controls="listingReport">Report a fake or inappropriate listing</button><form id="listingReport" hidden><label>What’s wrong with this listing?<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button>Send report</button></form></div>`:''}${owned?`<div class="detail-actions"><div class="item-actions">${['LIVE','PENDING','REJECTED'].includes(item.status)?'<button type="button" class="quiet" id="editDetail">Edit</button>':''}${['LIVE','PENDING'].includes(item.status)?'<button type="button" id="takeDetail">Mark as taken</button><button type="button" class="quiet" id="withdrawDetail">Withdraw</button>':''}</div></div>`:''}</div>`;
+ detailsDialog.innerHTML=`<header class="bagday-dialog-header"><h2 id="detailTitle" title="${titleText(item)}">${item.asking_price?'':priceBadge(item)+'<wbr>'}${titleText(item)}</h2><button type="button" id="closeDetails" class="bag-close" aria-label="Close item details"></button></header><div class="reuse-dialog-body"><div class="detail-price-row" ${!item.asking_price&&!state?'hidden':''}>${item.asking_price?priceBadge(item):''}${state?`<span class="pill ${owned&&item.status==='PENDING'?'pending':owned&&item.status==='REJECTED'?'rejected':''}">${esc(state)}</span>`:''}</div><div class="listing-detail-visual${hasListingPhoto(item)?' has-photo':''}"><button type="button" class="quiet listing-visual-button" id="openListingVisual" aria-label="Enlarge item image">${symbolMark(item,true)}</button></div><div class="listing-detail-meta"><div class="detail-location item-meta">${itemMetadata(item,owned,true)}</div><div class="listing-detail-reference">${item.item_ref?`<span class="listing-reference">Item ref: ${esc(item.item_ref)}</span>`:''}${deletionCountdown(item,'detail-expiry')}</div></div><p class="detail-description">${esc(item.description||'')}</p>${attributeDetails(item)}<p id="detailError" class="notice" role="alert" hidden></p>${owned&&item.decision_note?`<p class="notice small">${esc(item.decision_note)}</p>`:''}${!owned&&(hasPhone(item)||item.contact_phone)?`<div class="detail-contact" data-contact-id="${esc(item.item_id)}">${contactButtons()}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="detail-link" id="detailAdvert">Open original advert ↗</a>`:''}${!owned?`<div class="listing-report"><button type="button" id="openListingReport" class="quiet" aria-controls="listingReport">Report a fake or inappropriate listing</button><form id="listingReport" hidden><label>What’s wrong with this listing?<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button>Send report</button></form></div>`:''}${owned?`<div class="detail-actions"><div class="item-actions">${['LIVE','PENDING','REJECTED'].includes(item.status)?'<button type="button" class="quiet" id="editDetail">Edit</button>':''}${['LIVE','PENDING'].includes(item.status)?`<button type="button" id="takeDetail">Mark as ${listingEndWord(item)}</button><button type="button" class="quiet" id="withdrawDetail">Withdraw</button>`:''}</div></div>`:''}</div>`;
  $('#closeDetails').onclick=()=>detailsDialog.close();
  $('#openListingVisual').onclick=()=>{
   $('#expandedListingVisual').innerHTML=symbolMark(item,true);
@@ -173,41 +175,52 @@ function openDetails(item){
   };
  }
  if($('#detailAdvert')){const click=()=>track('reuse_advert_click');$('#detailAdvert').addEventListener('click',click);$('#detailAdvert').addEventListener('auxclick',e=>{if(e.button===1)click()})}
- if(owned){if($('#editDetail'))$('#editDetail').onclick=()=>{detailsDialog.close();itemForm(item)};if($('#takeDetail'))$('#takeDetail').onclick=()=>confirmEndItem(item,'TAKEN');if($('#withdrawDetail'))$('#withdrawDetail').onclick=()=>confirmEndItem(item,'WITHDRAW')}
+ if(owned){if($('#editDetail'))$('#editDetail').onclick=()=>{detailsDialog.close();itemForm(item)};if($('#takeDetail'))$('#takeDetail').onclick=event=>confirmEndItem(item,'TAKEN',event.currentTarget);if($('#withdrawDetail'))$('#withdrawDetail').onclick=event=>confirmEndItem(item,'WITHDRAW',event.currentTarget)}
  if(!detailsDialog.open)detailsDialog.showModal();detailsDialog.scrollTop=0;
  // A reopened listing must revalidate availability before revealing its number.
  if(!owned)track('reuse_item_open',{has_phone:hasPhone(item)?1:0,has_url:link?1:0});
 }
-function confirmEndItem(item,action){
- const dialog=$('#endItemDialog');
- if(dialog.open||loading)return;
+function confirmEndItem(item,action,trigger){
+ if(loading||$('#endItemConfirm'))return;
  const taken=action==='TAKEN';
- $('#endItemTitle').textContent=taken?'Mark this item as taken?':'Withdraw this item?';
- $('#endItemSummary').textContent=taken
-  ?'This tells buyers the item is gone and frees up one of your 10 slots.'
-  :'This removes the listing from Browse and frees up one of your 10 slots.';
- const approve=$('#confirmEndItem'),cancel=$('#cancelEndItem'),close=$('#closeEndItem'),error=$('#endItemError');
- approve.textContent=taken?'Mark as taken':'Withdraw';
- error.hidden=true;
- close.onclick=cancel.onclick=()=>dialog.close();
- dialog.oncancel=event=>{if(approve.disabled)event.preventDefault()};
+ const endWord=listingEndWord(item);
+ const controls=trigger.closest('.item-actions');
+ controls.insertAdjacentHTML('afterend',`<section id="endItemConfirm" role="group" aria-labelledby="endItemTitle" aria-describedby="endItemSummary">
+  <h3 id="endItemTitle">${taken?`Mark this item as ${endWord}?`:'Withdraw this item?'}</h3>
+  <p id="endItemSummary">The listing cannot be recovered.</p>
+  <p id="endItemError" class="notice" role="alert" hidden></p>
+  <div class="form-actions"><button type="button" class="quiet" id="cancelEndItem">Cancel</button><button type="button" id="confirmEndItem">${taken?`Mark as ${endWord}`:'Withdraw'}</button></div>
+ </section>`);
+ controls.hidden=true;
+ const panel=$('#endItemConfirm'),approve=$('#confirmEndItem'),cancel=$('#cancelEndItem');
+ const close=$('#closeDetails'),error=$('#endItemError');
+ cancel.onclick=()=>{
+  detailsDialog.oncancel=null;
+  panel.remove();
+  controls.hidden=false;
+  trigger.focus();
+ };
+ detailsDialog.oncancel=event=>{
+  event.preventDefault();
+  if(!approve.disabled)cancel.click();
+ };
  approve.onclick=()=>run(async()=>{
   error.hidden=true;
   close.disabled=cancel.disabled=true;
   try{
    await request('/reuse/items/'+encodeURIComponent(item.item_id),{method:'PATCH',body:{action,revision:item.revision}});
    track(taken?'reuse_item_taken':'reuse_item_withdrawn');
-   dialog.close();
+   detailsDialog.oncancel=null;
    detailsDialog.close();
    await mine();
-   message(taken?'Marked as taken. Thank you for passing it on.':'Your item has been withdrawn.');
+   message(taken?`Marked as ${endWord}. Thank you for passing it on.`:'Your item has been withdrawn.');
   }catch(err){
-   if(!dialog.open)throw err;
+   if(!detailsDialog.open)throw err;
    error.textContent=err.message;
    error.hidden=false;
   }finally{close.disabled=cancel.disabled=false}
  },approve);
- dialog.showModal();
+ panel.scrollIntoView({block:'nearest'});
  cancel.focus();
 }
 function bindListingHelp(){
@@ -227,7 +240,7 @@ async function mine(){closeListingHelp();if(!me)return needLogin(mine);await ref
  if(c?.status==='PENDING'&&me.listing_limit!==10){content.innerHTML=`<div class="panel"><span class="pill pending">ENROLMENT WAITING FOR APPROVAL</span><h2>Thank you, ${esc(c.display_name.split(' ')[0])}.</h2><p>Your request is with us. Once approved, you can list your first free item.</p><p class="muted small">You can still browse items and see contact numbers while you wait.</p><button id="checkStatus" class="quiet">Check status</button></div>`;$('#checkStatus').onclick=()=>run(mine);return}
  if(c?.status==='SUSPENDED'){content.innerHTML=`<div class="panel"><h2>Your contributor account is paused</h2><p>${esc(c.decision_note||'Posting is currently unavailable.')}</p></div>`;return}
  const visible=newestFirst(me.items.filter(i=>!['TAKEN','WITHDRAWN'].includes(i.status)&&Date.parse(i.delete_at)>Date.now())),active=visible.filter(i=>['PENDING','LIVE'].includes(i.status)).length;
- const limit=Number(me.listing_limit),limitHelp=`Every user can have no more than ${limit} ${limit===1?'item':'items'} listed at any one time.${active>=limit?' Your current limit is reached. Mark an item as taken or withdraw it before adding another.':''}`;
+ const limit=Number(me.listing_limit),limitHelp=`Every user can have no more than ${limit} ${limit===1?'item':'items'} listed at any one time.${active>=limit?' Your current limit is reached. End a listing before adding another.':''}`;
  content.innerHTML=`<div class="toolbar"><div><h2>My items</h2></div><div class="add-item-control"><button id="addItem" type="button" class="quiet" aria-describedby="listingLimitTip" ${active>=limit?'disabled':''}>+ Add</button><button id="listingLimitHelp" type="button" class="quiet listing-help" aria-label="About your listing limit" aria-expanded="false" aria-controls="listingLimitTip" aria-describedby="listingLimitTip"><span aria-hidden="true">ⓘ</span></button><p id="listingLimitTip" class="listing-limit-tip" role="tooltip" hidden>${esc(limitHelp)}</p></div></div>${c?.trust_level==='TRUSTED'&&!me.trusted_autopublish?'<details class="review-help"><summary>Items are reviewed before publication</summary><p>You can have up to ten active items. Tap an item to see its status and manage it.</p></details>':''}<div class="item-list">${visible.map(i=>itemRow(i,true)).join('')||'<div class="empty"><h3>Ready for a second life?</h3><p>No items to manage. Use + Add to list something.</p></div>'}</div>`;
  bindListingHelp();$('#addItem').onclick=()=>{closeListingHelp();give('my_items')};for(const row of content.querySelectorAll('.item-row'))row.onclick=()=>{closeListingHelp();openDetails(visible.find(i=>i.item_id===row.dataset.itemId),true)};
 }
@@ -238,7 +251,7 @@ async function give(entry_point='give_button'){
   await refreshMe();
   if(!me||me.contributor?.status==='SUSPENDED'||(me.listing_limit!==10&&me.contributor?.status!=='APPROVED')){await mine();return}
   const active=me.items.filter(i=>['LIVE','PENDING'].includes(i.status)&&Date.parse(i.delete_at)>Date.now()).length;
-  if(active>=me.listing_limit){message('You have reached your active item limit. Mark an item as taken or withdraw it before adding another.');return}
+  if(active>=me.listing_limit){message('You have reached your active item limit. End a listing before adding another.');return}
   const reservation=await request('/reuse/references',{method:'POST',body:{}});
   itemForm(null,reservation);
  }));
@@ -570,7 +583,7 @@ itemDialog.addEventListener('cancel',event=>{
  itemDialog.querySelector('.wizard-pane:not([hidden]) .bag-close')?.click();
 });
 $('#closeListingVisual').onclick=()=>$('#listingVisualDialog').close();
-for(const dialog of [detailsDialog,loginDialog])dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()});
+for(const dialog of [detailsDialog,loginDialog])dialog.addEventListener('click',e=>{if(e.target!==dialog||dialog===detailsDialog&&$('#closeDetails')?.disabled)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()});
 start();
 
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('../service-worker.js',{updateViaCache:'none'}).catch(()=>{}));
