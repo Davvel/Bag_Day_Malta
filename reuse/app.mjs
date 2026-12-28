@@ -294,7 +294,7 @@ function itemForm(old,reservation){
   <div class="listing-picker-content">
    <button type="button" id="confirmListingIcon" aria-labelledby="featuredIconLabel currentListingIcon">
     <span id="featuredIconLabel" class="visually-hidden">Use this icon</span>
-    <span class="featured-icon"><span id="currentListingIcon"></span><span class="featured-icon-sparkle" aria-hidden="true">✦</span></span>
+    <span class="featured-icon" id="currentListingIcon"></span>
     <span class="featured-icon-ok" aria-hidden="true">✓ OK</span>
    </button>
    <div class="emoji-tray" role="group" aria-label="Other suggested icons"><div id="listingEmojiTray"></div></div>

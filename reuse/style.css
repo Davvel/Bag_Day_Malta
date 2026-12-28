@@ -508,11 +508,9 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
   display:flex;
   align-items:center;
   justify-content:center;
-  gap:.3rem;
   font-size:2.55rem;
   line-height:1;
 }
-.featured-icon-sparkle{align-self:flex-start;color:#29794e;font-size:1.05rem}
 .featured-icon-ok{
   display:grid;
   place-items:center;
