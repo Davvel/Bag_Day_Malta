@@ -88,9 +88,7 @@ function unique(entries){
 }
 
 export function listingEmojiSuggestions(titleMatches,searchMatches=[],selected=''){
- const suggestions=unique([...searchMatches.slice(0,1),...titleMatches.slice(0,4),...commonItems]).slice(0,4);
- if(selected&&!suggestions.some(entry=>entry.symbol===selected)){
-  suggestions[3]={symbol:selected,name:bySymbol.get(key(selected))?.name||'Selected icon'};
- }
- return suggestions;
+ const current=key(selected);
+ return unique([...searchMatches.slice(0,1),...titleMatches.slice(0,5),...commonItems])
+  .filter(entry=>key(entry.symbol)!==current).slice(0,4);
 }

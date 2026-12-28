@@ -1,4 +1,4 @@
-import {GROUPS,LISTING_EMOJIS,listingEmojiMatches,listingEmojiSuggestions} from './item-dictionary.mjs?v=1.1.455';
+import {GROUPS,LISTING_EMOJIS,listingEmojiMatches,listingEmojiSuggestions} from './item-dictionary.mjs?v=1.1.463';
 import {esc} from './client.mjs?v=1.1.453';
 
 const rowHeight=46, minTileWidth=46;
@@ -10,6 +10,8 @@ export function listingEmojiPicker(panel,onSelect){
  const viewport=panel.querySelector('#listingIcons'), rows=viewport.firstElementChild;
  const category=panel.querySelector('#listingIconGroup'), search=panel.querySelector('#listingIconSearch');
  const tray=panel.querySelector('#listingEmojiTray');
+ const current=panel.querySelector('#currentListingIcon'),label=panel.querySelector('#currentListingIconLabel');
+ const confirm=panel.querySelector('#confirmListingIcon');
  let entries=[],titleMatches=[],searchMatches=[],selected='',windowKey='',columns=1;
  category.append(...GROUPS.map(group=>new Option(group,group)));
 
@@ -47,13 +49,7 @@ export function listingEmojiPicker(panel,onSelect){
    tray.innerHTML=suggestions.map(entry=>tile(entry,selected)).join('');
   }
  }
- function setSelection(symbol){
-  selected=symbol;
-  renderTray();
-  for(const button of panel.querySelectorAll('button[data-symbol]')){
-   button.setAttribute('aria-pressed',String(button.dataset.symbol===selected));
-  }
- }
+ confirm.onclick=()=>{if(selected)onSelect(selected)};
  panel.addEventListener('click',event=>{
   const button=event.target.closest('button[data-symbol]');
   if(button)onSelect(button.dataset.symbol);
@@ -83,10 +79,13 @@ export function listingEmojiPicker(panel,onSelect){
  function open(matches,symbol){
   titleMatches=matches;
   selected=symbol;
+  current.textContent=selected;
+  current.hidden=!selected;
+  label.textContent=selected?'Selected icon':'No icon selected';
+  confirm.disabled=!selected;
   search.value='';
   category.value='';
   update();
-  setSelection(symbol);
  }
  return {open,selection:()=>selected,disconnect:()=>observer.disconnect()};
 }

@@ -225,6 +225,11 @@ dialog:is(#signinDialog,#endItemDialog,.item-details){padding:0}
 }
 .wizard-titlebar h2{grid-column:2;text-align:center;font-size:clamp(11px,3.2vw,18px)}
 .wizard-titlebar .bag-close{grid-column:3}
+.wizard-handshake{
+  display:grid;
+  place-items:center;
+  font:normal 22px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+}
 .wizard-progress{
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
@@ -283,11 +288,19 @@ dialog:is(#signinDialog,#endItemDialog,.item-details){padding:0}
   background: linear-gradient(125deg, var(--row-start), var(--row-end));
 }
 .reuse-list-card .item-row {
+  position:relative;
   align-items:flex-start;
   border: 0;
   background: transparent;
   box-shadow: none;
 }
+.item-card-price{
+  position:absolute;
+  inset-block-start:.6rem;
+  inset-inline-end:.65rem;
+}
+.item-card-price .reuse-price{text-align:center;min-width:2.6rem}
+.item-row:has(.item-card-price) .listing-title-line{padding-inline-end:2.8rem}
 .reuse-list-card .item-row > :is(.item-symbols,.reuse-thumb){
   flex:none;
   width:60px;
@@ -404,7 +417,9 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
   touch-action: pan-y pinch-zoom;
   padding: .3rem 14px .75rem;
 }
-#itemForm:has(.wizard-step[data-step="2"]:not([hidden])){display:flex;flex-direction:column}
+#itemForm:has(.wizard-step:is([data-step="0"],[data-step="2"]):not([hidden])){display:flex;flex-direction:column}
+.wizard-step[data-step="0"]{width:min(100%,25rem);margin:auto;text-align:center}
+.wizard-step[data-step="0"] > h3{margin-block:.6rem .8rem}
 .wizard-step[data-step="2"]{width:min(100%,21rem);margin:auto}
 .wizard-step[data-step="2"] .wizard-prices{justify-content:center}
 #listingPriceLabel{margin:1rem auto 0;width:min(100%,15rem)}
@@ -474,6 +489,28 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
   overscroll-behavior: contain;
 }
 .listing-picker-content > :not(.emoji-catalogue) {flex: none}
+.current-listing-icon{
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  gap:.55rem;
+  padding:.25rem .4rem;
+  border:1px solid var(--accent);
+  border-radius:.7rem;
+  background:var(--soft);
+}
+#currentListingIcon{
+  display:grid;
+  place-items:center;
+  width:40px;
+  min-height:40px;
+  border-radius:.45rem;
+  background:var(--panel);
+  font-size:1.55rem;
+  line-height:1;
+}
+#currentListingIconLabel{grid-column:2;color:var(--ink);font-size:.8rem;font-weight:700}
+#confirmListingIcon{grid-column:3;min-width:44px;padding:.3rem .6rem}
 #listingIconSearch {scroll-margin-block: .4rem}
 .emoji-category {display: flex; align-items: center; gap: .55rem; font-size: .8rem}
 .emoji-category select {width: auto; min-width: 0; min-height: 44px; flex: 1; font-size: .85rem}
@@ -511,7 +548,6 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
 #listingEmojiTray .emoji-tile:nth-child(2n) {animation-delay: 35ms}
 #listingIconPicker .emoji-tile[aria-pressed="true"] {outline: 2px solid #24825a; outline-offset: -3px; background: #b6eccd}
 #listingIconPicker .emoji-tile:focus-visible {outline: 2px solid #4f92e1; outline-offset: -2px}
-#listingEmojiTray .emoji-tile[aria-pressed="true"] {animation: reuse-step-pop 200ms ease-out}
 @keyframes reuse-tile-in {
   from {opacity: .5; transform: translateY(5px) rotate(-4deg)}
 }

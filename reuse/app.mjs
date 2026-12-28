@@ -6,8 +6,8 @@ import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mj
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.453';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
-import {listingEmojiPicker} from './listing-emoji-picker.mjs?v=1.1.458';
-import {listingEmojiMatches,listingEmojiSuggestions} from './item-dictionary.mjs?v=1.1.455';
+import {listingEmojiPicker} from './listing-emoji-picker.mjs?v=1.1.463';
+import {listingEmojiMatches,listingEmojiSuggestions} from './item-dictionary.mjs?v=1.1.463';
 import {newestFirst} from './item-dates.mjs?v=1.1.252';
 import {titleIcons} from './title-icons.mjs?v=1.1.252';
 import {detectLocality,matchLocality} from './location.mjs?v=1.1.252';
@@ -116,7 +116,7 @@ function deletionLabel(value,today){return 'Remaining Days: '+(daysUntilDeletion
 function deletionCountdown(item,className=''){
  return `<span class="remaining-days${className?' '+className:''}" data-delete-at="${esc(item.delete_at)}">${deletionLabel(item.delete_at)}</span>`;
 }
-function itemRow(item,owned=false){return `<article class="reuse-list-card"><button type="button" class="item-row" data-item-id="${esc(item.item_id)}" aria-haspopup="dialog">${symbolMark(item)}<span class="item-copy"><span class="item-description listing-title-line" title="${titleText(item)}">${item.asking_price?'':priceBadge(item)+'<wbr>'}${titleText(item)}${item.asking_price?' '+priceBadge(item):''}</span><span class="item-meta">${itemMetadata(item,owned)}${deletionCountdown(item)}${owned?approvalLabel(item):''}</span></span><span class="item-chevron" aria-hidden="true">›</span></button>${!owned&&hasPhone(item)?contactButtons():''}</article>`}
+function itemRow(item,owned=false){return `<article class="reuse-list-card"><button type="button" class="item-row" data-item-id="${esc(item.item_id)}" aria-haspopup="dialog">${symbolMark(item)}<span class="item-copy"><span class="item-description listing-title-line" title="${titleText(item)}">${item.asking_price?'':priceBadge(item)+'<wbr>'}${titleText(item)}</span><span class="item-meta">${itemMetadata(item,owned)}${deletionCountdown(item)}${owned?approvalLabel(item):''}</span></span>${item.asking_price?`<span class="item-card-price">${priceBadge(item)}</span>`:''}<span class="item-chevron" aria-hidden="true">›</span></button>${!owned&&hasPhone(item)?contactButtons():''}</article>`}
 function refreshDeletionCountdowns(){
  const today=maltaDate();
  for(const label of document.querySelectorAll('.remaining-days[data-delete-at]'))label.textContent=deletionLabel(label.dataset.deleteAt,today);
@@ -288,10 +288,11 @@ function itemForm(old,reservation){
  const headings=['Name your item','Show your item','Choose a price','More Optional Details','Choose a locality'];
  const stages=['Title','Image','Price','Finalise'];
  const navigation=`<div class="wizard-navigation" role="group" aria-label="Wizard controls"><button type="button" class="quiet" data-wizard-back><span aria-hidden="true">&#8249;</span>Back</button><span id="wizardStepCount" class="wizard-step-count" aria-live="polite"></span><button type="submit" class="quiet" form="itemForm" data-wizard-next><span id="wizardNextLabel">Next</span><span id="wizardNextArrow" aria-hidden="true">&#8250;</span></button></div>`;
- itemDialog.innerHTML=`<div class="wizard-fixed"><header class="bagday-dialog-header wizard-titlebar"><h2 id="itemTitle" title="${old?'Edit your item':'Sell an item you no longer need'}">${old?'Edit your item':'Sell an item you no longer need'}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header><ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol></div><form id="itemForm" novalidate><p id="itemError" class="notice" role="alert" hidden></p>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}</form>${navigation}
+ itemDialog.innerHTML=`<div class="wizard-fixed"><header class="bagday-dialog-header wizard-titlebar"><span class="wizard-handshake" aria-hidden="true">🤝</span><h2 id="itemTitle" title="${old?'Edit your item':'Sell an item you no longer need'}">${old?'Edit your item':'Sell an item you no longer need'}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header><ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol></div><form id="itemForm" novalidate><p id="itemError" class="notice" role="alert" hidden></p>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}</form>${navigation}
  <section id="listingIconPicker" class="wizard-pane" aria-labelledby="listingIconPickerTitle" hidden>
   <header class="bagday-dialog-header"><h2 id="listingIconPickerTitle">Choose an icon</h2><button type="button" class="bag-close" id="closeListingPicker" aria-label="Close icon picker"></button></header>
   <div class="listing-picker-content">
+   <div class="current-listing-icon"><span id="currentListingIcon"></span><span id="currentListingIconLabel"></span><button type="button" id="confirmListingIcon">OK</button></div>
    <div class="emoji-tray"><h3>Suggested icons</h3><div id="listingEmojiTray"></div></div>
    <label>Search Icons<input id="listingIconSearch" type="search" enterkeyhint="search" autocomplete="off" maxlength="80"></label>
    <label class="emoji-category">Icon category<select id="listingIconGroup"><option value="">All icons</option></select></label>
