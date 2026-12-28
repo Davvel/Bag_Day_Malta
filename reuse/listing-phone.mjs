@@ -35,7 +35,10 @@ export function listingPhoneField(dialog,saved,showPane,onChange){
  let country=initial?.country||countries.find(entry=>entry.code===initial?.countryCallingCode)?.id||'MT';
  function updateCountry(){
   const entry=byCountry.get(country);
-  trigger.querySelector('span').textContent=entry.name;
+  trigger.querySelector('.listing-country-flag').textContent=String.fromCodePoint(
+   ...Array.from(entry.id,letter=>0x1f1e6+letter.charCodeAt(0)-65)
+  );
+  trigger.querySelector('.listing-country-name').textContent=entry.name;
   trigger.querySelector('strong').textContent='+'+entry.code;
   trigger.setAttribute('aria-label',`Phone country: ${entry.name} +${entry.code}`);
  }
