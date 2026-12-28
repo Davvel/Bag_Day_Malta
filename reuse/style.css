@@ -299,11 +299,11 @@ dialog.item-details{
   background:var(--soft);
 }
 .listing-detail-visual .detail-symbols{
-  width:64px;
-  min-height:64px;
+  width:86px;
+  min-height:86px;
 }
 .listing-detail-visual .detail-symbols[data-count="1"]{
-  font-size:36px;
+  font-size:49px;
 }
 .item-details .detail-description:empty{display:none}
 .item-details .detail-expiry{margin:.35rem 0 .65rem}
@@ -336,8 +336,48 @@ dialog.item-details{
 .reuse-detail-photo {
   display: block;
   width: 100%;
-  height: clamp(160px, 42dvh, 330px);
+  height: clamp(185px, 46dvh, 370px);
   object-fit: contain;
   margin: 0 auto;
   border-radius: .75rem;
+}
+.listing-detail-visual .listing-visual-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+.listing-detail-visual.has-photo .listing-visual-button {width: 100%}
+#expandedListingVisual {display: grid; place-items: center}
+#expandedListingVisual .reuse-detail-photo {height: min(60dvh, 520px)}
+#expandedListingVisual .detail-symbols[data-count="1"] {
+  width: min(54vw, 240px);
+  min-height: min(54vw, 240px);
+  font-size: clamp(64px, 25vw, 150px);
+}
+.listing-reference {color: var(--muted); font-size: .85rem; margin: .4rem 0}
+.wizard-item-ref {margin: .65rem 18px 0}
+#itemDialog:has(.wizard-titlebar) {border: 3px solid #fff}
+body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
+.wizard-title-actions {display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .35rem}
+.wizard-title-actions button {flex: none; white-space: nowrap}
+.wizard-title-actions label {margin: 0}
+.form-actions.wizard-navigation[hidden] {display: none}
+#listingIcons {grid-template-columns: repeat(auto-fill, minmax(75px, 1fr))}
+#listingIcons button {display: grid; align-content: start; gap: .2rem; padding: .3rem .2rem; min-height: 60px; line-height: 1.15}
+#listingIcons button > span {font-size: 1.25rem}
+#listingIcons button > small {font-size: .68rem; overflow-wrap: anywhere}
+.wizard-step[data-step="2"]:not([hidden]) .wizard-prices:not(:has(input:checked)) label:has(input[value="free"]) {
+  animation: reuse-free-glow 1.35s ease-in-out;
+}
+@keyframes reuse-free-glow {
+  45% {box-shadow: 0 0 13px #ffe08a91, inset 0 0 14px #ffe08a39}
+}
+@media (prefers-reduced-motion: reduce) {
+  .wizard-step[data-step="2"]:not([hidden]) .wizard-prices:not(:has(input:checked)) label:has(input[value="free"]) {
+    animation: none;
+    box-shadow: 0 0 7px #ffe08a80;
+  }
 }

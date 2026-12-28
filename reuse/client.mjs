@@ -1,4 +1,4 @@
-import {publishedRequest,invalidatePublicFeed} from './public-feed.mjs?v=1.1.427';
+import {publishedRequest,invalidatePublicFeed} from './public-feed.mjs?v=1.1.453';
 import {REUSE_CONFIG} from './config.mjs?v=1.1.252';
 export class ReuseError extends Error{constructor(message,status,code){super(message);this.status=status;this.code=code}}
 export async function request(path,{method='GET',body}={}){

@@ -5,7 +5,8 @@ import {titleLength,titleSlice} from './title-text.mjs?v=1.1.252';
 import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.252';
 import {EMOJI_PALETTE,splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {emojiCandidates} from './custom-emoji.mjs?v=1.1.252';
-import {request,esc} from './client.mjs?v=1.1.427';
+import {request,esc} from './client.mjs?v=1.1.453';
+import {listingEmojiMatches} from './item-dictionary.mjs?v=1.1.453';
 import {postedDate,postedShortDate,submittedTime,newestFirst} from './item-dates.mjs?v=1.1.252';
 import {titleIcons} from './title-icons.mjs?v=1.1.252';
 import {detectLocality,matchLocality} from './location.mjs?v=1.1.252';
@@ -41,8 +42,8 @@ async function signIn(next,reason='Use your Google account to continue.'){track(
 async function needLogin(next,reason){if(!me)return signIn(next,reason);return next()}
 function showLocationHint(){const hint=$('#locationHint');if(hint){hint.textContent=locationHint;hint.hidden=allLocalities}}
 function reloadFeed(){page=0;$('#prev').hidden=true;$('#next').hidden=true;feed().catch(e=>message(e.message))}
-async function browse(){clearTimeout(searchTimer);closeListingHelp();view='browse';tabs();content.innerHTML=`<div class="locality-filters"><label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label><label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label><button id="give" type="button" aria-label="Sell an item you no longer need"><span aria-hidden="true">+</span> Sell</button></div><form id="searchForm" class="item-search" role="search"><label class="visually-hidden" for="itemSearch">Search items</label><input id="itemSearch" type="search" maxlength="80" placeholder="Search items…" value="${esc(searchQuery)}" autocomplete="off"><button type="submit" class="quiet" aria-label="Search items">Search</button></form><p id="locationHint" class="locality-context" role="status"></p><p id="feedSummary" role="status"></p><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" ${page?'':'hidden'}>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
- const filter=document.createElement('label');filter.className='check';filter.innerHTML='<input id="freeOnly" type="checkbox"> Free only';$('#searchForm').after(filter);$('#freeOnly').checked=freeOnly;$('#freeOnly').onchange=e=>{freeOnly=e.target.checked;reloadFeed()};
+async function browse(){clearTimeout(searchTimer);closeListingHelp();view='browse';tabs();content.innerHTML=`<div class="locality-filters"><label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label><label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label><button id="give" type="button" aria-label="Sell an item you no longer need"><span aria-hidden="true">+</span> Sell</button></div><form id="searchForm" class="item-search" role="search"><label class="visually-hidden" for="itemSearch">Search items</label><input id="itemSearch" type="search" maxlength="80" placeholder="Search items…" value="${esc(searchQuery)}" autocomplete="off"><button type="submit" class="quiet" aria-label="Search items">Search</button></form><p id="locationHint" class="locality-context" role="status"></p><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" ${page?'':'hidden'}>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
+ const filter=document.createElement('label');filter.className='check';filter.innerHTML='<input id="freeOnly" type="checkbox"> Show only Free items';$('#searchForm').after(filter);$('#freeOnly').checked=freeOnly;$('#freeOnly').onchange=e=>{freeOnly=e.target.checked;reloadFeed()};
  $('#give').onclick=()=>give('give_button');
  const search=$('#itemSearch');
  search.oninput=()=>{searchQuery=search.value;page=0;feedRequest++;$('#prev').hidden=true;$('#next').hidden=true;clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if(view==='browse')reloadFeed()},300)};
@@ -73,15 +74,13 @@ async function defaultToGps(){
 
 async function feed({quiet=false}={}){
  const target=$('#feed'),requestNumber=++feedRequest,selected=allLocalities?'':locality,pageNumber=page;if(!localities.length){target.innerHTML='<p class="empty">No localities are available yet.</p>';return}
- if(!allLocalities&&!selected){target.innerHTML='<p class="empty">Choose a collection locality or tick All localities to see items.</p>';$('#feedSummary').textContent='';$('#next').hidden=true;return}
+ if(!allLocalities&&!selected){target.innerHTML='<p class="empty">Choose a collection locality or tick All localities to see items.</p>';$('#next').hidden=true;return}
  if(!quiet){target.innerHTML='<p class="muted">Looking for a second life…</p>';$('#next').hidden=true;}
  const query=new URLSearchParams({limit:'20',offset:String(pageNumber*20)});if(selected)query.set('locality_id',selected);if(freeOnly)query.set('free_only','1');if(searchQuery.trim())query.set('q',searchQuery.trim());
  const data=await request('/public/reuse/items?'+query);if(view!=='browse'||requestNumber!==feedRequest||!target.isConnected)return;
  const items=newestFirst(data.items.filter(i=>Date.parse(i.delete_at)>Date.now()));
  const renderKey=JSON.stringify([data.revision,selected,searchQuery,freeOnly,pageNumber,items.map(i=>i.item_id)]);if(quiet&&lastFeedRenderKey===renderKey)return;lastFeedRenderKey=renderKey;const feedScroll=$('#reuseScroll'),previousScroll=feedScroll?.scrollTop||0;
  track('reuse_search',{has_search:searchQuery.trim()?1:0,search_scope:selected?'locality':'all',result_count:items.length,page_index:pageNumber});
- const area=selected?(localities.find(l=>l.locality_id===selected)?.name||'this locality'):'all localities';
- $('#feedSummary').textContent=(items.length||searchQuery.trim())?` ${items.length} ${items.length===1?'item':'items'}${pageNumber?' on this page':''} · ${area} · Newest first`:'';
  target.innerHTML=items.map(i=>itemRow(i,!!me?.items?.some(own=>own.item_id===i.item_id))).join('')||(searchQuery.trim()?'<div class="empty"><h3>No matching items</h3><p>Try another word or change the locality filter.</p></div>':'<div class="empty"><span class="empty-reuse" aria-hidden="true">♻</span><h3>Room for another useful life</h3><p>No items here yet. Have something to pass on?</p><button id="emptyGive">Sell an item you no longer need</button></div>');
  if(quiet&&feedScroll)feedScroll.scrollTop=previousScroll;
  for(const row of target.querySelectorAll('.item-row')){const item=items.find(i=>i.item_id===row.dataset.itemId);row.onclick=()=>run(async()=>openDetails(item));bindContacts(row.closest('.reuse-list-card'),item);window.BAG_DAY_ANALYTICS?.observe(row,'reuse_item_impression',{has_phone:hasPhone(item)?1:0,has_url:publicURL(item.external_url)?1:0},'reuse:'+item.item_id)}
@@ -126,7 +125,7 @@ function bindContacts(container,item){
    const number=String(result.contact_phone).replace(/\D/g,'');
    if(!/^356[0-9]{8}$/.test(number))throw Error('This number is unavailable.');
    if(button.dataset.reuseContact==='call'){location.href='tel:+'+number;return}
-   const draft=[`Is ${itemTitle(item)} available?`, '', listingLink(item)].join('\n');
+   const draft=[`Is ${itemTitle(item)} available?`, ...(item.item_ref?[`Item ref: ${item.item_ref}`]:[]), '', listingLink(item)].join('\n');
    location.href='https://wa.me/'+number+'?'+new URLSearchParams({text:draft});
   },'Use your Google account to contact the seller.'),button);
  }
@@ -136,8 +135,12 @@ function openDetails(item){
  const owned=!!ownItem;if(owned)item=ownItem;
  const link=null;
  const state=owned?(item.report_hidden?'HIDDEN AFTER REPORTS':item.status==='LIVE'?'':item.status==='PENDING'?'AWAITING APPROVAL':item.status):'';
- detailsDialog.innerHTML=`<header class="bagday-dialog-header"><h2 id="detailTitle" title="${titleText(item)}">${item.asking_price?'':priceBadge(item)+'<wbr>'}${titleText(item)}</h2><button type="button" id="closeDetails" class="bag-close" aria-label="Close item details"></button></header><div class="reuse-dialog-body"><div class="detail-price-row" ${!item.asking_price&&!state?'hidden':''}>${item.asking_price?priceBadge(item):''}${state?`<span class="pill ${owned&&item.status==='PENDING'?'pending':owned&&item.status==='REJECTED'?'rejected':''}">${esc(state)}</span>`:''}</div><div class="listing-detail-visual${hasListingPhoto(item)?' has-photo':''}">${symbolMark(item,true)}</div><div class="detail-location item-meta">${itemMetadata(item,owned,true)}</div><p class="detail-description">${esc(item.description||'')}</p>${attributeDetails(item)}<p class="detail-expiry">Show Until ${esc(date((item.show_until||showUntilFromExpiry(item.delete_at))+'T12:00:00Z'))}</p><p id="detailError" class="notice" role="alert" hidden></p>${owned&&item.decision_note?`<p class="notice small">${esc(item.decision_note)}</p>`:''}${!owned&&(hasPhone(item)||item.contact_phone)?`<div class="detail-contact" data-contact-id="${esc(item.item_id)}">${contactButtons()}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="detail-link" id="detailAdvert">Open original advert ↗</a>`:''}${!owned?`<div class="listing-report"><button type="button" id="openListingReport" class="quiet" aria-controls="listingReport">Report a fake or inappropriate listing</button><form id="listingReport" hidden><label>What’s wrong with this listing?<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button>Send report</button></form></div>`:''}${owned?`<div class="detail-actions"><div class="item-actions">${['LIVE','PENDING','REJECTED'].includes(item.status)?'<button type="button" class="quiet" id="editDetail">Edit</button>':''}${['LIVE','PENDING'].includes(item.status)?'<button type="button" id="takeDetail">Mark as taken</button><button type="button" class="quiet" id="withdrawDetail">Withdraw</button>':''}</div></div>`:''}</div>`;
+ detailsDialog.innerHTML=`<header class="bagday-dialog-header"><h2 id="detailTitle" title="${titleText(item)}">${item.asking_price?'':priceBadge(item)+'<wbr>'}${titleText(item)}</h2><button type="button" id="closeDetails" class="bag-close" aria-label="Close item details"></button></header><div class="reuse-dialog-body"><div class="detail-price-row" ${!item.asking_price&&!state?'hidden':''}>${item.asking_price?priceBadge(item):''}${state?`<span class="pill ${owned&&item.status==='PENDING'?'pending':owned&&item.status==='REJECTED'?'rejected':''}">${esc(state)}</span>`:''}</div><div class="listing-detail-visual${hasListingPhoto(item)?' has-photo':''}"><button type="button" class="quiet listing-visual-button" id="openListingVisual" aria-label="Enlarge item image">${symbolMark(item,true)}</button></div><div class="detail-location item-meta">${itemMetadata(item,owned,true)}</div>${item.item_ref?`<p class="listing-reference">Item ref: ${esc(item.item_ref)}</p>`:''}<p class="detail-description">${esc(item.description||'')}</p>${attributeDetails(item)}<p class="detail-expiry">Show Until ${esc(date((item.show_until||showUntilFromExpiry(item.delete_at))+'T12:00:00Z'))}</p><p id="detailError" class="notice" role="alert" hidden></p>${owned&&item.decision_note?`<p class="notice small">${esc(item.decision_note)}</p>`:''}${!owned&&(hasPhone(item)||item.contact_phone)?`<div class="detail-contact" data-contact-id="${esc(item.item_id)}">${contactButtons()}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="detail-link" id="detailAdvert">Open original advert ↗</a>`:''}${!owned?`<div class="listing-report"><button type="button" id="openListingReport" class="quiet" aria-controls="listingReport">Report a fake or inappropriate listing</button><form id="listingReport" hidden><label>What’s wrong with this listing?<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button>Send report</button></form></div>`:''}${owned?`<div class="detail-actions"><div class="item-actions">${['LIVE','PENDING','REJECTED'].includes(item.status)?'<button type="button" class="quiet" id="editDetail">Edit</button>':''}${['LIVE','PENDING'].includes(item.status)?'<button type="button" id="takeDetail">Mark as taken</button><button type="button" class="quiet" id="withdrawDetail">Withdraw</button>':''}</div></div>`:''}</div>`;
  $('#closeDetails').onclick=()=>detailsDialog.close();
+ $('#openListingVisual').onclick=()=>{
+  $('#expandedListingVisual').innerHTML=symbolMark(item,true);
+  $('#listingVisualDialog').showModal();
+ };
  bindContacts(detailsDialog,item);
  const report=detailsDialog.querySelector('#listingReport');
  if(report){
@@ -218,22 +221,31 @@ async function mine(){closeListingHelp();if(!me)return needLogin(mine);await ref
  const visible=newestFirst(me.items.filter(i=>!['TAKEN','WITHDRAWN'].includes(i.status)&&Date.parse(i.delete_at)>Date.now())),active=visible.filter(i=>['PENDING','LIVE'].includes(i.status)).length;
  const limit=Number(me.listing_limit),limitHelp=`Every user can have no more than ${limit} ${limit===1?'item':'items'} listed at any one time.${active>=limit?' Your current limit is reached. Mark an item as taken or withdraw it before adding another.':''}`;
  content.innerHTML=`<div class="toolbar"><div><h2>My items</h2><p class="muted small">${active} of ${limit} active items${c?.trust_level==='TRUSTED'?' · Established contributor':''}</p></div><div class="add-item-control"><button id="addItem" type="button" class="quiet" aria-describedby="listingLimitTip" ${active>=limit?'disabled':''}>+ Add</button><button id="listingLimitHelp" type="button" class="quiet listing-help" aria-label="About your listing limit" aria-expanded="false" aria-controls="listingLimitTip" aria-describedby="listingLimitTip"><span aria-hidden="true">ⓘ</span></button><p id="listingLimitTip" class="listing-limit-tip" role="tooltip" hidden>${esc(limitHelp)}</p></div></div>${c?.trust_level==='TRUSTED'&&!me.trusted_autopublish?'<details class="review-help"><summary>Items are reviewed before publication</summary><p>You can have up to ten active items. Tap an item to see its status and manage it.</p></details>':''}<div class="item-list">${visible.map(i=>itemRow(i,true)).join('')||'<div class="empty"><h3>Ready for a second life?</h3><p>No items to manage. Use + Add to list something.</p></div>'}</div>`;
- bindListingHelp();$('#addItem').onclick=()=>{closeListingHelp();itemForm()};for(const row of content.querySelectorAll('.item-row'))row.onclick=()=>{closeListingHelp();openDetails(visible.find(i=>i.item_id===row.dataset.itemId),true)};
+ bindListingHelp();$('#addItem').onclick=()=>{closeListingHelp();give('my_items')};for(const row of content.querySelectorAll('.item-row'))row.onclick=()=>{closeListingHelp();openDetails(visible.find(i=>i.item_id===row.dataset.itemId),true)};
 }
-async function give(entry_point='give_button'){track('reuse_give_click',{entry_point});await needLogin(async()=>{await refreshMe();if(!me||me.contributor?.status==='SUSPENDED'||(me.listing_limit!==10&&me.contributor?.status!=='APPROVED')){await mine();return}const active=me.items.filter(i=>['LIVE','PENDING'].includes(i.status)&&Date.parse(i.delete_at)>Date.now()).length;if(active>=me.listing_limit){message('You have reached your active item limit. Mark an item as taken or withdraw it before adding another.');return}itemForm()})}
+async function give(entry_point='give_button'){
+ if(loading||itemDialog.open)return;
+ track('reuse_give_click',{entry_point});
+ await needLogin(()=>run(async()=>{
+  await refreshMe();
+  if(!me||me.contributor?.status==='SUSPENDED'||(me.listing_limit!==10&&me.contributor?.status!=='APPROVED')){await mine();return}
+  const active=me.items.filter(i=>['LIVE','PENDING'].includes(i.status)&&Date.parse(i.delete_at)>Date.now()).length;
+  if(active>=me.listing_limit){message('You have reached your active item limit. Mark an item as taken or withdraw it before adding another.');return}
+  const reservation=await request('/reuse/references',{method:'POST',body:{}});
+  itemForm(null,reservation);
+ }));
+}
 function enrolment(old){track('reuse_enrolment_start');const name=old?.display_name||me.user.display_name,chosen=old?.locality_id||locality||preferredLocality;
  content.innerHTML=`<section class="panel"><span class="eyebrow">JOIN THE REUSE COMMUNITY</span><h2>A few details. A useful difference.</h2><p class="muted">Tell us a little about you before your first contribution.</p>${old?.decision_note?`<p class="notice">${esc(old.decision_note)}</p>`:''}<form id="enrolForm"><label>Your name<input name="display_name" autocomplete="name" value="${esc(name)}" maxlength="100" required></label><label>Google account email<input value="${esc(me.user.email||'')}" type="email" readonly><span class="field-hint">Already supplied by Google.</span></label><div class="field-row"><label>Home locality<select name="locality_id" required>${choices(chosen)}</select></label><label>Contact number<input name="contact_phone" type="tel" autocomplete="tel" value="${esc(old?.contact_phone||'')}" placeholder="9912 3456 or +356 9912 3456" maxlength="32" required></label></div><label class="reflection">Why does giving something a second life matter to you?<textarea id="why" name="why_reuse" maxlength="240" rows="3" required placeholder="A few words in your own way are enough.">${esc(old?.why_reuse||'')}</textarea><span id="whyCount" class="counter">0 / 240</span><span class="field-hint">Your answer stays between you and the administrator.</span></label><p class="muted small">Your number is used for items you choose to list by phone. Those numbers are shown only to signed-in users. Your first name appears with the items you list. Your email and reflection stay private.</p><div id="enrolError" class="notice" hidden role="alert"></div><button>Request to join</button></form></section>`;
  markRequiredFields($('#enrolForm')); const enrolPhone=$('#enrolForm [name=contact_phone]');enrolPhone.oninput=()=>{const digits=enrolPhone.value.replace(/[\s().-]/g,'');enrolPhone.setCustomValidity(digits&&!/^(?:\+?356)?[0-9]{8}$/.test(digits)?'Enter 8 digits, optionally starting with 356 or +356.':'')};enrolPhone.oninput();const count=()=>$('#whyCount').textContent=$('#why').value.length+' / 240';$('#why').oninput=count;count();$('#enrolForm').onsubmit=async e=>{e.preventDefault();if(loading)return;loading=true;e.submitter.disabled=true;try{const b=Object.fromEntries(new FormData(e.target));track('reuse_enrolment_submit');const result=await request('/reuse/enrolment',{method:'POST',body:b});if(!result.already_submitted)track('reuse_enrolment_success');await mine()}catch(err){failed('enrolment',err);$('#enrolError').textContent=err.message;$('#enrolError').hidden=false}finally{loading=false;if(e.submitter?.isConnected)e.submitter.disabled=false}};
 }
-const iconSearchAliases={'🚲':'bike cycle cycling','👟':'trainers sneakers footwear','📺':'tv','🛋️':'couch settee','💻':'notebook computer pc','🖥️':'computer pc monitor','🪑':'seat stool seating','🗄️':'cupboard drawers storage','🛏️':'mattress','📦':'carton storage'};
 function attributeDetails(item){const entries=attributeSummary(item);return entries.length?'<dl class="item-attributes">'+entries.map(a=>`<div><dt>${esc(a.label)}</dt><dd>${esc(a.values.join(', '))}</dd></div>`).join('')+'</dl>':''}
-function attributeFields(old){
+function attributeFields(){
  const fields=[...ATTRIBUTES.filter(a=>!a.multiple),...ATTRIBUTES.filter(a=>a.multiple)];
- return `<details class="optional-attributes"><summary>More details<span class="attribute-overview"></span></summary><div class="attribute-fields">${fields.map(a=>`<label class="attribute-field attribute-single" data-attribute="${a.key}"><span>${esc(a.label)}</span><select aria-label="${esc(a.label)}"><option value="">Not specified</option>${a.options.map(([value,label])=>`<option value="${value}">${esc(value==='heavy_needs_two_people'?'Heavy / 2 people':label)}</option>`).join('')}</select></label>`).join('')}</div></details>`;
+ return `<div class="attribute-fields">${fields.map(a=>`<label class="attribute-field attribute-single" data-attribute="${a.key}"><span>${esc(a.label)}</span><select aria-label="${esc(a.label)}"><option value="">Not specified</option>${a.options.map(([value,label])=>`<option value="${value}">${esc(value==='heavy_needs_two_people'?'Heavy / 2 people':label)}</option>`).join('')}</select></label>`).join('')}</div>`;
 }
 function bindAttributes(old){
  const selected=decodeAttributes(old||{});
- const overview=()=>{$('.attribute-overview').textContent=attributeSummary(selected).flatMap(a=>a.values).join(' · ')||'No details selected'};
  for(const a of ATTRIBUTES){
   const field=itemDialog.querySelector(`[data-attribute="${a.key}"]`);
   const select=field.querySelector('select');
@@ -248,29 +260,27 @@ function bindAttributes(old){
    selected[a.key]=a.multiple
     ?select.value==='__existing__'?[...savedValues]:select.value?[select.value]:[]
     :select.value||null;
-   overview();
   };
  }
- overview();
  return ()=>Object.fromEntries(ATTRIBUTES.map(a=>[a.key,a.multiple?a.options.filter(o=>selected[a.key].includes(o[0])).map(o=>o[0]):selected[a.key]]));
 }
-function itemForm(old){
+function itemForm(old,reservation){
  track('reuse_item_form_open',{operation:old?'edit':'create'});
- const id=old?.item_id||crypto.randomUUID();
+ const itemRef=old?.item_ref||reservation?.item_ref;
  const titleLimit=40;
  const savedPrice=old?.asking_price;
  const savedPaid=Number.isInteger(savedPrice)&&savedPrice>=1&&savedPrice<=999;
  let photo=old?.photo_jpeg||null, icon=photo?'':splitEmojis(old?.item_emojis||'')[0]||'', step=0, preparing=false;
  const panels=[
-  `<label>Short item name<input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"></label><p class="field-hint">Second-hand items only.</p>`,
+  `<div class="wizard-title-actions"><label for="listingTitle">Short item name</label></div><input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"><p class="field-hint">Second-hand items only.</p>`,
   `<div class="wizard-visual"><label class="wizard-camera wizard-choice"><span id="listingPhotoLabel">Take a photo</span><span id="listingPhotoSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-expanded="false" aria-controls="listingIconPicker">Choose an emoji <span id="listingEmojiSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span></button></div><div id="listingVisual" class="wizard-preview" role="status"></div><div id="listingIconPicker" hidden><div id="listingIcons" class="emoji-palette"></div><label>Search or paste an emoji<input id="listingIconSearch" type="search" enterkeyhint="search" autocomplete="off"></label></div>`,
   `<div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" autocomplete="off" required> Free</label><label><input type="radio" name="priceMode" value="paid" autocomplete="off" required> Set a price</label></div><label id="listingPriceLabel" ${savedPaid?'':'hidden'}>Asking price (€)<input type="text" id="listingPrice" inputmode="numeric" autocomplete="off" aria-describedby="listingPriceHint" value="${savedPaid?savedPrice:''}"><span id="listingPriceHint" class="field-hint" role="status" hidden></span></label>`,
-  `<label>Description <span class="muted">optional</span><textarea name="description" rows="3" maxlength="500">${esc(old?.description||'')}</textarea></label>${attributeFields(old)}`,
+  `<label>Description <span class="muted">optional</span><textarea name="description" rows="3" maxlength="500">${esc(old?.description||'')}</textarea></label>${attributeFields()}`,
   `<label>Locality<select name="locality_id" required><option value="">Choose a locality</option>${choices(old?.locality_id||homeListingLocality)}</select></label><label>Phone number<input id="phone" name="contact_phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="32" value="${esc(old?.contact_phone||me.contributor?.contact_phone||'')}" placeholder="9912 3456"><span class="field-hint">Use a WhatsApp number so buyers can message you. Share pickup locations and personal details in the private chat.</span></label>`
  ];
- const headings=['Name your item','Show your item','Choose a price','Optional details','Choose a locality'];
+ const headings=['Name your item','Show your item','Choose a price','More details','Choose a locality'];
  const stages=['Title','Image','Price','Finalise'];
- itemDialog.innerHTML=`<header class="bagday-dialog-header wizard-titlebar"><h2 id="itemTitle" title="${old?'Edit your item':'Sell an item you no longer need'}">${old?'Edit your item':'Sell an item you no longer need'}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header><ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol><form id="itemForm" novalidate>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}<p id="itemError" class="notice" role="alert" hidden></p><div class="form-actions wizard-navigation"><button type="button" class="quiet" id="wizardBack" hidden>‹ Back</button><button id="wizardNext">Next ›</button></div></form>`;
+ itemDialog.innerHTML=`<header class="bagday-dialog-header wizard-titlebar"><h2 id="itemTitle" title="${old?'Edit your item':'Sell an item you no longer need'}">${old?'Edit your item':'Sell an item you no longer need'}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header>${itemRef?`<p class="listing-reference wizard-item-ref">Item ref: ${esc(itemRef)}</p>`:''}<ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol><form id="itemForm" novalidate>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}<p id="itemError" class="notice" role="alert" hidden></p><div class="form-actions wizard-navigation"><button type="button" class="quiet" id="wizardBack" hidden>‹ Back</button><button id="wizardNext">Next ›</button></div></form>`;
  const form=$('#itemForm'),steps=[...form.querySelectorAll('.wizard-step')],next=$('#wizardNext'),error=$('#itemError');
  const title=$('#listingTitle');
  const markers=[...itemDialog.querySelectorAll('.wizard-progress button')];
@@ -345,6 +355,9 @@ function itemForm(old){
   step=index;showError('');
   steps.forEach((section,i)=>section.hidden=index!==i);
   syncProgress();
+  const navigation=form.querySelector('.wizard-navigation');
+  (index===0?form.querySelector('.wizard-title-actions'):navigation).append(next);
+  navigation.hidden=index===0;
   $('#wizardBack').hidden=index===0;
   next.textContent=index===steps.length-1?(old?'Save changes':'Publish item'):'Next ›';
   itemDialog.scrollTop=0;steps[index].querySelector('h3').focus();
@@ -369,9 +382,9 @@ function itemForm(old){
   syncImageChoices();
  }
  function icons(){
-  const query=$('#listingIconSearch').value.trim().toLowerCase();
-  const matches=[...new Set([...emojiCandidates(query),...EMOJI_PALETTE.filter(entry=>(entry.name+' '+entry.group+' '+(entry.keywords||'')+' '+(iconSearchAliases[entry.symbol]||'')).toLowerCase().includes(query)).map(entry=>entry.symbol)])];
-  $('#listingIcons').innerHTML=matches.map(symbol=>`<button type="button" aria-label="Choose ${esc(EMOJI_PALETTE.find(entry=>entry.symbol===symbol)?.name||symbol)}" data-icon="${esc(symbol)}">${esc(symbol)}</button>`).join('')||'<p>No matching icons.</p>';
+  const query=$('#listingIconSearch').value.trim();
+  const matches=listingEmojiMatches(query,EMOJI_PALETTE,emojiCandidates(query));
+  $('#listingIcons').innerHTML=matches.map(({symbol,name})=>`<button type="button" aria-label="Choose ${esc(name)}" data-icon="${esc(symbol)}"><span aria-hidden="true">${esc(symbol)}</span><small>${esc(name)}</small></button>`).join('')||'<p>No matching emojis.</p>';
  }
  $('#chooseListingIcon').onclick=()=>{
   const open=$('#listingIconPicker').hidden;
@@ -434,7 +447,7 @@ function itemForm(old){
   }
   loading=true;next.disabled=true;showError('');
   const values=Object.fromEntries(new FormData(form));
-  const body={title:values.title,description:values.description,locality_id:values.locality_id,contact_phone:values.contact_phone,asking_price:priceMode==='free'?0:Number(price.value),item_emojis:icon,photo_jpeg:photo,...collectAttributes(),...(old?{revision:old.revision,external_url:old.external_url||undefined}:{item_id:id})};
+  const body={title:values.title,description:values.description,locality_id:values.locality_id,contact_phone:values.contact_phone,asking_price:priceMode==='free'?0:Number(price.value),item_emojis:icon,photo_jpeg:photo,...collectAttributes(),...(old?{revision:old.revision,external_url:old.external_url||undefined}:{item_id:reservation.item_id,reservation:reservation.reservation})};
   try{
    track('reuse_item_submit',{operation:old?'edit':'create',...contactStats(body)});
    const result=await request('/reuse/items'+(old?'/'+encodeURIComponent(old.item_id):''),{method:old?'PATCH':'POST',body});
@@ -461,6 +474,7 @@ async function start(){try{
 const sponsorDock=$('#sponsorDock'),sponsorPanel=$('#sponsorPanel');
 function sizeDock(){sponsorDock.hidden=sponsorPanel.hidden;document.documentElement.style.setProperty('--sponsor-dock-height',sponsorDock.hidden?'0px':sponsorDock.getBoundingClientRect().height+'px')}
 new MutationObserver(sizeDock).observe(sponsorPanel,{attributes:true,attributeFilter:['hidden'],childList:true});
+new MutationObserver(sizeDock).observe(itemDialog,{attributes:true,attributeFilter:['open']});
 if(window.ResizeObserver)new ResizeObserver(sizeDock).observe(sponsorDock);
 window.addEventListener('bag-day-sponsors-ready',sizeDock);window.addEventListener('resize',sizeDock);
 const viewport=window.visualViewport;
@@ -468,6 +482,7 @@ function fitViewport(){const root=document.documentElement,layout=window.BAG_DAY
 window.addEventListener('resize',fitViewport);if(viewport){viewport.addEventListener('resize',fitViewport);viewport.addEventListener('scroll',fitViewport)}fitViewport();
 function refreshVisibleState(){renderSponsors();refreshItemAges();if(!document.hidden&&view==='browse'&&$('#feed')&&!detailsDialog.open&&!itemDialog.open&&!loginDialog.open&&!window.BAG_DAY_VIEWPORT?.gesturesBlocked()&&!document.activeElement?.matches('input,textarea,select'))run(()=>feed({quiet:true}))}window.addEventListener('pageshow',refreshVisibleState);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisibleState()});setInterval(refreshVisibleState,60000);
 itemDialog.addEventListener('cancel',e=>e.preventDefault());
+$('#closeListingVisual').onclick=()=>$('#listingVisualDialog').close();
 for(const dialog of [detailsDialog,loginDialog])dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()});
 start();
 
