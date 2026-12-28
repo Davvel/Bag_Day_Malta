@@ -5,7 +5,7 @@ import {TITLE_MIN,TITLE_MAX,titleLength,titleSlice} from './title-text.mjs?v=1.1
 import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.252';
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.453';
-import {listingEmojiPicker} from './listing-emoji-picker.mjs?v=1.1.455';
+import {listingEmojiPicker} from './listing-emoji-picker.mjs?v=1.1.458';
 import {listingEmojiMatches,listingEmojiSuggestions} from './item-dictionary.mjs?v=1.1.455';
 import {newestFirst} from './item-dates.mjs?v=1.1.252';
 import {titleIcons} from './title-icons.mjs?v=1.1.252';
@@ -404,7 +404,7 @@ function itemForm(old,reservation){
   syncProgress();
  }
  const pickerPanel=$('#listingIconPicker'),chooseIcon=$('#chooseListingIcon');
- const picker=listingEmojiPicker(pickerPanel);
+ const picker=listingEmojiPicker(pickerPanel,closePicker);
  itemDialog.addEventListener('close',picker.disconnect,{once:true});
  function showPicker(open){
   header.hidden=form.hidden=footer.hidden=open;
@@ -419,13 +419,12 @@ function itemForm(old,reservation){
   picker.open(titleMatches,photo?'':icon||listingEmojiSuggestions(titleMatches)[0].symbol);
   $('#closeListingPicker').focus({preventScroll:true});
  };
- function closePicker(){
-  const selected=picker.selection();
+ function closePicker(selected){
   showPicker(false);
   chooseIcon.focus({preventScroll:true});
   if(selected){icon=selected;photo=null;$('#listingPhoto').value='';preview()}
  }
- $('#closeListingPicker').onclick=closePicker;
+ $('#closeListingPicker').onclick=()=>closePicker(picker.selection());
  $('#listingIconSearch').onkeydown=event=>{
   if(event.key==='Enter'&&!event.isComposing)event.preventDefault();
  };

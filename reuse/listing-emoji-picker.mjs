@@ -6,7 +6,7 @@ function tile(entry,selected,index){
  return `<button type="button" class="quiet emoji-tile" data-symbol="${esc(entry.symbol)}" ${index==null?'':`data-index="${index}" tabindex="-1"`} aria-label="${esc(entry.name)}" aria-pressed="${entry.symbol===selected}" title="${esc(entry.name)}">${esc(entry.symbol)}</button>`;
 }
 
-export function listingEmojiPicker(panel){
+export function listingEmojiPicker(panel,onSelect){
  const viewport=panel.querySelector('#listingIcons'), rows=viewport.firstElementChild;
  const category=panel.querySelector('#listingIconGroup'), search=panel.querySelector('#listingIconSearch');
  const tray=panel.querySelector('#listingEmojiTray');
@@ -56,9 +56,7 @@ export function listingEmojiPicker(panel){
  }
  panel.addEventListener('click',event=>{
   const button=event.target.closest('button[data-symbol]');
-  if(!button)return;
-  setSelection(button.dataset.symbol);
-  if(!button.isConnected)tray.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+  if(button)onSelect(button.dataset.symbol);
  });
  viewport.addEventListener('scroll',render,{passive:true});
  viewport.addEventListener('keydown',event=>{

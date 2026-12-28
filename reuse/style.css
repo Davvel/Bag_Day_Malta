@@ -193,7 +193,11 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 .listing-report{margin-top:.75rem}
 .reuse-quick-contact svg{width:1.15em;height:1.15em;vertical-align:-.2em}
 #itemDialog{padding:0;overflow:hidden}
-#itemDialog[open]{display:flex;flex-direction:column}
+#itemDialog[open]{
+  display:flex;
+  flex-direction:column;
+  height:min(620px, calc(min(var(--usable-height, 100dvh), 100dvh) - var(--sponsor-dock-height) - 24px));
+}
 dialog:is(#signinDialog,#endItemDialog,.item-details){padding:0}
 :is(.wizard-fixed,#listingIconPicker,dialog:is(#signinDialog,#endItemDialog,.item-details)) > .bagday-dialog-header{
   --dialog-header-surface:#18374d;
@@ -367,6 +371,7 @@ dialog.item-details{
 body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
 #itemForm {
   display: grid;
+  flex: 1;
   align-content: start;
   gap: .45rem;
   min-height: 0;
@@ -421,9 +426,6 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
   45% {transform: scale(1.2)}
 }
 
-#itemDialog:has(#listingIconPicker:not([hidden])) {
-  height: min(620px, calc(min(var(--usable-height, 100dvh), 100dvh) - var(--sponsor-dock-height) - 24px));
-}
 #listingIconPicker:not([hidden]) {
   display: flex;
   flex: 1;
