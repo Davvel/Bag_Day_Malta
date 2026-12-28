@@ -3,6 +3,7 @@ import {isEmoji,emojiCandidates} from './custom-emoji.mjs?v=1.1.252';
 import {EMOJI_PALETTE} from './emoji-palette.mjs?v=1.1.252';
 
 const ITEM_DICTIONARY = [
+ ['🎒', 'Backpack', 'school bag schoolbag bag backbag back bag backpack rucksack'],
  ['🍳', 'Cooker or hob', 'cooker stove hob cooktop induction cooker forn tal gass kuker'],
  ['♨️', 'Oven or air fryer', 'convection cooker convection oven air fryer oven toaster oven microwave forn microwave'],
  ['💡', 'Lamp', 'lamp lamp shade desk lamp bedside lamp floor lamp lampa bozza dawl'],
