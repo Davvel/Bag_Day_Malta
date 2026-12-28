@@ -489,29 +489,67 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
   overscroll-behavior: contain;
 }
 .listing-picker-content > :not(.emoji-catalogue) {flex: none}
-.current-listing-icon{
+#confirmListingIcon{
   display:grid;
-  grid-template-columns:auto minmax(0,1fr) auto;
+  grid-template-columns:minmax(0,1fr) auto;
   align-items:center;
-  gap:.55rem;
-  padding:.25rem .4rem;
-  border:1px solid var(--accent);
-  border-radius:.7rem;
-  background:var(--soft);
+  gap:.4rem;
+  width:min(270px,100%);
+  min-height:70px;
+  align-self:center;
+  padding:.35rem .45rem;
+  border:2px solid #6fbe96;
+  border-radius:.9rem;
+  background:#d8f6e5;
+  color:#184631;
+  box-shadow:0 2px 0 #54a482;
 }
-#currentListingIcon{
-  display:grid;
-  place-items:center;
-  width:40px;
-  min-height:40px;
-  border-radius:.45rem;
-  background:var(--panel);
-  font-size:1.55rem;
+.featured-icon{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.3rem;
+  font-size:2.55rem;
   line-height:1;
 }
-#currentListingIconLabel{grid-column:2;color:var(--ink);font-size:.8rem;font-weight:700}
-#confirmListingIcon{grid-column:3;min-width:44px;padding:.3rem .6rem}
-#listingIconSearch {scroll-margin-block: .4rem}
+.featured-icon-sparkle{align-self:flex-start;color:#29794e;font-size:1.05rem}
+.featured-icon-ok{
+  display:grid;
+  place-items:center;
+  min-height:44px;
+  padding:0 .7rem;
+  border-radius:.55rem;
+  background:#216747;
+  color:#fff;
+  font-size:.95rem;
+  font-weight:800;
+  white-space:nowrap;
+}
+.listing-icon-search{position:relative}
+.listing-search-glass{
+  position:absolute;
+  inset-inline-start:.85rem;
+  inset-block-start:50%;
+  transform:translateY(-65%);
+  width:.85rem;
+  height:.85rem;
+  border:2px solid currentColor;
+  border-radius:50%;
+  color:var(--accent);
+  pointer-events:none;
+}
+.listing-search-glass::after{
+  content:"";
+  position:absolute;
+  inset-inline-end:-.3rem;
+  inset-block-end:-.16rem;
+  width:.38rem;
+  height:2px;
+  border-radius:2px;
+  background:currentColor;
+  transform:rotate(45deg);
+}
+#listingIconSearch{padding-inline-start:2.25rem;border-color:var(--accent);scroll-margin-block:.4rem}
 .emoji-category {display: flex; align-items: center; gap: .55rem; font-size: .8rem}
 .emoji-category select {width: auto; min-width: 0; min-height: 44px; flex: 1; font-size: .85rem}
 .emoji-catalogue {
@@ -526,16 +564,11 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
 .emoji-rows {display: grid}
 .emoji-rows .emoji-tile {height: 42px; min-height: 42px; margin: 2px; padding: 0; font-size: 1.35rem}
 .emoji-tray {
-  padding: .45rem .5rem .55rem;
-  border: 1px solid var(--line);
-  border-bottom: 4px solid #aa7645;
-  border-radius: .7rem;
-  background: color-mix(in srgb, var(--panel), #be905c 16%);
+  padding: .15rem 0 .25rem;
 }
-.emoji-tray h3 {margin: 0 0 .35rem; font-size: .8rem}
 #listingEmojiTray {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem}
 #listingEmojiTray .emoji-tile {
-  min-height: 48px;
+  min-height: 44px;
   padding: .2rem;
   font-size: 1.65rem;
   line-height: 1.1;

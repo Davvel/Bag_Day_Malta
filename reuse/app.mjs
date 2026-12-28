@@ -6,7 +6,7 @@ import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mj
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.453';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
-import {listingEmojiPicker} from './listing-emoji-picker.mjs?v=1.1.463';
+import {listingEmojiPicker} from './listing-emoji-picker.mjs?v=1.1.464';
 import {listingEmojiMatches,listingEmojiSuggestions} from './item-dictionary.mjs?v=1.1.463';
 import {newestFirst} from './item-dates.mjs?v=1.1.252';
 import {titleIcons} from './title-icons.mjs?v=1.1.252';
@@ -292,9 +292,13 @@ function itemForm(old,reservation){
  <section id="listingIconPicker" class="wizard-pane" aria-labelledby="listingIconPickerTitle" hidden>
   <header class="bagday-dialog-header"><h2 id="listingIconPickerTitle">Choose an icon</h2><button type="button" class="bag-close" id="closeListingPicker" aria-label="Close icon picker"></button></header>
   <div class="listing-picker-content">
-   <div class="current-listing-icon"><span id="currentListingIcon"></span><span id="currentListingIconLabel"></span><button type="button" id="confirmListingIcon">OK</button></div>
-   <div class="emoji-tray"><h3>Suggested icons</h3><div id="listingEmojiTray"></div></div>
-   <label>Search Icons<input id="listingIconSearch" type="search" enterkeyhint="search" autocomplete="off" maxlength="80"></label>
+   <button type="button" id="confirmListingIcon" aria-labelledby="featuredIconLabel currentListingIcon">
+    <span id="featuredIconLabel" class="visually-hidden">Use this icon</span>
+    <span class="featured-icon"><span id="currentListingIcon"></span><span class="featured-icon-sparkle" aria-hidden="true">✦</span></span>
+    <span class="featured-icon-ok" aria-hidden="true">✓ OK</span>
+   </button>
+   <div class="emoji-tray" role="group" aria-label="Other suggested icons"><div id="listingEmojiTray"></div></div>
+   <label class="listing-icon-search"><span class="visually-hidden">Search Icons</span><span class="listing-search-glass" aria-hidden="true"></span><input id="listingIconSearch" type="search" placeholder="Search Icons" enterkeyhint="search" autocomplete="off" maxlength="80"></label>
    <label class="emoji-category">Icon category<select id="listingIconGroup"><option value="">All icons</option></select></label>
    <div id="listingIcons" class="emoji-catalogue" role="group" aria-label="Icon catalogue"><div class="emoji-rows"></div></div>
    <p id="listingEmojiEmpty" class="field-hint" role="status" hidden>No matching icons.</p>

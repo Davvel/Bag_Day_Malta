@@ -10,7 +10,7 @@ export function listingEmojiPicker(panel,onSelect){
  const viewport=panel.querySelector('#listingIcons'), rows=viewport.firstElementChild;
  const category=panel.querySelector('#listingIconGroup'), search=panel.querySelector('#listingIconSearch');
  const tray=panel.querySelector('#listingEmojiTray');
- const current=panel.querySelector('#currentListingIcon'),label=panel.querySelector('#currentListingIconLabel');
+ const current=panel.querySelector('#currentListingIcon');
  const confirm=panel.querySelector('#confirmListingIcon');
  let entries=[],titleMatches=[],searchMatches=[],selected='',windowKey='',columns=1;
  category.append(...GROUPS.map(group=>new Option(group,group)));
@@ -80,9 +80,7 @@ export function listingEmojiPicker(panel,onSelect){
   titleMatches=matches;
   selected=symbol;
   current.textContent=selected;
-  current.hidden=!selected;
-  label.textContent=selected?'Selected icon':'No icon selected';
-  confirm.disabled=!selected;
+  confirm.hidden=!selected;
   search.value='';
   category.value='';
   update();
