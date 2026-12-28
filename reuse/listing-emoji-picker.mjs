@@ -85,5 +85,5 @@ export function listingEmojiPicker(panel,onSelect){
   category.value='';
   update();
  }
- return {open,selection:()=>selected,disconnect:()=>observer.disconnect()};
+ return {open,disconnect:()=>observer.disconnect()};
 }

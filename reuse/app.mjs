@@ -6,7 +6,7 @@ import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mj
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.453';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
-import {listingEmojiPicker} from './listing-emoji-picker.mjs?v=1.1.464';
+import {listingEmojiPicker} from './listing-emoji-picker.mjs?v=1.1.466';
 import {listingEmojiMatches,listingEmojiSuggestions} from './item-dictionary.mjs?v=1.1.463';
 import {newestFirst} from './item-dates.mjs?v=1.1.252';
 import {titleIcons} from './title-icons.mjs?v=1.1.252';
@@ -278,9 +278,10 @@ function itemForm(old,reservation){
  const savedPrice=old?.asking_price;
  const savedPaid=Number.isInteger(savedPrice)&&savedPrice>=1&&savedPrice<=999;
  let photo=old?.photo_jpeg||null, icon=photo?'':splitEmojis(old?.item_emojis||'')[0]||'', step=0, preparing=false;
+ let iconChosen=Boolean(icon);
  const panels=[
   `<label>Short item name<input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"></label><p class="field-hint">Second-hand items only.</p>`,
-  `<div class="wizard-visual"><label class="wizard-camera wizard-choice"><span class="wizard-choice-symbol" aria-hidden="true">📷</span><span id="listingPhotoLabel">Take a photo</span><span id="listingPhotoSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-controls="listingIconPicker" aria-expanded="false"><span class="wizard-choice-symbol" id="listingIconSuggestion" aria-hidden="true">🐱</span><span>Choose an icon</span> <span id="listingIconSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span></button></div><div id="listingVisual" class="wizard-preview" role="status"></div>`,
+  `<div class="wizard-visual"><label class="wizard-camera wizard-choice"><span class="wizard-choice-symbol" aria-hidden="true">📷</span><span id="listingPhotoLabel">Take a photo</span><span id="listingPhotoSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-controls="listingIconPicker" aria-expanded="false"><span class="wizard-choice-symbol" id="listingIconSuggestion" aria-hidden="true">🐱</span><span>Change Icon</span> <span id="listingIconSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span></button></div><div id="listingVisual" class="wizard-preview" role="status"></div>`,
   `<div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" autocomplete="off" required> Free</label><label><input type="radio" name="priceMode" value="paid" autocomplete="off" required> Set a price</label></div><label id="listingPriceLabel" ${savedPaid?'':'hidden'}>Asking price (€)<input type="text" id="listingPrice" inputmode="numeric" autocomplete="off" aria-describedby="listingPriceHint" value="${savedPaid?savedPrice:''}"><span id="listingPriceHint" class="field-hint" role="status" hidden></span></label>`,
   `<label>Description<textarea name="description" rows="3" maxlength="500">${esc(old?.description||'')}</textarea></label>${attributeFields()}`,
   `<label>Locality<select name="locality_id" required><option value="">Choose a locality</option>${choices(old?.locality_id||homeListingLocality)}</select></label><div class="listing-phone-field"><label for="phone">Phone number</label><div class="listing-phone-row"><button type="button" class="quiet listing-country" id="listingCountry" aria-controls="listingCountryPicker" aria-expanded="false"><span class="listing-country-flag" aria-hidden="true"></span><span class="listing-country-name"></span><strong></strong><span class="listing-country-chevron" aria-hidden="true"></span></button><input id="phone" type="tel" inputmode="tel" autocomplete="tel-national" required maxlength="32" aria-describedby="listingPhoneHint listingPhoneWarning"></div><p id="listingPhoneWarning" class="field-hint listing-phone-warning" role="status" hidden></p><p id="listingPhoneHint" class="field-hint">Use a WhatsApp number so buyers can message you. Share pickup details in the private chat.</p></div>`
@@ -399,9 +400,9 @@ function itemForm(old,reservation){
   steps.forEach((section,i)=>section.hidden=index!==i);
   if(index===1){
    titleMatches=listingEmojiMatches(title.value);
-   $('#listingIconSuggestion').textContent=icon||titleMatches[0]?.symbol||'🐱';
-  }
-  syncProgress();
+   if(!photo&&!iconChosen)icon=listingEmojiSuggestions(titleMatches)[0].symbol;
+   preview();
+  }else syncProgress();
   $('#wizardStepCount').textContent=`Step ${index+1} of ${steps.length}`;
   backButton.disabled=index===0;
   const final=index===steps.length-1;
@@ -434,15 +435,15 @@ function itemForm(old,reservation){
   if(preparing||!pickerPanel.hidden)return;
   showPane(pickerPanel,chooseIcon,true);
   pickerPanel.querySelector('.listing-picker-content').scrollTop=0;
-  picker.open(titleMatches,photo?'':icon||listingEmojiSuggestions(titleMatches)[0].symbol);
+  picker.open(titleMatches,icon);
   $('#closeListingPicker').focus({preventScroll:true});
  };
  function closePicker(selected){
   showPane(pickerPanel,chooseIcon,false);
   chooseIcon.focus({preventScroll:true});
-  if(selected){icon=selected;photo=null;$('#listingPhoto').value='';preview()}
+  if(selected){icon=selected;iconChosen=true;photo=null;$('#listingPhoto').value='';preview()}
  }
- $('#closeListingPicker').onclick=()=>closePicker(picker.selection());
+ $('#closeListingPicker').onclick=()=>closePicker();
  $('#listingIconSearch').onkeydown=event=>{
   if(event.key==='Enter'&&!event.isComposing)event.preventDefault();
  };
