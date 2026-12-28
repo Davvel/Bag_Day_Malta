@@ -140,7 +140,6 @@ function bindContacts(container,item){
  }
 }
 function openDetails(item){
- detailsDialog.oncancel=null;
  const ownItem=me?.items?.find(own=>own.item_id===item.item_id);
  const owned=!!ownItem;if(owned)item=ownItem;
  const link=null;
@@ -181,47 +180,39 @@ function openDetails(item){
  if(!owned)track('reuse_item_open',{has_phone:hasPhone(item)?1:0,has_url:link?1:0});
 }
 function confirmEndItem(item,action,trigger){
- if(loading||$('#endItemConfirm'))return;
+ const popup=$('#endItemConfirm');
+ if(loading||popup.open)return;
  const taken=action==='TAKEN';
  const endWord=listingEndWord(item);
- const controls=trigger.closest('.item-actions');
- controls.insertAdjacentHTML('afterend',`<section id="endItemConfirm" role="group" aria-labelledby="endItemTitle" aria-describedby="endItemSummary">
-  <h3 id="endItemTitle">${taken?`Mark this item as ${endWord}?`:'Withdraw this item?'}</h3>
-  <p id="endItemSummary">The listing cannot be recovered.</p>
-  <p id="endItemError" class="notice" role="alert" hidden></p>
-  <div class="form-actions"><button type="button" class="quiet" id="cancelEndItem">Cancel</button><button type="button" id="confirmEndItem">${taken?`Mark as ${endWord}`:'Withdraw'}</button></div>
- </section>`);
- controls.hidden=true;
- const panel=$('#endItemConfirm'),approve=$('#confirmEndItem'),cancel=$('#cancelEndItem');
- const close=$('#closeDetails'),error=$('#endItemError');
+ const approve=$('#confirmEndItem'),cancel=$('#cancelEndItem'),error=$('#endItemError');
+ $('#endItemTitle').textContent=taken?`Mark this item as ${endWord}?`:'Withdraw this item?';
+ approve.textContent=taken?`Mark as ${endWord}`:'Withdraw';
+ error.hidden=true;
  cancel.onclick=()=>{
-  detailsDialog.oncancel=null;
-  panel.remove();
-  controls.hidden=false;
+  popup.close();
   trigger.focus();
  };
- detailsDialog.oncancel=event=>{
+ popup.oncancel=event=>{
   event.preventDefault();
   if(!approve.disabled)cancel.click();
  };
  approve.onclick=()=>run(async()=>{
   error.hidden=true;
-  close.disabled=cancel.disabled=true;
+  cancel.disabled=true;
   try{
    await request('/reuse/items/'+encodeURIComponent(item.item_id),{method:'PATCH',body:{action,revision:item.revision}});
    track(taken?'reuse_item_taken':'reuse_item_withdrawn');
-   detailsDialog.oncancel=null;
+   popup.close();
    detailsDialog.close();
    await mine();
    message(taken?`Marked as ${endWord}. Thank you for passing it on.`:'Your item has been withdrawn.');
   }catch(err){
-   if(!detailsDialog.open)throw err;
+   if(!popup.open)throw err;
    error.textContent=err.message;
    error.hidden=false;
-  }finally{close.disabled=cancel.disabled=false}
+  }finally{cancel.disabled=false}
  },approve);
- panel.scrollIntoView({block:'nearest'});
- cancel.focus();
+ popup.showModal();
 }
 function bindListingHelp(){
  const control=$('.add-item-control'),help=$('#listingLimitHelp'),tip=$('#listingLimitTip');let pinned=false;
@@ -583,7 +574,7 @@ itemDialog.addEventListener('cancel',event=>{
  itemDialog.querySelector('.wizard-pane:not([hidden]) .bag-close')?.click();
 });
 $('#closeListingVisual').onclick=()=>$('#listingVisualDialog').close();
-for(const dialog of [detailsDialog,loginDialog])dialog.addEventListener('click',e=>{if(e.target!==dialog||dialog===detailsDialog&&$('#closeDetails')?.disabled)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()});
+for(const dialog of [detailsDialog,loginDialog])dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()});
 start();
 
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('../service-worker.js',{updateViaCache:'none'}).catch(()=>{}));
