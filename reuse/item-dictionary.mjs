@@ -1,4 +1,8 @@
-export const ITEM_DICTIONARY = [
+import {EMOJI_GROUPS} from './emoji-catalogue.mjs?v=1.1.454';
+import {isEmoji,emojiCandidates} from './custom-emoji.mjs?v=1.1.252';
+import {EMOJI_PALETTE} from './emoji-palette.mjs?v=1.1.252';
+
+const ITEM_DICTIONARY = [
  ['🍳', 'Cooker or hob', 'cooker stove hob cooktop induction cooker forn tal gass kuker'],
  ['♨️', 'Oven or air fryer', 'convection cooker convection oven air fryer oven toaster oven microwave forn microwave'],
  ['💡', 'Lamp', 'lamp lamp shade desk lamp bedside lamp floor lamp lampa bozza dawl'],
@@ -31,23 +35,58 @@ export const ITEM_DICTIONARY = [
 const normalise = text => text.toLowerCase().normalize('NFD')
  .replace(/\p{M}/gu,'').replaceAll('ħ','h').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
-export function listingEmojiMatches(query, palette, custom){
+export const GROUPS=['Objects','Activities','Food & Drink','Travel & Places','Animals & Nature','Symbols','Smileys & Emotion','People & Body','Flags'];
+const key=symbol=>symbol.replaceAll('\uFE0F','');
+const curated=new Map(ITEM_DICTIONARY.map(([symbol,name,aliases])=>[key(symbol),{name,aliases}]));
+const local=new Map(EMOJI_PALETTE.map(({symbol,name,keywords})=>[key(symbol),[name,keywords].filter(Boolean).join(' ')]));
+const words=text=>normalise(text).split(' ').filter(Boolean);
+const stopWords=new Set(['a','an','the','for','with','and','of','old','new','used','small','large','ta','tal']);
+const wordPattern=/^\p{L}{4,}$/u;
+export const LISTING_EMOJIS=GROUPS.flatMap(group=>EMOJI_GROUPS[group].filter(([symbol])=>isEmoji(symbol)).map(([symbol,name])=>{
+ const item=curated.get(key(symbol));
+ const label=item?.name||name;
+ const terms=new Set(words([label,name,item?.aliases,local.get(key(symbol))].filter(Boolean).join(' ')));
+ return {symbol,name:label,group,terms,labelWords:words(label),aliasText:normalise(item?.aliases||''),curated:Boolean(item)};
+}));
+const bySymbol=new Map(LISTING_EMOJIS.map(entry=>[key(entry.symbol),entry]));
+const commonItems=['📦','🪑','👕','🧸','📚','🧰','🍽️','💡'].map(symbol=>bySymbol.get(key(symbol))).filter(Boolean);
+
+function oneTypo(a,b){
+ if(Math.abs(a.length-b.length)>1)return false;
+ let pos=0;
+ while(pos<a.length&&a[pos]===b[pos])pos++;
+ if(a.length===b.length)return a.slice(pos+1)===b.slice(pos+1)||
+  (a[pos]===b[pos+1]&&a[pos+1]===b[pos]&&a.slice(pos+2)===b.slice(pos+2));
+ return a.length>b.length?a.slice(pos+1)===b.slice(pos):a.slice(pos)===b.slice(pos+1);
+}
+
+export function listingEmojiMatches(query){
  const term=normalise(query);
- const entries=[
-  ...ITEM_DICTIONARY.map(([symbol,name,aliases])=>({symbol,name,aliases})),
-  ...palette.map(({symbol,name,group,keywords})=>({symbol,name,aliases:[group,keywords].filter(Boolean).join(' ')}))
- ];
- const ranked=entries.map(entry=>{
-  const name=normalise(entry.name), aliases=normalise(entry.aliases);
-  const score=!term?1:name===term?4:name.startsWith(term)?3:aliases.includes(term)?2:name.includes(term)?1:0;
-  return {entry,score};
- }).filter(match=>match.score>0&&(term||!query)).sort((a,b)=>b.score-a.score);
- const seen=new Set(custom);
- const matches=custom.map(symbol=>({symbol,name:palette.find(entry=>entry.symbol===symbol)?.name||'Pasted emoji'}));
- for(const {entry} of ranked){
-  if(seen.has(entry.symbol))continue;
-  seen.add(entry.symbol);
-  matches.push(entry);
+ const tokens=[...new Set(words(query).filter(word=>!stopWords.has(word)&&!/^[0-9]+$/u.test(word)))];
+ const pasted=emojiCandidates(query).map(symbol=>bySymbol.get(key(symbol))||{symbol,name:'Pasted emoji'});
+ if(!tokens.length)return pasted;
+ const ranked=[];
+ for(const entry of LISTING_EMOJIS){
+  let score=0;
+  for(const word of tokens){
+   if(entry.labelWords.includes(word))score+=10;
+   else if(entry.terms.has(word))score+=7;
+   else if(word.length>=3&&[...entry.terms].some(term=>term.startsWith(word)))score+=3;
+   else if(wordPattern.test(word)&&[...entry.terms].some(term=>oneTypo(term,word)))score+=1;
+  }
+  if(!score)continue;
+  if(entry.labelWords.join(' ')===term)score+=20;
+  if((' '+entry.aliasText+' ').includes(' '+term+' '))score+=18;
+  if(entry.curated)score+=2;
+  ranked.push({entry,score});
  }
- return matches;
+ return unique([...pasted,...ranked.sort((a,b)=>b.score-a.score).map(match=>match.entry)]);
+}
+
+function unique(entries){
+ return [...new Map(entries.map(entry=>[key(entry.symbol),entry])).values()];
+}
+
+export function listingEmojiSuggestions(title,matches=[]){
+ return unique([...matches.slice(0,1),...listingEmojiMatches(title).slice(0,8),...commonItems]).slice(0,8);
 }

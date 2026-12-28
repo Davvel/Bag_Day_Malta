@@ -3,10 +3,9 @@ import {REUSE_CONFIG} from './config.mjs?v=1.1.252';
 import {compressListingPhoto} from './listing-photo.mjs?v=1.1.427';
 import {titleLength,titleSlice} from './title-text.mjs?v=1.1.252';
 import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.252';
-import {EMOJI_PALETTE,splitEmojis} from './emoji-palette.mjs?v=1.1.252';
-import {emojiCandidates} from './custom-emoji.mjs?v=1.1.252';
+import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.453';
-import {listingEmojiMatches} from './item-dictionary.mjs?v=1.1.453';
+import {listingEmojiPicker} from './listing-emoji-picker.mjs?v=1.1.454';
 import {postedDate,postedShortDate,submittedTime,newestFirst} from './item-dates.mjs?v=1.1.252';
 import {titleIcons} from './title-icons.mjs?v=1.1.252';
 import {detectLocality,matchLocality} from './location.mjs?v=1.1.252';
@@ -272,16 +271,19 @@ function itemForm(old,reservation){
  const savedPaid=Number.isInteger(savedPrice)&&savedPrice>=1&&savedPrice<=999;
  let photo=old?.photo_jpeg||null, icon=photo?'':splitEmojis(old?.item_emojis||'')[0]||'', step=0, preparing=false;
  const panels=[
-  `<div class="wizard-title-actions"><label for="listingTitle">Short item name</label></div><input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"><p class="field-hint">Second-hand items only.</p>`,
-  `<div class="wizard-visual"><label class="wizard-camera wizard-choice"><span id="listingPhotoLabel">Take a photo</span><span id="listingPhotoSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-expanded="false" aria-controls="listingIconPicker">Choose an emoji <span id="listingEmojiSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span></button></div><div id="listingVisual" class="wizard-preview" role="status"></div><div id="listingIconPicker" hidden><div id="listingIcons" class="emoji-palette"></div><label>Search or paste an emoji<input id="listingIconSearch" type="search" enterkeyhint="search" autocomplete="off"></label></div>`,
+  `<label>Short item name<input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"></label><p class="field-hint">Second-hand items only.</p>`,
+  `<div class="wizard-visual"><label class="wizard-camera wizard-choice"><span id="listingPhotoLabel">Take a photo</span><span id="listingPhotoSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-expanded="false" aria-controls="listingIconPicker">Choose an emoji <span id="listingEmojiSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span></button></div><div id="listingVisual" class="wizard-preview" role="status"></div><div id="listingIconPicker" hidden><label class="emoji-category">Emoji category<select id="listingIconGroup"><option value="">All emojis</option></select></label><div id="listingIcons" class="emoji-catalogue" role="group" aria-label="Emoji catalogue"><div class="emoji-rows"></div></div><p id="listingEmojiEmpty" class="field-hint" role="status" hidden>No matching emojis.</p><div class="emoji-tray"><h4>Suggested emojis</h4><div id="listingEmojiTray"></div></div><label>Search or paste an emoji<input id="listingIconSearch" type="search" enterkeyhint="search" autocomplete="off" maxlength="80"></label></div>`,
   `<div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" autocomplete="off" required> Free</label><label><input type="radio" name="priceMode" value="paid" autocomplete="off" required> Set a price</label></div><label id="listingPriceLabel" ${savedPaid?'':'hidden'}>Asking price (€)<input type="text" id="listingPrice" inputmode="numeric" autocomplete="off" aria-describedby="listingPriceHint" value="${savedPaid?savedPrice:''}"><span id="listingPriceHint" class="field-hint" role="status" hidden></span></label>`,
   `<label>Description <span class="muted">optional</span><textarea name="description" rows="3" maxlength="500">${esc(old?.description||'')}</textarea></label>${attributeFields()}`,
   `<label>Locality<select name="locality_id" required><option value="">Choose a locality</option>${choices(old?.locality_id||homeListingLocality)}</select></label><label>Phone number<input id="phone" name="contact_phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="32" value="${esc(old?.contact_phone||me.contributor?.contact_phone||'')}" placeholder="9912 3456"><span class="field-hint">Use a WhatsApp number so buyers can message you. Share pickup locations and personal details in the private chat.</span></label>`
  ];
  const headings=['Name your item','Show your item','Choose a price','More details','Choose a locality'];
  const stages=['Title','Image','Price','Finalise'];
- itemDialog.innerHTML=`<header class="bagday-dialog-header wizard-titlebar"><h2 id="itemTitle" title="${old?'Edit your item':'Sell an item you no longer need'}">${old?'Edit your item':'Sell an item you no longer need'}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header>${itemRef?`<p class="listing-reference wizard-item-ref">Item ref: ${esc(itemRef)}</p>`:''}<ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol><form id="itemForm" novalidate>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}<p id="itemError" class="notice" role="alert" hidden></p><div class="form-actions wizard-navigation"><button type="button" class="quiet" id="wizardBack" hidden>‹ Back</button><button id="wizardNext">Next ›</button></div></form>`;
- const form=$('#itemForm'),steps=[...form.querySelectorAll('.wizard-step')],next=$('#wizardNext'),error=$('#itemError');
+ const navigation=position=>`<div class="wizard-navigation wizard-navigation-${position}" role="group" aria-label="${position==='top'?'Top':'Bottom'} wizard controls"><button type="button" class="quiet" data-wizard-back>‹ Back</button><button type="submit" data-wizard-next>Next ›</button></div>`;
+ itemDialog.innerHTML=`<header class="bagday-dialog-header wizard-titlebar"><h2 id="itemTitle" title="${old?'Edit your item':'Sell an item you no longer need'}">${old?'Edit your item':'Sell an item you no longer need'}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header>${itemRef?`<p class="listing-reference wizard-item-ref">Item ref: ${esc(itemRef)}</p>`:''}<ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol><form id="itemForm" novalidate>${navigation('top')}<p id="itemError" class="notice" role="alert" hidden></p>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}${navigation('bottom')}</form>`;
+ const form=$('#itemForm'),steps=[...form.querySelectorAll('.wizard-step')],error=$('#itemError');
+ const backButtons=[...form.querySelectorAll('[data-wizard-back]')];
+ const nextButtons=[...form.querySelectorAll('[data-wizard-next]')];
  const title=$('#listingTitle');
  const markers=[...itemDialog.querySelectorAll('.wizard-progress button')];
  const price=$('#listingPrice'),priceHint=$('#listingPriceHint');
@@ -331,7 +333,10 @@ function itemForm(old,reservation){
   priceHint.hidden=true;
  });
  const collectAttributes=bindAttributes(old);
- const showError=text=>{error.textContent=text;error.hidden=!text};
+ const showError=text=>{
+  error.textContent=text;error.hidden=!text;
+  if(text)error.scrollIntoView({block:'nearest'});
+ };
  function syncProgress(){
   const ready=steps.map((_,index)=>valid(index));
   const stage=Math.min(step,stages.length-1);
@@ -347,24 +352,28 @@ function itemForm(old,reservation){
   });
  }
  markers.forEach((marker,index)=>marker.onclick=()=>{
+  if(loading||preparing)return;
   const missing=index===stages.length-1?steps.findIndex((_,position)=>!valid(position)):-1;
   const target=index<stages.length-1?index:missing===-1?steps.length-1:missing;
   if(target!==step)showStep(target);
  });
  function showStep(index){
+  const previous=steps[step];
+  if(previous!==steps[index])delete previous.dataset.direction;
+  steps[index].dataset.direction=index<step?'back':'forward';
   step=index;showError('');
   steps.forEach((section,i)=>section.hidden=index!==i);
+  if(index===1&&!photo&&!icon&&$('#listingIconPicker').hidden)showEmojiPicker(true);
+  else if(index===1&&!$('#listingIconPicker').hidden)picker.update();
   syncProgress();
-  const navigation=form.querySelector('.wizard-navigation');
-  (index===0?form.querySelector('.wizard-title-actions'):navigation).append(next);
-  navigation.hidden=index===0;
-  $('#wizardBack').hidden=index===0;
-  next.textContent=index===steps.length-1?(old?'Save changes':'Publish item'):'Next ›';
-  itemDialog.scrollTop=0;steps[index].querySelector('h3').focus();
+  for(const back of backButtons)back.disabled=index===0;
+  for(const next of nextButtons)next.textContent=index===steps.length-1?(old?'Save changes':'Publish item'):'Next ›';
+  itemDialog.scrollTop=0;steps[index].querySelector('h3').focus({preventScroll:true});
  }
  function preview(){
   $('#listingVisual').innerHTML=photo?`<img alt="Item photo preview" src="data:image/jpeg;base64,${esc(photo)}">`:icon?`<span aria-label="Selected icon">${esc(icon)}</span>`:'';
   $('#listingPhotoLabel').textContent=photo?'Replace photo':'Take a photo';
+  picker.setSelection(icon);
   syncImageChoices();
   syncProgress();
  }
@@ -380,29 +389,28 @@ function itemForm(old,reservation){
   $('#listingIconPicker').hidden=!open;
   $('#chooseListingIcon').setAttribute('aria-expanded',String(open));
   syncImageChoices();
+  if(open)picker.update();
  }
- function icons(){
-  const query=$('#listingIconSearch').value.trim();
-  const matches=listingEmojiMatches(query,EMOJI_PALETTE,emojiCandidates(query));
-  $('#listingIcons').innerHTML=matches.map(({symbol,name})=>`<button type="button" aria-label="Choose ${esc(name)}" data-icon="${esc(symbol)}"><span aria-hidden="true">${esc(symbol)}</span><small>${esc(name)}</small></button>`).join('')||'<p>No matching emojis.</p>';
- }
- $('#chooseListingIcon').onclick=()=>{
-  const open=$('#listingIconPicker').hidden;
-  showEmojiPicker(open);
-  if(open)icons();
- };
- $('#listingIconSearch').oninput=icons;
+ const picker=listingEmojiPicker($('#listingIconPicker'),{
+  title:()=>title.value,
+  onSelect:symbol=>{
+   if(preparing)return;
+   icon=symbol;photo=null;$('#listingPhoto').value='';preview();
+  }
+ });
+ itemDialog.addEventListener('close',picker.disconnect,{once:true});
+ $('#chooseListingIcon').onclick=()=>showEmojiPicker($('#listingIconPicker').hidden);
  $('#listingIconSearch').onkeydown=event=>{if(event.key==='Enter'&&!event.isComposing)event.preventDefault()};
- $('#listingIcons').onclick=event=>{
-  const button=event.target.closest('button[data-icon]');if(!button)return;
-  icon=button.dataset.icon;photo=null;$('#listingPhoto').value='';showEmojiPicker(false);preview();$('#chooseListingIcon').focus();
- };
+ function pauseNavigation(paused){
+  for(const back of backButtons)back.disabled=paused||step===0;
+  for(const next of nextButtons)next.disabled=paused;
+ }
  $('#listingPhoto').onchange=async event=>{
   const file=event.target.files?.[0];if(!file)return;
-  preparing=true;next.disabled=true;$('#chooseListingIcon').disabled=true;showError('');syncProgress();
+  preparing=true;pauseNavigation(true);$('#chooseListingIcon').disabled=true;showError('');syncProgress();
   try{const encoded=await compressListingPhoto(file);if(!form.isConnected)return;photo=encoded;icon='';showEmojiPicker(false);preview()}
   catch(err){if(form.isConnected)showError(err.message)}
-  finally{preparing=false;if(form.isConnected){next.disabled=false;$('#chooseListingIcon').disabled=false;event.target.value='';syncProgress()}}
+  finally{preparing=false;if(form.isConnected){pauseNavigation(false);$('#chooseListingIcon').disabled=false;event.target.value='';syncProgress()}}
  };
  form.onchange=event=>{
   if(event.target.name!=='priceMode')return;
@@ -416,7 +424,27 @@ function itemForm(old,reservation){
  };
  form.addEventListener('input',syncProgress);
  $('#closeItemWizard').onclick=()=>itemDialog.close();
- $('#wizardBack').onclick=()=>showStep(step-1);
+ const goBack=()=>{if(!loading&&!preparing&&step>0)showStep(step-1)};
+ for(const back of backButtons)back.onclick=goBack;
+ let touchStart=null;
+ form.addEventListener('touchstart',event=>{
+  touchStart=null;
+  if(event.touches.length!==1||event.target.closest('input, textarea, select, label, button, [contenteditable], #listingIconPicker'))return;
+  const {identifier,clientX,clientY}=event.touches[0];
+  touchStart={identifier,clientX,clientY,time:event.timeStamp};
+ },{passive:true});
+ form.addEventListener('touchcancel',()=>{touchStart=null},{passive:true});
+ form.addEventListener('touchend',event=>{
+  const start=touchStart;
+  touchStart=null;
+  if(!start||event.timeStamp-start.time>750||loading||preparing||window.BAG_DAY_VIEWPORT?.gesturesBlocked())return;
+  const touch=[...event.changedTouches].find(touch=>touch.identifier===start.identifier);
+  if(!touch)return;
+  const x=touch.clientX-start.clientX,y=touch.clientY-start.clientY;
+  if(Math.abs(x)<52||Math.abs(x)<1.6*Math.abs(y)||String(window.getSelection()))return;
+  if(x>0)goBack();
+  else if(step<steps.length-1)form.requestSubmit();
+ },{passive:true});
  function valid(index,report=false){
   title.setCustomValidity(!title.value.trim()||titleLength(title.value)>titleLimit?`Enter a title of 1 to ${titleLimit} characters.`:'');
   if(index===1&&!photo&&!icon){if(report)showError('Choose one photo or icon.');return false}
@@ -445,7 +473,7 @@ function itemForm(old,reservation){
    valid(missing,true);
    return;
   }
-  loading=true;next.disabled=true;showError('');
+  loading=true;pauseNavigation(true);showError('');
   const values=Object.fromEntries(new FormData(form));
   const body={title:values.title,description:values.description,locality_id:values.locality_id,contact_phone:values.contact_phone,asking_price:priceMode==='free'?0:Number(price.value),item_emojis:icon,photo_jpeg:photo,...collectAttributes(),...(old?{revision:old.revision,external_url:old.external_url||undefined}:{item_id:reservation.item_id,reservation:reservation.reservation})};
   try{
@@ -453,7 +481,7 @@ function itemForm(old,reservation){
    const result=await request('/reuse/items'+(old?'/'+encodeURIComponent(old.item_id):''),{method:old?'PATCH':'POST',body});
    itemDialog.close();await mine();message(result.publication_pending?'Your item is saved. Its public update is pending.':'');
   }catch(err){failed(old?'edit':'create',err);showError(err.message)}
-  finally{loading=false;next.disabled=false}
+  finally{loading=false;pauseNavigation(false)}
  };
  preview();if(!itemDialog.open)itemDialog.showModal();showStep(0);
 }
