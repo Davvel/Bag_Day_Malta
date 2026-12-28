@@ -1,13 +1,13 @@
-import {showUntilFromExpiry,maltaDate} from './show-until.mjs?v=1.1.427';
+import {daysUntilDeletion,maltaDate} from './show-until.mjs?v=1.1.456';
 import {REUSE_CONFIG} from './config.mjs?v=1.1.252';
 import {compressListingPhoto} from './listing-photo.mjs?v=1.1.427';
-import {titleLength,titleSlice} from './title-text.mjs?v=1.1.252';
+import {TITLE_MIN,TITLE_MAX,titleLength,titleSlice} from './title-text.mjs?v=1.1.456';
 import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.252';
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.453';
 import {listingEmojiPicker} from './listing-emoji-picker.mjs?v=1.1.455';
 import {listingEmojiMatches,listingEmojiSuggestions} from './item-dictionary.mjs?v=1.1.455';
-import {postedDate,postedShortDate,submittedTime,newestFirst} from './item-dates.mjs?v=1.1.252';
+import {newestFirst} from './item-dates.mjs?v=1.1.252';
 import {titleIcons} from './title-icons.mjs?v=1.1.252';
 import {detectLocality,matchLocality} from './location.mjs?v=1.1.252';
 const $=s=>document.querySelector(s),content=$('#content'),loginDialog=$('#signinDialog'),itemDialog=$('#itemDialog'),detailsDialog=$('#detailsDialog');
@@ -22,7 +22,6 @@ const publicURL=value=>{try{const u=new URL(value);return ['https:','http:'].inc
 const track=(name,params={})=>window.BAG_DAY_ANALYTICS?.event(name,params);
 const contactStats=item=>({has_phone:item.contact_phone?1:0,has_url:item.external_url?1:0,contact_type:item.contact_phone?(item.external_url?'both':'phone'):'url'});
 const failed=(operation,e)=>track('reuse_action_error',{operation,status_code:Number(e.status)||0});
-const date=s=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Malta',day:'numeric',month:'short',year:'numeric'}).format(new Date(s));
 const choices=(selected='')=>localities.map(l=>`<option value="${esc(l.locality_id)}" ${l.locality_id===selected?'selected':''}>${esc(l.name)}</option>`).join('');
 function message(s){$('#message').textContent=s;$('#message').hidden=!s;const detail=detailsDialog.querySelector('#detailError');if(detailsDialog.open&&detail){detail.textContent=s;detail.hidden=!s}}
 function account(){const signed=!!me;$('#signin').hidden=signed;$('#signout').hidden=!signed;$('#mineTab').hidden=!signed;$('#mineTab').textContent='My Items'}
@@ -103,18 +102,23 @@ function symbolMark(item,detail=false){
 function titleText(item,title=itemTitle(item)){return esc(title)}
 function itemMetadata(item,owned=false,detail=false){
  const place=item.locality_name||localities.find(l=>l.locality_id===item.locality_id)?.name||'Locality unavailable';
- const owner=ownerName(item,owned),posted=postedDate(item),submitted=submittedTime(item);
- return `${!owned||detail?`<span class="item-owner">${owner?'By '+esc(owner):'Owner unavailable'}</span>`:''}<span class="item-place"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M15.5 8c0 4-5.5 9-5.5 9S4.5 12 4.5 8a5.5 5.5 0 1 1 11 0Z"/><circle cx="10" cy="8" r="1.8"/></svg>${esc(place)}</span>${!owned||detail?`<time class="item-date" ${submitted!==null?`datetime="${new Date(submitted).toISOString()}" aria-label="Submitted ${esc(posted)}" title="Submitted ${esc(posted)}"`:''}>${esc(posted?(detail?'Submitted '+posted:postedShortDate(item)):'Date unavailable')}</time>`:''}${!detail&&item.item_condition?`<span class="item-condition">${esc(ATTRIBUTES[0].options.find(o=>o[0]===item.item_condition)?.[1]||'')}</span>`:''}`;
+ const owner=ownerName(item,owned);
+ return `${!owned||detail?`<span class="item-owner">${owner?'By '+esc(owner):'Owner unavailable'}</span>`:''}<span class="item-place"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M15.5 8c0 4-5.5 9-5.5 9S4.5 12 4.5 8a5.5 5.5 0 1 1 11 0Z"/><circle cx="10" cy="8" r="1.8"/></svg>${esc(place)}</span>${!detail&&item.item_condition?`<span class="item-condition">${esc(ATTRIBUTES[0].options.find(o=>o[0]===item.item_condition)?.[1]||'')}</span>`:''}`;
 }
 function approvalLabel(item){
  if(item.report_hidden)return '<span class="approval-label">Hidden after reports</span>';
  const labels={PENDING:'Waiting For Approval',REJECTED:'Rejected'};
  return labels[item.status]?`<span class="approval-label approval-${item.status.toLowerCase()}">${labels[item.status]}</span>`:'';
 }
-function remainingDays(item){const end=showUntilFromExpiry(item.delete_at),today=maltaDate();if(!end)return 'Remaining days unavailable';const days=Math.max(0,Math.round((Date.parse(end+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000));return days===0?'Last day':'Remaining days: '+days}
-const shortExpiry=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Malta',day:'numeric',month:'short'});
-function itemRow(item,owned=false){return `<article class="reuse-list-card"><button type="button" class="item-row" data-item-id="${esc(item.item_id)}" aria-haspopup="dialog">${symbolMark(item)}<span class="item-copy"><span class="item-description listing-title-line" title="${titleText(item)}">${item.asking_price?'':priceBadge(item)+'<wbr>'}${titleText(item)}${item.asking_price?' '+priceBadge(item):''}</span><span class="item-meta">${itemMetadata(item,owned)}${owned?`<span class="item-show-until">Show until ${esc(shortExpiry.format(new Date(showUntilFromExpiry(item.delete_at)+'T12:00:00Z')))}</span>`+approvalLabel(item):`<span class="remaining-days" data-delete-at="${esc(item.delete_at)}">${remainingDays(item)}</span>`}</span></span><span class="item-chevron" aria-hidden="true">›</span></button>${!owned&&hasPhone(item)?contactButtons():''}</article>`}
-function refreshItemAges(){for(const label of document.querySelectorAll('.remaining-days[data-delete-at]'))label.textContent=remainingDays({delete_at:label.dataset.deleteAt})}
+function deletionLabel(value,today){return 'Days until deletion: '+(daysUntilDeletion(value,today)??'unavailable')}
+function deletionCountdown(item,className=''){
+ return `<span class="remaining-days${className?' '+className:''}" data-delete-at="${esc(item.delete_at)}">${deletionLabel(item.delete_at)}</span>`;
+}
+function itemRow(item,owned=false){return `<article class="reuse-list-card"><button type="button" class="item-row" data-item-id="${esc(item.item_id)}" aria-haspopup="dialog">${symbolMark(item)}<span class="item-copy"><span class="item-description listing-title-line" title="${titleText(item)}">${item.asking_price?'':priceBadge(item)+'<wbr>'}${titleText(item)}${item.asking_price?' '+priceBadge(item):''}</span><span class="item-meta">${itemMetadata(item,owned)}${deletionCountdown(item)}${owned?approvalLabel(item):''}</span></span><span class="item-chevron" aria-hidden="true">›</span></button>${!owned&&hasPhone(item)?contactButtons():''}</article>`}
+function refreshDeletionCountdowns(){
+ const today=maltaDate();
+ for(const label of document.querySelectorAll('.remaining-days[data-delete-at]'))label.textContent=deletionLabel(label.dataset.deleteAt,today);
+}
 function contactButtons(){
  return '<div class="reuse-quick-contact"><button type="button" class="quiet" data-reuse-contact="call"><span aria-hidden="true">☎</span> Call</button><button type="button" class="quiet" data-reuse-contact="whatsapp"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18 3.5 21l4.3-1a9 9 0 1 0-3-3Z"/><path d="M8 8c0 4 4 8 8 8l1-2.5-2.6-1.1-1 1c-1.7-.7-2.8-1.8-3.5-3.5l1-1L9.8 6.3Z"/></svg> Ask on WhatsApp</button></div>';
 }
@@ -135,7 +139,7 @@ function openDetails(item){
  const owned=!!ownItem;if(owned)item=ownItem;
  const link=null;
  const state=owned?(item.report_hidden?'HIDDEN AFTER REPORTS':item.status==='LIVE'?'':item.status==='PENDING'?'AWAITING APPROVAL':item.status):'';
- detailsDialog.innerHTML=`<header class="bagday-dialog-header"><h2 id="detailTitle" title="${titleText(item)}">${item.asking_price?'':priceBadge(item)+'<wbr>'}${titleText(item)}</h2><button type="button" id="closeDetails" class="bag-close" aria-label="Close item details"></button></header><div class="reuse-dialog-body"><div class="detail-price-row" ${!item.asking_price&&!state?'hidden':''}>${item.asking_price?priceBadge(item):''}${state?`<span class="pill ${owned&&item.status==='PENDING'?'pending':owned&&item.status==='REJECTED'?'rejected':''}">${esc(state)}</span>`:''}</div><div class="listing-detail-visual${hasListingPhoto(item)?' has-photo':''}"><button type="button" class="quiet listing-visual-button" id="openListingVisual" aria-label="Enlarge item image">${symbolMark(item,true)}</button></div><div class="detail-location item-meta">${itemMetadata(item,owned,true)}</div>${item.item_ref?`<p class="listing-reference">Item ref: ${esc(item.item_ref)}</p>`:''}<p class="detail-description">${esc(item.description||'')}</p>${attributeDetails(item)}<p class="detail-expiry">Show Until ${esc(date((item.show_until||showUntilFromExpiry(item.delete_at))+'T12:00:00Z'))}</p><p id="detailError" class="notice" role="alert" hidden></p>${owned&&item.decision_note?`<p class="notice small">${esc(item.decision_note)}</p>`:''}${!owned&&(hasPhone(item)||item.contact_phone)?`<div class="detail-contact" data-contact-id="${esc(item.item_id)}">${contactButtons()}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="detail-link" id="detailAdvert">Open original advert ↗</a>`:''}${!owned?`<div class="listing-report"><button type="button" id="openListingReport" class="quiet" aria-controls="listingReport">Report a fake or inappropriate listing</button><form id="listingReport" hidden><label>What’s wrong with this listing?<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button>Send report</button></form></div>`:''}${owned?`<div class="detail-actions"><div class="item-actions">${['LIVE','PENDING','REJECTED'].includes(item.status)?'<button type="button" class="quiet" id="editDetail">Edit</button>':''}${['LIVE','PENDING'].includes(item.status)?'<button type="button" id="takeDetail">Mark as taken</button><button type="button" class="quiet" id="withdrawDetail">Withdraw</button>':''}</div></div>`:''}</div>`;
+ detailsDialog.innerHTML=`<header class="bagday-dialog-header"><h2 id="detailTitle" title="${titleText(item)}">${item.asking_price?'':priceBadge(item)+'<wbr>'}${titleText(item)}</h2><button type="button" id="closeDetails" class="bag-close" aria-label="Close item details"></button></header><div class="reuse-dialog-body"><div class="detail-price-row" ${!item.asking_price&&!state?'hidden':''}>${item.asking_price?priceBadge(item):''}${state?`<span class="pill ${owned&&item.status==='PENDING'?'pending':owned&&item.status==='REJECTED'?'rejected':''}">${esc(state)}</span>`:''}</div><div class="listing-detail-visual${hasListingPhoto(item)?' has-photo':''}"><button type="button" class="quiet listing-visual-button" id="openListingVisual" aria-label="Enlarge item image">${symbolMark(item,true)}</button></div><div class="detail-location item-meta">${itemMetadata(item,owned,true)}</div>${item.item_ref?`<p class="listing-reference">Item ref: ${esc(item.item_ref)}</p>`:''}<p class="detail-description">${esc(item.description||'')}</p>${attributeDetails(item)}${deletionCountdown(item,'detail-expiry')}<p id="detailError" class="notice" role="alert" hidden></p>${owned&&item.decision_note?`<p class="notice small">${esc(item.decision_note)}</p>`:''}${!owned&&(hasPhone(item)||item.contact_phone)?`<div class="detail-contact" data-contact-id="${esc(item.item_id)}">${contactButtons()}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="detail-link" id="detailAdvert">Open original advert ↗</a>`:''}${!owned?`<div class="listing-report"><button type="button" id="openListingReport" class="quiet" aria-controls="listingReport">Report a fake or inappropriate listing</button><form id="listingReport" hidden><label>What’s wrong with this listing?<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button>Send report</button></form></div>`:''}${owned?`<div class="detail-actions"><div class="item-actions">${['LIVE','PENDING','REJECTED'].includes(item.status)?'<button type="button" class="quiet" id="editDetail">Edit</button>':''}${['LIVE','PENDING'].includes(item.status)?'<button type="button" id="takeDetail">Mark as taken</button><button type="button" class="quiet" id="withdrawDetail">Withdraw</button>':''}</div></div>`:''}</div>`;
  $('#closeDetails').onclick=()=>detailsDialog.close();
  $('#openListingVisual').onclick=()=>{
   $('#expandedListingVisual').innerHTML=symbolMark(item,true);
@@ -266,24 +270,23 @@ function bindAttributes(old){
 }
 function itemForm(old,reservation){
  track('reuse_item_form_open',{operation:old?'edit':'create'});
- const itemRef=old?.item_ref||reservation?.item_ref;
- const titleLimit=40;
+ itemDialog.setAttribute('aria-labelledby','itemTitle');
  const savedPrice=old?.asking_price;
  const savedPaid=Number.isInteger(savedPrice)&&savedPrice>=1&&savedPrice<=999;
  let photo=old?.photo_jpeg||null, icon=photo?'':splitEmojis(old?.item_emojis||'')[0]||'', step=0, preparing=false;
  const panels=[
   `<label>Short item name<input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"></label><p class="field-hint">Second-hand items only.</p>`,
-  `<div class="wizard-visual"><label class="wizard-camera wizard-choice"><span class="wizard-choice-symbol" aria-hidden="true">📷</span><span id="listingPhotoLabel">Take a photo</span><span id="listingPhotoSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-haspopup="dialog" aria-controls="listingIconPicker"><span class="wizard-choice-symbol" id="listingIconSuggestion" aria-hidden="true">🐱</span><span>Choose an icon</span> <span id="listingIconSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span></button></div><div id="listingVisual" class="wizard-preview" role="status"></div><p class="wizard-swipe-hint"><span aria-hidden="true">↔</span> Swipe left or right</p>`,
+  `<div class="wizard-visual"><label class="wizard-camera wizard-choice"><span class="wizard-choice-symbol" aria-hidden="true">📷</span><span id="listingPhotoLabel">Take a photo</span><span id="listingPhotoSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-controls="listingIconPicker" aria-expanded="false"><span class="wizard-choice-symbol" id="listingIconSuggestion" aria-hidden="true">🐱</span><span>Choose an icon</span> <span id="listingIconSelected" class="wizard-selected" hidden><span aria-hidden="true">✓</span><span class="visually-hidden"> Selected</span></span></button></div><div id="listingVisual" class="wizard-preview" role="status"></div>`,
   `<div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" autocomplete="off" required> Free</label><label><input type="radio" name="priceMode" value="paid" autocomplete="off" required> Set a price</label></div><label id="listingPriceLabel" ${savedPaid?'':'hidden'}>Asking price (€)<input type="text" id="listingPrice" inputmode="numeric" autocomplete="off" aria-describedby="listingPriceHint" value="${savedPaid?savedPrice:''}"><span id="listingPriceHint" class="field-hint" role="status" hidden></span></label>`,
   `<label>Description <span class="muted">optional</span><textarea name="description" rows="3" maxlength="500">${esc(old?.description||'')}</textarea></label>${attributeFields()}`,
   `<label>Locality<select name="locality_id" required><option value="">Choose a locality</option>${choices(old?.locality_id||homeListingLocality)}</select></label><label>Phone number<input id="phone" name="contact_phone" type="tel" inputmode="tel" autocomplete="tel" required maxlength="32" value="${esc(old?.contact_phone||me.contributor?.contact_phone||'')}" placeholder="9912 3456"><span class="field-hint">Use a WhatsApp number so buyers can message you. Share pickup locations and personal details in the private chat.</span></label>`
  ];
  const headings=['Name your item','Show your item','Choose a price','More details','Choose a locality'];
  const stages=['Title','Image','Price','Finalise'];
- const navigation=`<div class="wizard-navigation" role="group" aria-label="Wizard controls"><button type="button" class="quiet" data-wizard-back><span aria-hidden="true">&#8249;</span>Back</button><span class="wizard-item-ref">${itemRef?`Item ref <strong>${esc(itemRef)}</strong>`:''}</span><button type="submit" class="quiet" form="itemForm" data-wizard-next><span id="wizardNextLabel">Next</span><span id="wizardNextArrow" aria-hidden="true">&#8250;</span></button></div>`;
- itemDialog.innerHTML=`<div class="wizard-fixed"><header class="bagday-dialog-header wizard-titlebar"><h2 id="itemTitle" title="${old?'Edit your item':'Sell an item you no longer need'}">${old?'Edit your item':'Sell an item you no longer need'}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header><ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol>${navigation}</div><form id="itemForm" novalidate><p id="itemError" class="notice" role="alert" hidden></p>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}</form>
- <dialog id="listingIconPicker" aria-labelledby="listingIconPickerTitle">
-  <header class="bagday-dialog-header"><h2 id="listingIconPickerTitle">Choose an icon</h2><button type="button" class="bag-close" id="closeListingPicker" aria-label="Close icon picker" autofocus></button></header>
+ const navigation=`<div class="wizard-navigation" role="group" aria-label="Wizard controls"><button type="button" class="quiet" data-wizard-back><span aria-hidden="true">&#8249;</span>Back</button><span id="wizardStepCount" class="wizard-step-count" aria-live="polite"></span><button type="submit" class="quiet" form="itemForm" data-wizard-next><span id="wizardNextLabel">Next</span><span id="wizardNextArrow" aria-hidden="true">&#8250;</span></button></div>`;
+ itemDialog.innerHTML=`<div class="wizard-fixed"><header class="bagday-dialog-header wizard-titlebar"><h2 id="itemTitle" title="${old?'Edit your item':'Sell an item you no longer need'}">${old?'Edit your item':'Sell an item you no longer need'}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header><ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol></div><form id="itemForm" novalidate><p id="itemError" class="notice" role="alert" hidden></p>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}</form>${navigation}
+ <section id="listingIconPicker" aria-labelledby="listingIconPickerTitle" hidden>
+  <header class="bagday-dialog-header"><h2 id="listingIconPickerTitle">Choose an icon</h2><button type="button" class="bag-close" id="closeListingPicker" aria-label="Close icon picker"></button></header>
   <div class="listing-picker-content">
    <div class="emoji-tray"><h3>Suggested icons</h3><div id="listingEmojiTray"></div></div>
    <label>Search Icons<input id="listingIconSearch" type="search" enterkeyhint="search" autocomplete="off" maxlength="80"></label>
@@ -291,10 +294,12 @@ function itemForm(old,reservation){
    <div id="listingIcons" class="emoji-catalogue" role="group" aria-label="Icon catalogue"><div class="emoji-rows"></div></div>
    <p id="listingEmojiEmpty" class="field-hint" role="status" hidden>No matching icons.</p>
   </div>
- </dialog>`;
+ </section>`;
  const form=$('#itemForm'),steps=[...form.querySelectorAll('.wizard-step')],error=$('#itemError');
  const backButton=itemDialog.querySelector('[data-wizard-back]');
  const nextButton=itemDialog.querySelector('[data-wizard-next]');
+ const footer=nextButton.closest('.wizard-navigation');
+ const header=itemDialog.querySelector('.wizard-fixed');
  let titleMatches=[];
  const title=$('#listingTitle');
  const markers=[...itemDialog.querySelectorAll('.wizard-progress button')];
@@ -306,9 +311,9 @@ function itemForm(old,reservation){
   if(!text)return;
   const start=title.selectionStart,end=title.selectionEnd;
   const before=title.value.slice(0,start),after=title.value.slice(end);
-  if(titleLength(before+text+after)<=titleLimit)return;
+  if(titleLength(before+text+after)<=TITLE_MAX)return;
   event.preventDefault();
-  const available=Math.max(0,titleLimit-titleLength(before+after));
+  const available=Math.max(0,TITLE_MAX-titleLength(before+after));
   const accepted=titleSlice(text,available);
   if(!accepted)return;
   title.setRangeText(accepted,start,end,'end');
@@ -318,7 +323,7 @@ function itemForm(old,reservation){
   if(event.cancelable&&!event.isComposing)limitTitleInsertion(event,event.data);
  });
  title.addEventListener('paste',event=>limitTitleInsertion(event,event.clipboardData?.getData('text')));
- function limitTitleValue(){if(titleLength(title.value)>titleLimit)title.value=titleSlice(title.value,titleLimit)}
+ function limitTitleValue(){if(titleLength(title.value)>TITLE_MAX)title.value=titleSlice(title.value,TITLE_MAX)}
  title.addEventListener('input',event=>{if(!event.isComposing)limitTitleValue()});
  title.addEventListener('compositionend',()=>{limitTitleValue();syncProgress()});
  for(const radio of form.querySelectorAll('input[name="priceMode"]'))radio.checked=radio.value===priceMode;
@@ -351,6 +356,7 @@ function itemForm(old,reservation){
  };
  function syncProgress(){
   const ready=steps.map((_,index)=>valid(index));
+  nextButton.setAttribute('aria-disabled',String(preparing||!ready[step]));
   const stage=Math.min(step,stages.length-1);
   markers.forEach((marker,index)=>{
    const finalise=index===stages.length-1;
@@ -380,11 +386,11 @@ function itemForm(old,reservation){
    $('#listingIconSuggestion').textContent=titleMatches[0]?.symbol||'🐱';
   }
   syncProgress();
+  $('#wizardStepCount').textContent=`Step ${index+1} of ${steps.length}`;
   backButton.disabled=index===0;
   const final=index===steps.length-1;
   $('#wizardNextLabel').textContent=final?(old?'Save changes':'Publish item'):'Next';
   $('#wizardNextArrow').hidden=final;
-  nextButton.classList.toggle('wizard-submit',final);
   form.scrollTop=0;steps[index].querySelector('h3').focus({preventScroll:true});
  }
  function preview(){
@@ -397,25 +403,32 @@ function itemForm(old,reservation){
   $('#listingIconSelected').hidden=!icon;
   syncProgress();
  }
- const pickerDialog=$('#listingIconPicker');
- const picker=listingEmojiPicker(pickerDialog);
+ const pickerPanel=$('#listingIconPicker'),chooseIcon=$('#chooseListingIcon');
+ const picker=listingEmojiPicker(pickerPanel);
  itemDialog.addEventListener('close',picker.disconnect,{once:true});
- $('#chooseListingIcon').onclick=()=>{
-  if(preparing||pickerDialog.open)return;
-  pickerDialog.showModal();
+ function showPicker(open){
+  header.hidden=form.hidden=footer.hidden=open;
+  pickerPanel.hidden=!open;
+  chooseIcon.setAttribute('aria-expanded',String(open));
+  itemDialog.setAttribute('aria-labelledby',open?'listingIconPickerTitle':'itemTitle');
+ }
+ chooseIcon.onclick=()=>{
+  if(preparing||!pickerPanel.hidden)return;
+  showPicker(true);
+  pickerPanel.querySelector('.listing-picker-content').scrollTop=0;
   picker.open(titleMatches,photo?'':icon||listingEmojiSuggestions(titleMatches)[0].symbol);
+  $('#closeListingPicker').focus({preventScroll:true});
  };
  function closePicker(){
   const selected=picker.selection();
-  pickerDialog.close();
-  if(!selected||!itemDialog.open||!form.isConnected)return;
-  icon=selected;photo=null;$('#listingPhoto').value='';preview();
+  showPicker(false);
+  chooseIcon.focus({preventScroll:true});
+  if(selected){icon=selected;photo=null;$('#listingPhoto').value='';preview()}
  }
  $('#closeListingPicker').onclick=closePicker;
- pickerDialog.addEventListener('cancel',event=>{
-  event.preventDefault();
-  closePicker();
- });
+ $('#listingIconSearch').onkeydown=event=>{
+  if(event.key==='Enter'&&!event.isComposing)event.preventDefault();
+ };
  function pauseNavigation(paused){
   backButton.disabled=paused||step===0;
   nextButton.disabled=paused;
@@ -437,7 +450,10 @@ function itemForm(old,reservation){
   showError('');
   syncProgress();
  };
- form.addEventListener('input',syncProgress);
+ form.addEventListener('input',event=>{
+  syncProgress();
+  if(event.target===title&&title.validity.valid)showError('');
+ });
  $('#closeItemWizard').onclick=()=>itemDialog.close();
  const goBack=()=>{if(!loading&&!preparing&&step>0)showStep(step-1)};
  backButton.onclick=goBack;
@@ -461,7 +477,14 @@ function itemForm(old,reservation){
   else if(step<steps.length-1)form.requestSubmit();
  },{passive:true});
  function valid(index,report=false){
-  title.setCustomValidity(!title.value.trim()||titleLength(title.value)>titleLimit?`Enter a title of 1 to ${titleLimit} characters.`:'');
+  if(index===0){
+   const length=titleLength(title.value.trim());
+   const feedback=length<TITLE_MIN?`Enter at least ${TITLE_MIN} characters for the item name.`:
+    length>TITLE_MAX?`Enter no more than ${TITLE_MAX} characters for the item name.`:'';
+   title.setCustomValidity(feedback);
+   if(report&&feedback){showError(feedback);title.focus()}
+   return !feedback;
+  }
   if(index===1&&!photo&&!icon){if(report)showError('Choose a photo or an icon.');return false}
   if(index===2&&!priceMode){
    if(report){
@@ -523,8 +546,11 @@ window.addEventListener('bag-day-sponsors-ready',sizeDock);window.addEventListen
 const viewport=window.visualViewport;
 function fitViewport(){const root=document.documentElement,layout=window.BAG_DAY_VIEWPORT?.layout()||{height:window.innerHeight,width:window.innerWidth,top:0,left:0};root.classList.toggle('short-viewport',layout.height<=450);root.style.setProperty('--usable-height',layout.height+'px');root.style.setProperty('--usable-width',layout.width+'px');root.style.setProperty('--viewport-top',layout.top+'px');root.style.setProperty('--viewport-left',layout.left+'px');sizeDock()}
 window.addEventListener('resize',fitViewport);if(viewport){viewport.addEventListener('resize',fitViewport);viewport.addEventListener('scroll',fitViewport)}fitViewport();
-function refreshVisibleState(){renderSponsors();refreshItemAges();if(!document.hidden&&view==='browse'&&$('#feed')&&!detailsDialog.open&&!itemDialog.open&&!loginDialog.open&&!window.BAG_DAY_VIEWPORT?.gesturesBlocked()&&!document.activeElement?.matches('input,textarea,select'))run(()=>feed({quiet:true}))}window.addEventListener('pageshow',refreshVisibleState);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisibleState()});setInterval(refreshVisibleState,60000);
-itemDialog.addEventListener('cancel',e=>e.preventDefault());
+function refreshVisibleState(){renderSponsors();refreshDeletionCountdowns();if(!document.hidden&&view==='browse'&&$('#feed')&&!detailsDialog.open&&!itemDialog.open&&!loginDialog.open&&!window.BAG_DAY_VIEWPORT?.gesturesBlocked()&&!document.activeElement?.matches('input,textarea,select'))run(()=>feed({quiet:true}))}window.addEventListener('pageshow',refreshVisibleState);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisibleState()});setInterval(refreshVisibleState,60000);
+itemDialog.addEventListener('cancel',event=>{
+ event.preventDefault();
+ itemDialog.querySelector('#listingIconPicker:not([hidden]) #closeListingPicker')?.click();
+});
 $('#closeListingVisual').onclick=()=>$('#listingVisualDialog').close();
 for(const dialog of [detailsDialog,loginDialog])dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()});
 start();
