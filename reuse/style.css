@@ -620,8 +620,9 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
 }
 [data-theme="light"] #browseControls{box-shadow:0 1px 0 var(--line)}
 #browseControls .item-search{display:grid;grid-template-columns:minmax(0,1fr) auto auto}
-#browseControls .free-filter{align-items:center;gap:.25rem;white-space:nowrap;margin:0;font-size:.8rem}
+#browseControls .free-filter{align-items:center;gap:.25rem;min-height:44px;white-space:nowrap;margin:0;font-size:.8rem;line-height:1.05}
 #browseControls .free-filter input{width:18px;height:18px;padding:0;margin:0}
+.listing-result-count{color:var(--muted);font-size:.8rem;margin:0 0 .45rem}
 #browseControls #locationHint{min-height:0;margin-bottom:0}
 .listing-phone-field{display:grid;gap:.35rem;margin-top:.7rem}
 .listing-phone-field p{margin:0}

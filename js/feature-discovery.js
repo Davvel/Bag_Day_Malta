@@ -11,7 +11,7 @@ import {icon as noticeboardIcon, sections} from '../noticeboard/shared.mjs?v=1.1
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const menuDuration = 225;
   const catalogue = [
-    ['reuse', 'Sell an unused item', 'Bigħ oġġett li m’għadekx tuża', 'reuse/'],
+    ['reuse', 'Give or sell an unused item', 'Agħti jew bigħ oġġett li m’għadekx tuża', 'reuse/'],
     ['report', 'Report a problem in {locality}', 'Irrapporta problema f’{locality}'],
     ['mass', 'Look for the next Mass', 'Fittex il-quddiesa li jmiss', 'mass/'],
     ['police', 'Read the Police Notice Board', 'Aqra l-Bord tal-Avviżi tal-Pulizija'],

@@ -42,8 +42,8 @@ async function signIn(next,reason='Use your Google account to continue.'){track(
 async function needLogin(next,reason){if(!me)return signIn(next,reason);return next()}
 function showLocationHint(){const hint=$('#locationHint');if(hint){hint.textContent=locationHint;hint.hidden=allLocalities||!locationHint}}
 function reloadFeed(){page=0;$('#prev').hidden=true;$('#next').hidden=true;feed().catch(e=>message(e.message))}
-async function browse(){clearTimeout(searchTimer);closeListingHelp();view='browse';tabs();browseControls.hidden=false;browseControls.innerHTML=`<div class="locality-filters"><label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label><label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label><button id="give" type="button"><span aria-hidden="true">+</span> List an item</button></div><form id="searchForm" class="item-search" role="search"><label class="visually-hidden" for="itemSearch">Search items</label><input id="itemSearch" type="search" maxlength="80" placeholder="Search items…" value="${esc(searchQuery)}" autocomplete="off"><label class="check free-filter">Free<input id="freeOnly" type="checkbox" aria-label="Show only free items" ${freeOnly?'checked':''}></label><button type="submit" class="quiet" aria-label="Search items">Search</button></form><p id="locationHint" class="locality-context" role="status" hidden></p>`;
- content.innerHTML=`<div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" ${page?'':'hidden'}>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
+async function browse(){clearTimeout(searchTimer);closeListingHelp();view='browse';tabs();browseControls.hidden=false;browseControls.innerHTML=`<div class="locality-filters"><label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label><label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label><button id="give" type="button"><span aria-hidden="true">+</span> List an item</button></div><form id="searchForm" class="item-search" role="search"><label class="visually-hidden" for="itemSearch">Search items</label><input id="itemSearch" type="search" maxlength="80" placeholder="Search items…" value="${esc(searchQuery)}" autocomplete="off"><label class="check free-filter"><span>Free<br>only</span><input id="freeOnly" type="checkbox" aria-label="Show only free items" ${freeOnly?'checked':''}></label><button type="submit" class="quiet" aria-label="Search items">Search</button></form><p id="locationHint" class="locality-context" role="status" hidden></p>`;
+ content.innerHTML=`<p id="resultCount" class="listing-result-count" hidden></p><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" ${page?'':'hidden'}>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
  $('#freeOnly').onchange=e=>{freeOnly=e.target.checked;reloadFeed()};
  $('#give').onclick=()=>give('give_button');
  const search=$('#itemSearch');
@@ -74,11 +74,19 @@ async function defaultToGps(){
 }
 
 async function feed({quiet=false}={}){
- const target=$('#feed'),requestNumber=++feedRequest,selected=allLocalities?'':locality,pageNumber=page;if(!localities.length){target.innerHTML='<p class="empty">No localities are available yet.</p>';return}
+ const target=$('#feed'),count=$('#resultCount'),requestNumber=++feedRequest,selected=allLocalities?'':locality,pageNumber=page;
+ const term=searchQuery.trim();
+ if(!quiet||!localities.length||(!allLocalities&&!selected))count.hidden=true;
+ if(!localities.length){target.innerHTML='<p class="empty">No localities are available yet.</p>';return}
  if(!allLocalities&&!selected){target.innerHTML='<p class="empty">Choose a collection locality or tick All localities to see items.</p>';$('#next').hidden=true;return}
  if(!quiet){target.innerHTML='<p class="muted">Looking for a second life…</p>';$('#next').hidden=true;}
- const query=new URLSearchParams({limit:'20',offset:String(pageNumber*20)});if(selected)query.set('locality_id',selected);if(freeOnly)query.set('free_only','1');if(searchQuery.trim())query.set('q',searchQuery.trim());
+ const query=new URLSearchParams({limit:'20',offset:String(pageNumber*20)});if(selected)query.set('locality_id',selected);if(freeOnly)query.set('free_only','1');if(term)query.set('q',term);
  const data=await request('/public/reuse/items?'+query);if(view!=='browse'||requestNumber!==feedRequest||!target.isConnected)return;
+ if(term||freeOnly||selected){
+  const label=`${data.total} matching ${data.total===1?'item':'items'}`;
+  if(count.textContent!==label)count.textContent=label;
+  count.hidden=false;
+ }
  const items=newestFirst(data.items.filter(i=>Date.parse(i.delete_at)>Date.now()));
  const renderKey=JSON.stringify([data.revision,selected,searchQuery,freeOnly,pageNumber,items.map(i=>i.item_id)]);if(quiet&&lastFeedRenderKey===renderKey)return;lastFeedRenderKey=renderKey;const feedScroll=$('#reuseScroll'),previousScroll=feedScroll?.scrollTop||0;
  track('reuse_search',{has_search:searchQuery.trim()?1:0,search_scope:selected?'locality':'all',result_count:items.length,page_index:pageNumber});
