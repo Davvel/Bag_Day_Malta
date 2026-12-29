@@ -15,3 +15,15 @@ test('an unknown emoji name falls back locally, then to the wrapped gift',()=>{
  assert.equal(listingTitleIcon('Zqxv 123',null),'🎁');
  assert.equal(listingTitleIcon('Green Book','wrapped gift'),'🎁');
 });
+
+test('ball titles keep their specific icon even when OpenAI suggests confetti',()=>{
+ for(const name of [null,'ball','confetti ball','wrapped gift']){
+  assert.equal(listingTitleIcon('Ball',name),'⚽');
+  assert.equal(listingTitleIcon('Confetti Ball',name),'🎊');
+  assert.equal(listingTitleIcon('Tennis Ball',name),'🎾');
+ }
+ assert.equal(listingTitleIcon('Ball for playing',null),'⚽');
+ assert.equal(listingTitleIcon('Ball for playing','confetti ball'),'⚽');
+ assert.equal(listingTitleIcon('🎊 Ball',null),'⚽');
+ assert.equal(listingTitleIcon('Zqxv 123','confetti ball'),'🎁');
+});

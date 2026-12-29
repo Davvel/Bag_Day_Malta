@@ -1,0 +1,4 @@
+Version: Bag Day Malta v1.1.485
+Changed: Plain ball titles select the soccer ball. Confetti ball requires the phrase in the title.
+Passed: Title icon regression tests, including tennis balls and incorrect or unavailable OpenAI suggestions.
+Pending: Publish the frontend and verify the live wizard.

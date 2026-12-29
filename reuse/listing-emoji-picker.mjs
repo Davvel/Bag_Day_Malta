@@ -1,4 +1,4 @@
-import {GROUPS,LISTING_EMOJIS,listingEmojiMatches,listingEmojiSuggestions} from './item-dictionary.mjs?v=1.1.484';
+import {GROUPS,LISTING_EMOJIS,listingEmojiMatches,listingEmojiSuggestions} from './item-dictionary.mjs?v=1.1.485';
 import {esc} from './client.mjs?v=1.1.453';
 
 const rowHeight=46, minTileWidth=46;
