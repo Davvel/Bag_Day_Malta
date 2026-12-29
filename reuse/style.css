@@ -701,8 +701,10 @@ body .top.bagday-section-header .section-title strong {
 }
 @media (max-width:600px){
  #detailsDialog[open]{
-  --detail-top-gap:max(8px,env(safe-area-inset-top));
-  --detail-bottom-gap:max(8px,env(safe-area-inset-bottom));
+  /* Match the 44px close button, 24px header padding and 1px divider. */
+  --detail-popup-gap:min(69px,calc(var(--usable-height,100dvh)/8));
+  --detail-top-gap:max(var(--detail-popup-gap),env(safe-area-inset-top));
+  --detail-bottom-gap:max(var(--detail-popup-gap),env(safe-area-inset-bottom));
   --detail-height:calc(var(--usable-height,100dvh) - var(--detail-top-gap) - var(--detail-bottom-gap));
   top:calc(var(--viewport-top,0px) + var(--detail-top-gap));
   left:calc(var(--viewport-left,0px) + var(--usable-width,100vw)/2);
