@@ -170,7 +170,7 @@ function openDetails(item){
  const owned=!!ownItem;if(owned)item=ownItem;
  const link=null;
  const state=owned?(item.report_hidden?'HIDDEN AFTER REPORTS':item.status==='LIVE'?'':item.status==='PENDING'?'AWAITING APPROVAL':item.status):'';
- detailsDialog.innerHTML=`<header class="bagday-dialog-header"><h2 id="detailTitle" title="${titleText(item)}">${item.asking_price?'':priceBadge(item)+'<wbr>'}${titleText(item)}</h2>${item.asking_price?`<span class="detail-header-price">${priceBadge(item)}</span>`:''}<button type="button" id="closeDetails" class="bag-close" aria-label="Close item details"></button></header><div class="reuse-dialog-body">${state?`<div class="detail-status"><span class="pill ${owned&&item.status==='PENDING'?'pending':owned&&item.status==='REJECTED'?'rejected':''}">${esc(state)}</span></div>`:''}<div class="listing-detail-visual${hasListingPhoto(item)?' has-photo':''}"><button type="button" class="quiet listing-visual-button" id="openListingVisual" aria-label="Enlarge item image">${symbolMark(item,true)}</button></div><div class="listing-detail-meta"><div class="detail-location item-meta">${itemMetadata(item,owned,true)}</div><div class="listing-detail-reference">${item.item_ref?`<span class="listing-reference">Item ref: ${esc(item.item_ref)}</span>`:''}${deletionCountdown(item,'detail-expiry')}</div></div><p class="detail-description">${esc(item.description||'')}</p>${attributeDetails(item)}<p id="detailError" class="notice" role="alert" hidden></p>${owned&&item.decision_note?`<p class="notice small">${esc(item.decision_note)}</p>`:''}${!owned&&(hasPhone(item)||item.contact_phone)?`<div class="detail-contact" data-contact-id="${esc(item.item_id)}">${contactButtons()}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="detail-link" id="detailAdvert">Open original advert ↗</a>`:''}${!owned?`<div class="listing-report"><button type="button" id="openListingReport" class="quiet" aria-controls="listingReport">Report a fake or inappropriate listing</button><form id="listingReport" hidden><label>What’s wrong with this listing?<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button>Send report</button></form></div>`:''}${owned?`<div class="detail-actions"><div class="item-actions">${['LIVE','PENDING','REJECTED'].includes(item.status)?'<button type="button" class="quiet" id="editDetail">Edit</button>':''}${['LIVE','PENDING'].includes(item.status)?`<button type="button" id="takeDetail">Mark as ${listingEndWord(item)}</button><button type="button" class="quiet" id="withdrawDetail">Withdraw</button>`:''}</div></div>`:''}</div>`;
+ detailsDialog.innerHTML=`<header class="bagday-dialog-header"><h2 id="detailTitle" title="${titleText(item)}">${item.asking_price?'':priceBadge(item)+'<wbr>'}${titleText(item)}</h2>${item.asking_price?`<span class="detail-header-price">${priceBadge(item)}</span>`:''}<button type="button" id="closeDetails" class="bag-close" aria-label="Close item details"></button></header><div class="reuse-dialog-body">${state?`<div class="detail-status"><span class="pill ${owned&&item.status==='PENDING'?'pending':owned&&item.status==='REJECTED'?'rejected':''}">${esc(state)}</span></div>`:''}<div class="listing-detail-visual${hasListingPhoto(item)?' has-photo':''}"><button type="button" class="quiet listing-visual-button" id="openListingVisual" aria-label="Enlarge item image">${symbolMark(item,true)}</button></div><div class="listing-detail-meta"><div class="detail-location item-meta">${itemMetadata(item,owned,true)}</div><div class="listing-detail-reference">${item.item_ref?`<span class="listing-reference">Item ref: ${esc(item.item_ref)}</span>`:''}${deletionCountdown(item,'detail-expiry')}</div></div><p class="detail-description">${esc(item.description||'')}</p>${attributeDetails(item)}<p id="detailError" class="notice" role="alert" hidden></p>${owned&&item.decision_note?`<p class="notice small">${esc(item.decision_note)}</p>`:''}${!owned?`<div class="listing-report"><button type="button" id="openListingReport" class="quiet" aria-controls="listingReport">Report a fake or inappropriate listing</button><form id="listingReport" hidden><label>What’s wrong with this listing?<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button>Send report</button></form></div>`:''}</div><footer class="detail-footer">${!owned&&(hasPhone(item)||item.contact_phone)?`<div class="detail-contact" data-contact-id="${esc(item.item_id)}">${contactButtons()}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="detail-link" id="detailAdvert">Open original advert ↗</a>`:''}${owned?`<div class="detail-actions"><div class="item-actions">${['LIVE','PENDING','REJECTED'].includes(item.status)?'<button type="button" class="quiet" id="editDetail">Edit</button>':''}${['LIVE','PENDING'].includes(item.status)?`<button type="button" id="takeDetail">Mark as ${listingEndWord(item)}</button><button type="button" class="quiet" id="withdrawDetail">Withdraw</button>`:''}</div></div>`:''}</footer>`;
  $('#closeDetails').onclick=()=>detailsDialog.close();
  $('#openListingVisual').onclick=()=>{
   $('#expandedListingVisual').innerHTML=symbolMark(item,true);
@@ -201,7 +201,7 @@ function openDetails(item){
  }
  if($('#detailAdvert')){const click=()=>track('reuse_advert_click');$('#detailAdvert').addEventListener('click',click);$('#detailAdvert').addEventListener('auxclick',e=>{if(e.button===1)click()})}
  if(owned){if($('#editDetail'))$('#editDetail').onclick=()=>{detailsDialog.close();itemForm(item)};if($('#takeDetail'))$('#takeDetail').onclick=event=>confirmEndItem(item,'TAKEN',event.currentTarget);if($('#withdrawDetail'))$('#withdrawDetail').onclick=event=>confirmEndItem(item,'WITHDRAW',event.currentTarget)}
- if(!detailsDialog.open)detailsDialog.showModal();detailsDialog.scrollTop=0;
+ if(!detailsDialog.open)detailsDialog.showModal();detailsDialog.querySelector('.reuse-dialog-body').scrollTop=0;
  // A reopened listing must revalidate availability before revealing its number.
  if(!owned)track('reuse_item_open',{has_phone:hasPhone(item)?1:0,has_url:link?1:0});
 }
@@ -322,7 +322,7 @@ function itemForm(old,reservation){
  const stages=['Title','Image','Price','Details','Finalise'];
  const wizardTitle=old?'Edit your item':'Give or Sell an item';
  const navigation=`<div class="wizard-navigation" role="group" aria-label="Wizard controls"><button type="button" class="quiet" data-wizard-back><span aria-hidden="true">&#8249;</span>Back</button><span id="wizardStepCount" class="wizard-step-count" aria-live="polite"></span><button type="submit" class="quiet" form="itemForm" data-wizard-next><span id="wizardNextLabel">Next</span><span id="wizardNextArrow" aria-hidden="true">&#8250;</span></button></div>`;
- itemDialog.innerHTML=`<div class="wizard-fixed"><header class="bagday-dialog-header wizard-titlebar"><span class="wizard-handshake" aria-hidden="true">🤝</span><h2 id="itemTitle">${wizardTitle}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header><ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol></div><form id="itemForm" novalidate><p id="itemError" class="notice" role="alert" hidden></p>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}</form>${navigation}
+ itemDialog.innerHTML=`<div class="wizard-fixed"><header class="bagday-dialog-header wizard-titlebar"><span class="wizard-handshake" aria-hidden="true">🤝</span><h2 id="itemTitle">${wizardTitle}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header><ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol></div><form id="itemForm" novalidate><p id="itemError" class="notice" role="alert" hidden></p>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}</form>
  <section id="listingIconPicker" class="wizard-pane" aria-labelledby="listingIconPickerTitle" hidden>
   <header class="bagday-dialog-header"><h2 id="listingIconPickerTitle">Choose an icon</h2><button type="button" class="bag-close" id="closeListingPicker" aria-label="Close icon picker"></button></header>
   <div class="listing-picker-content">
@@ -344,7 +344,7 @@ function itemForm(old,reservation){
    <label>Search countries or codes<input id="listingCountrySearch" type="search" autocomplete="off"></label>
    <div id="listingCountryList" aria-label="Countries and dialling codes"></div>
   </div>
- </section>`;
+ </section>${navigation}`;
  const form=$('#itemForm'),steps=[...form.querySelectorAll('.wizard-step')],error=$('#itemError');
  const backButton=itemDialog.querySelector('[data-wizard-back]');
  const nextButton=itemDialog.querySelector('[data-wizard-next]');
@@ -439,7 +439,6 @@ function itemForm(old,reservation){
   backButton.disabled=index===0;
   const final=index===steps.length-1;
   $('#wizardNextLabel').textContent=final?(old?'Save changes':'Publish item'):'Next';
-  nextButton.hidden=index===1;
   $('#wizardNextArrow').hidden=final;
   form.scrollTop=0;steps[index].querySelector('h3').focus({preventScroll:true});
  }
@@ -459,7 +458,8 @@ function itemForm(old,reservation){
  const picker=listingEmojiPicker(pickerPanel,closePicker);
  itemDialog.addEventListener('close',picker.disconnect,{once:true});
  function showPane(panel,trigger,open){
-  header.hidden=form.hidden=footer.hidden=open;
+  header.hidden=form.hidden=open;
+  footer.hidden=open&&panel!==pickerPanel;
   panel.hidden=!open;
   trigger.setAttribute('aria-expanded',String(open));
   itemDialog.setAttribute('aria-labelledby',open?panel.getAttribute('aria-labelledby'):'itemTitle');
@@ -470,10 +470,12 @@ function itemForm(old,reservation){
   showPane(pickerPanel,chooseIcon,true);
   pickerPanel.querySelector('.listing-picker-content').scrollTop=0;
   picker.open(titleMatches,icon);
+  nextButton.disabled=$('#confirmListingIcon').hidden;
   $('#closeListingPicker').focus({preventScroll:true});
  };
  function closePicker(selected){
   showPane(pickerPanel,chooseIcon,false);
+  nextButton.disabled=false;
   chooseIcon.focus({preventScroll:true});
   if(selected){icon=selected;iconChosen=true;photo=null;$('#listingPhoto').value='';preview()}
  }
@@ -509,7 +511,13 @@ function itemForm(old,reservation){
  form.addEventListener('focusin',()=>requestAnimationFrame(keepWizardFieldVisible));
  $('#closeItemWizard').onclick=()=>itemDialog.close();
  const goBack=()=>{if(!loading&&!preparing&&step>0)showStep(step-1)};
- backButton.onclick=goBack;
+ backButton.onclick=()=>pickerPanel.hidden?goBack():closePicker();
+ nextButton.onclick=event=>{
+  if(pickerPanel.hidden)return;
+  event.preventDefault();
+  $('#confirmListingIcon').click();
+  if(pickerPanel.hidden)form.requestSubmit();
+ };
  let touchStart=null;
  form.addEventListener('touchstart',event=>{
   touchStart=null;

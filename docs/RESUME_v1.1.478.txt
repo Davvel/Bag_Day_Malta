@@ -1,0 +1,4 @@
+Version: Bag Day Malta v1.1.478
+Changed: Taller mobile Give or Sell details with a pinned action footer, plus visible Next navigation during icon selection.
+Passed: Local Edge checks at 320 x 568 dark, 390 x 740 light and 1024 x 768 dark with mock photo and icon listings.
+Pending: Frontend review and publish. The repo verification suite expects a COPY_TO_GITHUB staging folder that is absent in this checkout.

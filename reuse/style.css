@@ -688,3 +688,27 @@ body .top.bagday-section-header .section-title strong {
   font-size: min(30px,15cqi) !important;
   white-space: nowrap !important;
 }
+
+/* Keep listing actions outside the scrolling content. */
+#detailsDialog[open]{display:flex;flex-direction:column;overflow:hidden}
+#detailsDialog > .bagday-dialog-header,
+#detailsDialog > .detail-footer{flex:none}
+#detailsDialog > .reuse-dialog-body{min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain}
+.detail-footer:not(:has(button,a)){display:none}
+.detail-footer{padding:10px 14px;border-top:1px solid var(--line);background:var(--panel)}
+#detailsDialog .detail-footer :is(.detail-contact,.detail-actions,.detail-actions .item-actions){
+ margin:0;padding-top:0;border-top:0;
+}
+@media (max-width:600px){
+ #detailsDialog[open]{
+  --detail-top-gap:max(8px,env(safe-area-inset-top));
+  --detail-bottom-gap:max(8px,env(safe-area-inset-bottom));
+  --detail-height:calc(var(--usable-height,100dvh) - var(--detail-top-gap) - var(--detail-bottom-gap));
+  top:calc(var(--viewport-top,0px) + var(--detail-top-gap));
+  left:calc(var(--viewport-left,0px) + var(--usable-width,100vw)/2);
+  width:calc(var(--usable-width,100vw) - 16px);
+  height:var(--detail-height);
+  max-height:var(--detail-height);
+  transform:translateX(-50%);
+ }
+}
