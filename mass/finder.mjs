@@ -1,3 +1,4 @@
+import {sacristanPaths} from './sacristan-links.mjs?v=1.1.482';
 import {readCached,checkSchedules} from './cache.mjs?v=1.1.252';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {MASS_LANGUAGES,massLanguages,languageLabel,massTimes,massEntryId} from './schedule.mjs?v=1.1.405';
@@ -100,12 +101,14 @@ function directionsLink(church){
  return churchLink(url,church.locality+', directions to '+church.name,church.locality,'<svg class="church-directions-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/></svg>');
 }
 function churchWebsiteLink(church){
- const value=church.website;
+ const path=sacristanPaths[church.id];
+ const value=path?'https://sacristan.io'+path:church.website;
  if(!value)return null;
  try{
   const url=new URL(value);
-  if(url.origin!==location.origin)return null;
-  return churchLink(url.href,church.name+', church website',church.name, '<svg class="church-directions-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h7v7m0-7-10 10m8-1v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>' );
+  if(url.origin!==(path?'https://sacristan.io':location.origin))return null;
+  const destination=path?'church details on Sacristan':'church website';
+  return churchLink(url.href,church.name+', '+destination,church.name, '<svg class="church-directions-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 4h7v7m0-7-10 10m8-1v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg>' );
  }catch{return null}
 }
 const cardDate=new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'});
