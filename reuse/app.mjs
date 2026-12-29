@@ -4,10 +4,10 @@ import {compressListingPhoto} from './listing-photo.mjs?v=1.1.427';
 import {TITLE_MIN,TITLE_MAX,titleLength,titleSlice} from './title-text.mjs?v=1.1.462';
 import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.252';
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
-import {request,esc} from './client.mjs?v=1.1.453';
+import {request,esc} from './client.mjs?v=1.1.484';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
 import {listingEmojiPicker} from './listing-emoji-picker.mjs?v=1.1.472';
-import {listingEmojiMatches,listingEmojiSuggestions} from './item-dictionary.mjs?v=1.1.472';
+import {listingEmojiMatches,listingTitleIcon} from './item-dictionary.mjs?v=1.1.484';
 import {newestFirst} from './item-dates.mjs?v=1.1.252';
 import {titleIcons} from './title-icons.mjs?v=1.1.252';
 import {detectLocality,matchLocality} from './location.mjs?v=1.1.252';
@@ -312,6 +312,16 @@ function itemForm(old,reservation){
  const savedPaid=Number.isInteger(savedPrice)&&savedPrice>=1&&savedPrice<=999;
  let photo=old?.photo_jpeg||null, icon=photo?'':splitEmojis(old?.item_emojis||'')[0]||'', step=0, preparing=false;
  let iconChosen=Boolean(icon);
+ const titleLookups=new Map();
+ function titleIcon(value){
+  if(!titleLookups.has(value)){
+   const lookup=old?.title?.trim()===value?Promise.resolve(null):
+    request('/reuse/icons/title-name',{method:'POST',body:{title:value},timeout:5000})
+     .then(result=>result.name).catch(()=>null);
+   titleLookups.set(value,lookup.then(name=>listingTitleIcon(value,name)));
+  }
+  return titleLookups.get(value);
+ }
  const panels=[
   `<label><span class="visually-hidden">Short item name</span><input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"></label><p class="field-hint">Second-hand items only.</p>`,
   `<div class="wizard-image-preview"><div id="listingVisual" class="wizard-preview"></div><p id="listingImageHelp" class="wizard-image-help" role="status" hidden>Want a different image? Pick another icon or use a photo.</p></div><button id="useListingImage" type="button"><span id="useListingImageLabel">Use this icon</span> <span aria-hidden="true">→</span></button><div class="wizard-visual"><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-controls="listingIconPicker" aria-expanded="false"><span>Change icon</span></button><label class="wizard-camera wizard-choice"><span class="wizard-choice-symbol" aria-hidden="true">📷</span><span id="listingPhotoLabel">Use a photo instead</span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label></div>`,
@@ -432,8 +442,16 @@ function itemForm(old,reservation){
   step=index;showError('');
   steps.forEach((section,i)=>section.hidden=index!==i);
   if(index===1){
-   titleMatches=listingEmojiMatches(title.value);
-   if(!photo&&!iconChosen)icon=listingEmojiSuggestions(titleMatches)[0].symbol;
+   const value=title.value.trim();
+   titleMatches=listingEmojiMatches(value);
+   if(!photo&&!iconChosen)icon=listingTitleIcon(value);
+   void titleIcon(value).then(suggested=>{
+    if(form.isConnected&&itemDialog.open&&step===1&&title.value.trim()===value&&
+       !photo&&!iconChosen&&!preparing&&pickerPanel.hidden&&icon!==suggested){
+     icon=suggested;
+     preview();
+    }
+   });
    preview();
   }else syncProgress();
   $('#wizardStepCount').textContent=`Step ${index+1} of ${steps.length}`;
@@ -589,9 +607,11 @@ function itemForm(old,reservation){
   if(withoutPhoto){
    body.publish_without_photo=true;
    body.photo_jpeg=null;
-   body.item_emojis=icon||listingEmojiSuggestions(listingEmojiMatches(title.value))[0].symbol;
   }
   try{
+   const suggested=await titleIcon(values.title.trim());
+   if(!form.isConnected||!itemDialog.open)return;
+   if(!body.photo_jpeg&&(!iconChosen||!body.item_emojis))body.item_emojis=suggested;
    track('reuse_item_submit',{operation:old?'edit':'create',...contactStats(body)});
    const result=await request('/reuse/items'+(old?'/'+encodeURIComponent(old.item_id):''),{method:old?'PATCH':'POST',body});
    itemDialog.close();

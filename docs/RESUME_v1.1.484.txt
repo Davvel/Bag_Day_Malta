@@ -1,0 +1,4 @@
+Version: Bag Day Malta v1.1.484
+Changed: Added one OpenAI icon lookup per title in the listing wizard, with local matching and a wrapped-gift default.
+Passed: Focused English, Maltese and Italian title matching and fallback tests.
+Pending: Deploy Bag Day API v1.1.80 and verify the live wizard. Broader frontend checks require Playwright or the COPY_TO_GITHUB directory.

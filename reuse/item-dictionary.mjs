@@ -21,7 +21,7 @@ const ITEM_DICTIONARY = [
  ['🪑', 'Chair or stool', 'chair stool dining chair desk chair siggu siggijiet'],
  ['🛋️', 'Sofa or armchair', 'couch settee sofa armchair sufan pultruna'],
  ['🛏️', 'Bed or mattress', 'bed bedframe mattress cot sodda saqqu'],
- ['📚', 'Books or bookcase', 'book books bookshelf bookcase kotba ktieb librerija'],
+ ['📚', 'Books or bookcase', 'book books bookshelf bookcase kotba ktieb librerija libro libri'],
  ['🚲', 'Bicycle', 'bike bicycle cycle cycling rota roti'],
  ['👟', 'Shoes', 'shoes trainers sneakers footwear zarbun zraben'],
  ['📺', 'Television', 'television tv screen televizjoni'],
@@ -50,6 +50,19 @@ export const LISTING_EMOJIS=GROUPS.flatMap(group=>EMOJI_GROUPS[group].filter(([s
  return {symbol,name:label,group,terms,labelWords:words(label),aliasText:normalise(item?.aliases||''),curated:Boolean(item)};
 }));
 const bySymbol=new Map(LISTING_EMOJIS.map(entry=>[key(entry.symbol),entry]));
+const emojiNames=new Map(GROUPS.flatMap(group=>EMOJI_GROUPS[group]).map(([symbol,name])=>[normalise(name),symbol]));
+const gift='🎁';
+const ignoredTitleWords=new Set('black white blue green red yellow pink brown grey gray purple orange iswed abjad blu ahdar ahmar isfar roza kannella griz vjola nero bianco verde rosso giallo rosa marrone grigio viola arancione'.split(' '));
+
+export function listingTitleIcon(title,name){
+ const english=typeof name==='string'?normalise(name):'';
+ if(english==='gift'||english==='wrapped gift')return gift;
+ const named=emojiNames.get(english);
+ if(named&&bySymbol.has(key(named)))return bySymbol.get(key(named)).symbol;
+ const objectWords=words(title).filter(word=>!stopWords.has(word)&&!ignoredTitleWords.has(word)&&/\p{L}/u.test(word));
+ const matches=listingEmojiMatches(objectWords.join(' '));
+ return emojiCandidates(title)[0]||matches.find(entry=>objectWords.some(word=>entry.terms?.has(word)))?.symbol||gift;
+}
 const commonItems=['📦','🪑','👕','🧸','📚','🧰','🍽️','💡'].map(symbol=>bySymbol.get(key(symbol))).filter(Boolean);
 
 function oneTypo(a,b){
