@@ -693,9 +693,9 @@ body .top.bagday-section-header .section-title strong {
 #detailsDialog[open]{display:flex;flex-direction:column;overflow:hidden}
 #detailsDialog > .bagday-dialog-header,
 #detailsDialog > .detail-footer{flex:none}
-#detailsDialog > .reuse-dialog-body{min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain}
-.detail-footer:not(:has(button,a)){display:none}
-.detail-footer{padding:10px 14px;border-top:1px solid var(--line);background:var(--panel)}
+#detailsDialog > .reuse-dialog-body{min-height:0;flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;padding-block-end:10px}
+.detail-footer:not(:has(button:not([hidden]),a)){display:none}
+.detail-footer{padding:6px 14px;border-top:1px solid var(--line);background:var(--panel)}
 #detailsDialog .detail-footer :is(.detail-contact,.detail-actions,.detail-actions .item-actions){
  margin:0;padding-top:0;border-top:0;
 }
@@ -705,12 +705,10 @@ body .top.bagday-section-header .section-title strong {
   --detail-popup-gap:min(69px,calc(var(--usable-height,100dvh)/8));
   --detail-top-gap:max(var(--detail-popup-gap),env(safe-area-inset-top));
   --detail-bottom-gap:max(var(--detail-popup-gap),env(safe-area-inset-bottom));
-  --detail-height:calc(var(--usable-height,100dvh) - var(--detail-top-gap) - var(--detail-bottom-gap));
-  top:calc(var(--viewport-top,0px) + var(--detail-top-gap));
+  --detail-max-height:calc(var(--usable-height,100dvh) - var(--detail-top-gap) - var(--detail-bottom-gap));
+  top:calc(var(--viewport-top,0px) + var(--detail-top-gap) + var(--detail-max-height)/2);
   left:calc(var(--viewport-left,0px) + var(--usable-width,100vw)/2);
   width:calc(var(--usable-width,100vw) - 16px);
-  height:var(--detail-height);
-  max-height:var(--detail-height);
-  transform:translateX(-50%);
+  max-height:var(--detail-max-height);
  }
 }

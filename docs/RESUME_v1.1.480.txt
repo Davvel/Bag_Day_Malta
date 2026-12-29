@@ -1,0 +1,4 @@
+Version: Bag Day Malta v1.1.480
+Changed: Fit Give or Sell popup to its content within the existing height cap. Pin actions and place Report listing beneath contact buttons.
+Passed: Compact and tall popup, pinned footer, report flow and existing border verified on two phone sizes and desktop in Edge.
+Pending: Phone review on the local preview before publish.
