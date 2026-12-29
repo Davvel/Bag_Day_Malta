@@ -185,7 +185,7 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 .wizard-preview:not(:empty){display:grid;place-items:center;margin-block:.6rem}
 .wizard-choice-symbol{font-size:1.55rem;line-height:1;flex:none}
 .wizard-preview img{display:block;width:min(100%,280px);height:clamp(128px,31dvh,230px);object-fit:contain;border-radius:.65rem}
-.wizard-preview > span{
+.wizard-preview .wizard-preview-icon{
   --preview-size:clamp(66px, 30dvh, 185px);
   display:grid;
   place-items:center;
@@ -197,13 +197,37 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
   border:1px solid var(--line);
   border-radius:1rem;
 }
-.wizard-selected{position:absolute;inset-inline-end:.28rem;inset-block-start:.2rem;font-size:.8rem;font-weight:700}
-.wizard-visual .wizard-choice.is-active{
-  border-color:var(--accent);
-  background:var(--accent);
-  color:var(--on-accent);
-  box-shadow:inset 0 2px 3px #0003;
+.wizard-image-preview{position:relative}
+.wizard-image-help{
+  position:relative;
+  width:fit-content;
+  max-width:min(100%,24rem);
+  margin:.75rem auto;
+  padding:.55rem .8rem;
+  border:1px solid var(--line);
+  border-radius:.75rem;
+  background:var(--soft);
+  color:var(--ink);
+  text-align:center;
+  font-size:.85rem;
 }
+.wizard-image-help::before{
+  content:"";
+  position:absolute;
+  top:-5px;
+  left:calc(50% - 5px);
+  width:8px;
+  height:8px;
+  transform:rotate(45deg);
+  border-top:1px solid var(--line);
+  border-left:1px solid var(--line);
+  background:inherit;
+}
+#useListingImage{display:block;width:min(100%,19rem);margin:.65rem auto .5rem}
+.wizard-visual{width:min(100%,24rem);margin:auto}
+.wizard-description{margin-block-end:.65rem}
+#listingNotice{width:min(420px,calc(100% - 28px))}
+#listingNoticeText{margin-block:.2rem 1rem}
 .wizard-prices{display:flex;flex-wrap:wrap;gap:.75rem;margin:.5rem 0}
 .wizard-prices label{display:flex;align-items:center;gap:.45rem;min-height:44px;padding:.3rem .65rem;border:1px solid var(--line);border-radius:.6rem;cursor:pointer}
 .wizard-prices label:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -238,7 +262,7 @@ dialog:is(#signinDialog,.item-details){padding:0}
 }
 .wizard-progress{
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-columns:repeat(5,minmax(0,1fr));
   margin:.2rem 14px;
   padding:0;
   list-style:none;

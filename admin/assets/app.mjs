@@ -5,7 +5,7 @@ import {renderFinance} from './sponsor-finance.mjs?v=1.1.252';
 import {sponsorPublication,readSponsorPublication} from './sponsor-publication.mjs?v=1.1.252';
 import {renderNoticeboard} from './noticeboard.mjs?v=1.1.361';
 import {renderCommunity} from './community.mjs?v=1.1.252';
-import {renderReuse} from './reuse.mjs';
+import {renderReuse} from './reuse.mjs?v=1.1.428';
 import {generateExport,publishingSettings} from './exporter.mjs';
 import {CONFIG} from './config.mjs?v=1.1.361';import {BagDayAPI} from './api.mjs';import {esc,parsePopulation,formatPopulation,csv,parseCSV,importRows,months} from './data.mjs';
 const $=s=>document.querySelector(s),api=new BagDayAPI(CONFIG.apiBase),tabs={dashboard:'Overview',localities:'Localities',noticeboard:'Noticeboard & editors',massReports:'Mass reports',sponsors:'Sponsors',slots:'Slot allocations',finance:'Purchase Orders & Payments',community:'Community adverts',reusePeople:'REUSE contributors',reuseItems:'REUSE items',access:'Administrator access',settings:'Settings'};
@@ -37,7 +37,7 @@ async function navigate(page){
   if(page==='noticeboard'){await renderNoticeboard({container:$('#app'),api,esc,onError:error,isCurrent:()=>seq===pageSeq});return}
   if(page==='community'){await renderCommunity({container:$('#app'),api,esc,dialog,flash,onError:error,isCurrent:()=>seq===pageSeq});return}
   if(page==='reusePeople'||page==='reuseItems'){
-   await renderReuse({container:$('#app'),api,esc,mode:page==='reusePeople'?'people':'items',reportLink:page==='reusePeople'?/^#reuse-people\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)$/.exec(location.hash):null,isCurrent:()=>seq===pageSeq,onChanged:async()=>{
+   await renderReuse({container:$('#app'),api,esc,mode:page==='reusePeople'?'people':'items',reportLink:page==='reusePeople'?/^#reuse-people\/([A-Za-z0-9_-]+)\/([A-Za-z0-9_-]+)(?:\/(delete|block))?$/.exec(location.hash):null,isCurrent:()=>seq===pageSeq,onChanged:async()=>{
     reuseSummary=await api.request('/admin/reuse/summary');
     for(const [k,v] of Object.entries(tabs)){const button=[...$('#nav').children].find(x=>x.getAttribute('onclick')==="UI.navigate('"+k+"')");if(button)button.textContent=v+(k==='reusePeople'?' · '+reuseSummary.pending_enrolments:k==='reuseItems'?' · '+reuseSummary.pending_items:'')}
    }});return;

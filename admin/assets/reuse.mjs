@@ -1,6 +1,7 @@
 import {attributeSummary} from './item-attributes.mjs?v=1.1.252';
 export async function renderReuse({container,api,esc,mode,reportLink,onChanged,isCurrent=()=>true}){
  let status=mode==='people'?'PENDING':'PENDING',offset=0,records=[],summary;
+ let reportAction=reportLink?.[3];
  const date=s=>s?new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Malta',dateStyle:'medium'}).format(new Date(s)):'';
  async function load(){
   if(reportLink){
@@ -10,17 +11,22 @@ export async function renderReuse({container,api,esc,mode,reportLink,onChanged,i
     api.request('/admin/reuse/items/'+itemId+'/reports')
    ]);
    if(!isCurrent())return;
-   records=[seller];summary={trusted_autopublish:true};
-   container.innerHTML=`<h1>Reported listing</h1><section class="card"><h2>${esc(item?.title||'Listing removed or expired')}</h2><p>${item?.report_hidden?'Hidden after reports':'Report history'}</p><ul>${reports.map(report=>'<li>'+esc(report.reason)+' · '+esc(date(report.created_at))+' · '+esc(report.status)+'</li>').join('')}</ul>${item?.report_hidden?'<div class="toolbar"><button id="reopenReported">Reopen listing</button><button id="removeReported" class="danger">Delete listing</button></div>':''}</section>${person(seller)}`;
-   for(const action of ['REOPEN','REMOVE']){
-    const control=container.querySelector(action==='REOPEN'?'#reopenReported':'#removeReported');
-    if(control)control.onclick=()=>safe(async()=>{
-     if(action==='REMOVE'&&!confirm('Permanently delete this listing and its photo?'))return;
-     await api.request('/admin/reuse/items/'+itemId+'/reports',{method:'PATCH',body:{action,revision:item.revision}});
-     await onChanged();await load();
-    });
+   if((item&&item.owner_user_id!==sellerId)||!reports.some(report=>report.seller_id===sellerId)){
+    throw Error('This report does not match the seller in the link.');
    }
-   for(const button of container.querySelectorAll('[data-review]'))button.onclick=()=>review(seller,button.dataset.action);
+   const visual=item?.photo_jpeg?`<img class="reuse-report-photo" width="160" src="data:image/jpeg;base64,${esc(item.photo_jpeg)}" alt="Listing photo">`:esc(item?.item_emojis);
+   container.innerHTML=`<h1>Reported listing</h1><section class="card"><h2>${esc(item?.title||'Listing removed or expired')}</h2>${item?`<div>${visual}</div><p>${esc(item.description)}</p><p>${item.asking_price?'€'+esc(item.asking_price):'Free'}${item.item_ref?' · '+esc(item.item_ref):''}${item.report_hidden?' · Hidden after reports':''}</p>`:''}<h3>Report history</h3><ul>${reports.map(report=>'<li>'+esc(report.reason)+' · '+esc(date(report.created_at))+' · '+esc(report.status)+'</li>').join('')}</ul><div class="toolbar">${item?.report_hidden?'<button id="reopenReported">Reopen listing</button>':''}${item?'<button id="removeReported" class="danger">Delete listing</button>':''}</div></section><section class="card"><h2>${esc(seller.display_name)}</h2><p>${esc(seller.email)}${seller.status==='SUSPENDED'?' · Blocked from Give or Sell':''}</p>${seller.status==='SUSPENDED'?'':'<button id="blockReportedSeller" class="danger">Block seller</button>'}</section>`;
+   const listingPath='/admin/reuse/items/'+itemId+'/reports';
+   const remove=container.querySelector('#removeReported'),block=container.querySelector('#blockReportedSeller'),reopen=container.querySelector('#reopenReported');
+   if(remove)remove.onclick=()=>confirmReportAction('Delete listing','Permanently delete this listing and its photo?',()=>api.request(listingPath,{method:'PATCH',body:{action:'REMOVE',revision:item.revision}}));
+   if(block)block.onclick=()=>confirmReportAction('Block seller','Block '+seller.display_name+' from Give or Sell? Their listings will be hidden.',()=>api.request('/admin/reuse/contributors/'+sellerId,{method:'PATCH',body:{action:'SUSPEND',revision:seller.revision}}));
+   if(reopen)reopen.onclick=()=>safe(async()=>{
+    await api.request(listingPath,{method:'PATCH',body:{action:'REOPEN',revision:item.revision}});
+    await onChanged();await load();
+   });
+   if(reportAction==='delete')remove?.focus();
+   if(reportAction==='block')block?.focus();
+   reportAction=null;
    return;
   }
   const type=mode==='people'?'contributors':'items';
@@ -42,6 +48,22 @@ export async function renderReuse({container,api,esc,mode,reportLink,onChanged,i
  function button(id,action,label,style=''){return `<button class="${style}" data-review="${esc(id)}" data-action="${action}">${label}</button>`}
  async function safe(fn){try{await fn()}catch(e){const target=document.querySelector('#error');if(target){target.textContent=e.message;target.hidden=false}else alert(e.message)}}
  function modal(html){const d=document.createElement('dialog');d.className='reuse-modal';d.innerHTML=html;document.body.append(d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal();return d}
+ function confirmReportAction(label,message,apply){
+  const d=modal(`<div class="heading"><h2 id="reportActionTitle">${label}</h2><button type="button" class="bag-close" aria-label="Close confirmation"></button></div><p>${esc(message)}</p><form><p class="message error" role="alert" hidden></p><div class="toolbar"><button type="button" class="secondary" data-cancel autofocus>Cancel</button><button class="danger">${label}</button></div></form>`);
+  d.setAttribute('aria-labelledby','reportActionTitle');
+  for(const button of d.querySelectorAll('button[type="button"]'))button.onclick=()=>d.close();
+  d.querySelector('form').onsubmit=async event=>{
+   event.preventDefault();
+   const button=event.submitter;
+   button.disabled=true;
+   try{await apply()}catch(error){
+    const feedback=d.querySelector('.error');feedback.textContent=error.message;feedback.hidden=false;
+    button.disabled=false;return;
+   }
+   d.close();
+   await safe(async()=>{await onChanged();await load()});
+  };
+ }
  function review(r,action){
   const personMode=mode==='people',id=personMode?r.user_id:r.item_id,title=personMode?r.display_name:(r.title||r.description);
   const canPromote=!personMode&&action==='APPROVE'&&r.trust_level!=='TRUSTED';
