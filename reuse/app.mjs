@@ -25,12 +25,18 @@ const contactStats=item=>({has_phone:item.contact_phone?1:0,has_url:item.externa
 const failed=(operation,e)=>track('reuse_action_error',{operation,status_code:Number(e.status)||0});
 const choices=(selected='')=>localities.map(l=>`<option value="${esc(l.locality_id)}" ${l.locality_id===selected?'selected':''}>${esc(l.name)}</option>`).join('');
 function message(s){$('#message').textContent=s;$('#message').hidden=!s;const detail=detailsDialog.querySelector('#detailError');if(detailsDialog.open&&detail){detail.textContent=s;detail.hidden=!s}}
-function listingNotice(title,text,restoreFocus){
+function listingNotice(title,text,restoreFocus,action){
  const dialog=$('#listingNotice');
  $('#listingNoticeTitle').textContent=title;
  $('#listingNoticeText').textContent=text;
  const dismiss=()=>{dialog.close();restoreFocus?.()};
- for(const button of dialog.querySelectorAll('button'))button.onclick=dismiss;
+ dialog.querySelector('.bag-close').onclick=dismiss;
+ const dismissButton=$('#listingNoticeDismiss'),actionButton=$('#listingNoticeAction');
+ dismissButton.textContent=action?'Keep editing':'OK';
+ dismissButton.onclick=dismiss;
+ actionButton.hidden=!action;
+ actionButton.textContent=action?.label||'';
+ actionButton.onclick=action?()=>{dismiss();action.run()}:null;
  dialog.oncancel=event=>{event.preventDefault();dismiss()};
  if(!dialog.open)dialog.showModal();
 }
@@ -556,8 +562,9 @@ function itemForm(old,reservation){
    return report?input.reportValidity():input.validity.valid;
   });
  }
- form.onsubmit=async event=>{
-  event.preventDefault();if(loading||preparing)return;
+ form.onsubmit=event=>{event.preventDefault();return submitListing()};
+ async function submitListing(withoutPhoto=false){
+  if(loading||preparing)return;
   if(step<steps.length-1){if(valid(step,true))showStep(step+1);return}
   const missing=steps.findIndex((_,index)=>!valid(index));
   if(missing!==-1){
@@ -570,6 +577,11 @@ function itemForm(old,reservation){
   submitLabel.textContent='Saving…';
   const values=Object.fromEntries(new FormData(form));
   const body={title:values.title,description:values.description,locality_id:values.locality_id,contact_phone:contactPhone(),asking_price:priceMode==='free'?0:Number(price.value),item_emojis:icon,photo_jpeg:photo,...collectAttributes(),...(old?{revision:old.revision,external_url:old.external_url||undefined}:{item_id:reservation.item_id,reservation:reservation.reservation})};
+  if(withoutPhoto){
+   body.publish_without_photo=true;
+   body.photo_jpeg=null;
+   body.item_emojis=icon||listingEmojiSuggestions(listingEmojiMatches(title.value))[0].symbol;
+  }
   try{
    track('reuse_item_submit',{operation:old?'edit':'create',...contactStats(body)});
    const result=await request('/reuse/items'+(old?'/'+encodeURIComponent(old.item_id):''),{method:old?'PATCH':'POST',body});
@@ -582,10 +594,14 @@ function itemForm(old,reservation){
    if(!itemDialog.open)message(err.message);
    else if(err.code==='REUSE_LISTING_LIMIT'||(err.code==='REUSE_RULE'&&/active listing limit/i.test(err.message))){
     listingLimitNotice(()=>nextButton.focus());
+   }else if(err.code==='MODERATION_OUTAGE'&&!withoutPhoto){
+    listingNotice('Photo checks unavailable',
+     photo?err.message+' Bag Day will use a stock icon instead.':err.message,
+     ()=>nextButton.focus(),{label:'Post without photo',run:()=>submitListing(true)});
    }else showError(err.message);
   }
   finally{loading=false;pauseNavigation(false);submitLabel.textContent=previousLabel}
- };
+ }
  preview();if(!itemDialog.open)itemDialog.showModal();showStep(0);
 }
 loginDialog.addEventListener('cancel',()=>{track('reuse_signin_cancel');afterLogin=null});

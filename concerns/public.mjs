@@ -544,19 +544,21 @@ async function startConcern(){
     <input type="file" accept="image/*" capture="environment" data-input="camera" hidden><input type="file" accept="image/*" data-input="gallery" hidden>
     <p data-photo-status aria-live="polite"></p><img class="concern-draft-photo" alt="Compressed photo preview" hidden></fieldset>`:''}
   <p class="concern-notice concern-error" data-form-message role="alert" tabindex="-1" hidden></p>
-  <div class="report-form-actions"><button type="button" class="secondary" data-preview aria-haspopup="dialog" disabled>Preview problem report</button><button type="submit" class="primary" data-submit disabled>Submit report</button></div></form>
+  <div class="report-form-actions"><button type="button" class="secondary" data-preview aria-haspopup="dialog" disabled>Preview problem report</button><button type="submit" class="primary" data-submit disabled>Submit report</button></div>
+  <button type="submit" class="secondary" data-submit-without-photo hidden>Post without photo</button></form>
   <section class="report-received" data-received hidden><p>Your report is live. Share it with people who have ${esc(locality.locality_name)} set as their home locality so they can vote.</p><p data-photo-result role="status" hidden></p>
   <div class="concern-actions" data-photo-recovery hidden><button type="button" class="secondary" data-retry-photo>Retry photo</button><button type="button" class="secondary" data-replace-photo>Choose another photo</button><button type="button" class="secondary" data-skip-photo>Continue without photo</button><input type="file" accept="image/*" data-replacement hidden></div>
   <div class="concern-actions report-received-actions"><button class="primary" type="button" data-share-report>Share this problem</button><button class="secondary" type="button" data-done>Done</button></div>
   <p class="concern-notice" data-share-feedback role="status" aria-live="polite" hidden></p></section>`;
  const form=compose.querySelector('form'),select=s=>form.querySelector(s);
  const description=form.elements.description,previewButton=select('[data-preview]'),submitButton=select('[data-submit]');
+ const textOnlyButton=select('[data-submit-without-photo]');
  const closeButton=compose.querySelector('[data-close]');
  const errorNode=select('[data-form-message]');
  const error=copy=>{errorNode.textContent=copy;errorNode.hidden=!copy;if(copy){errorNode.focus();errorNode.scrollIntoView({block:'nearest'})}};
  const valid=()=>!!description.value.trim()&&description.validity.valid;
  let upload=null,uploadChecking=false;
- const refreshActions=()=>{previewButton.disabled=submitButton.disabled=!valid()||preparingPhoto||submitting||confirmed};
+ const refreshActions=()=>{previewButton.disabled=submitButton.disabled=textOnlyButton.disabled=!valid()||preparingPhoto||submitting||confirmed};
  const dirty=()=>!!(description.value.trim()||photo||preparingPhoto||form.elements.latitude.value||form.elements.longitude.value);
  compose.bagDayCanClose=()=>!submitting&&!uploadChecking&&(confirmed||!dirty()||window.confirm('Discard your unfinished report? Your text, photo and map pin will be lost.'));
  const close=()=>{if(compose.bagDayCanClose())compose.close()};
@@ -565,6 +567,7 @@ async function startConcern(){
  const shareButton=received.querySelector('[data-share-report]'),shareFeedback=received.querySelector('[data-share-feedback]');
  const photoResult=received.querySelector('[data-photo-result]'),recovery=received.querySelector('[data-photo-recovery]');
  const retry=received.querySelector('[data-retry-photo]'),replacement=received.querySelector('[data-replacement]');
+ const pickReplacement=received.querySelector('[data-replace-photo]');
  const photoStatus=copy=>{photoResult.textContent=copy;photoResult.hidden=!copy};
  function showPhotoResult(result){
   if(result.photo_state==='approved')photoStatus('Your photo is now visible.');
@@ -585,12 +588,13 @@ async function startConcern(){
     if(result?.photo_received){showPhotoResult(result);return}
    }
    retry.hidden=error.code==='MODERATION_FLAGGED';
+   pickReplacement.hidden=error.code==='MODERATION_OUTAGE';
    recovery.hidden=false;
    photoStatus(error.code?error.message:'The photo could not be uploaded. Try again or continue without it.');
   }finally{uploadChecking=false}
  }
  retry.onclick=uploadPhoto;
- received.querySelector('[data-replace-photo]').onclick=()=>replacement.click();
+ pickReplacement.onclick=()=>replacement.click();
  replacement.onchange=async()=>{
   const file=replacement.files[0];replacement.value='';
   if(!file||uploadChecking)return;
@@ -679,6 +683,7 @@ async function startConcern(){
  form.onsubmit=async event=>{
   event.preventDefault();
   if(submitButton.disabled||!valid()||preview.open)return;
+  const withoutPhoto=event.submitter===textOnlyButton;
   submitting=true;error('');
   const editControls=[description,closeButton,...photoControls,select('#chooseMapPin'),select('#removeMapPin')];
   editControls.forEach(control=>control.disabled=true);
@@ -686,19 +691,23 @@ async function startConcern(){
   try{
    const {latitude,longitude}=readLocationFields(form);
    const result=await request('/concerns/submit',{method:'POST',body:{concern_id:concernId,locality_id:locality.locality_id,
-    description:description.value.trim(),latitude,longitude,photo:!!photo}});
+    description:description.value.trim(),latitude,longitude,photo:!!photo&&!withoutPhoto,
+    ...(withoutPhoto?{publish_without_photo:true}:{})}});
    confirmed=true;
    compose.querySelector('#concernComposeTitle').textContent='Report submitted';
    form.hidden=true;received.hidden=false;
    upload=result.upload;
-   if(photo&&upload&&!result.photo_received)await uploadPhoto();
+   if(photo&&!withoutPhoto&&upload&&!result.photo_received)await uploadPhoto();
    else if(photo)showPhotoResult(result);
    shareButton.focus();
   }catch(e){
    if(e.code==='OPEN_CONCERN_EXISTS'){
     compose.close();await load();
     const notice=$('#concernSubmissionReason');notice?.focus();notice?.scrollIntoView({block:'nearest'});
-   }else error(e.message);
+   }else{
+    textOnlyButton.hidden=e.code!=='MODERATION_OUTAGE';
+    error(e.message);
+   }
   }
   finally{
    submitting=false;editControls.forEach(control=>control.disabled=false);
