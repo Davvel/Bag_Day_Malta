@@ -16,6 +16,13 @@ The official parish poster supplied by Rev. Anton Galea Scannura, Archpriest of 
 | A427 | `church-427` | Tue and Fri 07:30. Wed 18:30. Sat 18:00. Sun 08:00, 11:00. |
 | A436 | `church-436` | Mon, Wed, Thu 07:30. Sat 19:00. Sun 09:00. |
 
+### Fgura Pastoral Centre · New Year’s Day 2027 · v1.0.1
+
+- **App church ID** `church-103`, Ċentru Pastorali, Triq il-Liedna, Fgura.
+- **Confirmed scope** Full timetable for Friday, 1 January 2027. The parish lists **07:00 only** at the Pastoral Centre.
+- **Confirmation checked** 29 December 2026. [Parroċċa Madonna tal-Karmnu Fgura’s New Year’s Day Facebook poster](https://www.facebook.com/fguraparish/posts/pfbid0nG77GK4gfabYsQzteJKhR5DidQY7wiCiAK5ycnH7muoCuPAAmBmfhS3oDzx9Hbztl).
+- **Closed** The pending question about an extra 10:00 First Friday Mass is resolved for this date. The existing Bag Day override already lists 07:00 only.
+
 ## Pending reviews
 
 ### Archdiocese directory check · Żejtun · 8 December 2026
