@@ -1,4 +1,4 @@
 Version: Bag Day Malta v1.1.479
 Changed: Inset the mobile Give or Sell details popup by one standard title-bar height above and below, with smaller gaps on short screens.
-Passed: Dark and light phone viewport checks confirmed 69px gaps, pinned actions and icon-picker Next.
-Pending: Phone review on the local preview before publish.
+Passed: Dark and light phone viewport checks confirmed 69px gaps, pinned actions and icon-picker Next. The user checked the revised popup on their phone and approved its size.
+Pending: User push to GitHub.
