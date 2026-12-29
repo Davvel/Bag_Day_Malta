@@ -498,7 +498,23 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
 .wizard-navigation button:disabled,.wizard-navigation button[aria-disabled="true"] {opacity: .48}
 .wizard-navigation button > [aria-hidden] {font-size: 1.4rem;line-height: .8}
 [data-wizard-back]{justify-self:start}
-[data-wizard-next]{justify-self:end}
+[data-wizard-next]{justify-self:end;position:relative}
+.wizard-next-glove {
+  position: absolute;
+  z-index: 1;
+  width: 36px;
+  height: auto;
+  inset-inline-end: 4px;
+  bottom: 58%;
+  rotate: 180deg;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 3px 4px #0006);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wizard-next-glove {display:none}
+}
 .wizard-step-count {
   color: var(--muted);
   text-align: center;

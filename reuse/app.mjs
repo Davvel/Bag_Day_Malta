@@ -11,6 +11,7 @@ import {listingEmojiMatches,listingTitleIcon} from './item-dictionary.mjs?v=1.1.
 import {newestFirst} from './item-dates.mjs?v=1.1.252';
 import {titleIcons} from './title-icons.mjs?v=1.1.252';
 import {detectLocality,matchLocality} from './location.mjs?v=1.1.252';
+import {createNextStepHint} from './next-step-hint.mjs?v=1.1.486';
 const $=s=>document.querySelector(s),content=$('#content'),browseControls=$('#browseControls'),loginDialog=$('#signinDialog'),itemDialog=$('#itemDialog'),detailsDialog=$('#detailsDialog');
 let localities=[],me=null,view='browse',locality='',preferredLocality='',allLocalities=true,gpsLocality='',useGpsLocality=true,page=0,loading=false,afterLogin=null,feedRequest=0,locationHint='',searchQuery='',searchTimer=null;
 let sponsorKey='';
@@ -332,7 +333,7 @@ function itemForm(old,reservation){
  const headings=['Name your item','Show your item','Choose a price','More Optional Details','Choose a locality'];
  const stages=['Title','Image','Price','Details','Finalise'];
  const wizardTitle=old?'Edit your item':'Give or Sell an item';
- const navigation=`<div class="wizard-navigation" role="group" aria-label="Wizard controls"><button type="button" class="quiet" data-wizard-back><span aria-hidden="true">&#8249;</span>Back</button><span id="wizardStepCount" class="wizard-step-count" aria-live="polite"></span><button type="submit" class="quiet" form="itemForm" data-wizard-next><span id="wizardNextLabel">Next</span><span id="wizardNextArrow" aria-hidden="true">&#8250;</span></button></div>`;
+ const navigation=`<div class="wizard-navigation" role="group" aria-label="Wizard controls"><button type="button" class="quiet" data-wizard-back><span aria-hidden="true">&#8249;</span>Back</button><span id="wizardStepCount" class="wizard-step-count" aria-live="polite"></span><button type="submit" class="quiet" form="itemForm" data-wizard-next><span id="wizardNextLabel">Next</span><span id="wizardNextArrow" aria-hidden="true">&#8250;</span><img class="wizard-next-glove" src="../icons/hint-hand.svg" alt="" aria-hidden="true"></button></div>`;
  itemDialog.innerHTML=`<div class="wizard-fixed"><header class="bagday-dialog-header wizard-titlebar"><span class="wizard-handshake" aria-hidden="true">🤝</span><h2 id="itemTitle">${wizardTitle}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header><ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol></div><form id="itemForm" novalidate><p id="itemError" class="notice" role="alert" hidden></p>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}</form>
  <section id="listingIconPicker" class="wizard-pane" aria-labelledby="listingIconPickerTitle" hidden>
   <header class="bagday-dialog-header"><h2 id="listingIconPickerTitle">Choose an icon</h2><button type="button" class="bag-close" id="closeListingPicker" aria-label="Close icon picker"></button></header>
@@ -359,6 +360,23 @@ function itemForm(old,reservation){
  const form=$('#itemForm'),steps=[...form.querySelectorAll('.wizard-step')],error=$('#itemError');
  const backButton=itemDialog.querySelector('[data-wizard-back]');
  const nextButton=itemDialog.querySelector('[data-wizard-next]');
+ const showNextHint=createNextStepHint(nextButton.querySelector('.wizard-next-glove'));
+ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+ const hintListeners=new AbortController();
+ function syncNextHint(ready=valid(step)){
+  const eligible=ready&&step<steps.length-1&&itemDialog.open&&!form.hidden&&
+   !loading&&!preparing&&!document.hidden&&!reducedMotion.matches&&window.BAG_DAY_HELP?.enabled()!==false;
+  showNextHint(eligible?step:null);
+ }
+ const refreshHint=()=>syncNextHint();
+ const hintOptions={signal:hintListeners.signal};
+ document.addEventListener('visibilitychange',refreshHint,hintOptions);
+ window.addEventListener('bag-day-help-changed',refreshHint,hintOptions);
+ reducedMotion.addEventListener('change',refreshHint,hintOptions);
+ itemDialog.addEventListener('close',()=>{
+  hintListeners.abort();
+  showNextHint(null);
+ },{once:true});
  const useImage=$('#useListingImage'),imageHelp=$('#listingImageHelp');
  useImage.onclick=()=>form.requestSubmit();
  const footer=nextButton.closest('.wizard-navigation');
@@ -419,6 +437,7 @@ function itemForm(old,reservation){
  };
  function syncProgress(){
   const ready=steps.map((_,index)=>valid(index));
+  syncNextHint(ready[step]);
   nextButton.setAttribute('aria-disabled',String(preparing||!ready[step]));
   useImage.disabled=preparing||!ready[1];
   markers.forEach((marker,index)=>{
@@ -478,6 +497,7 @@ function itemForm(old,reservation){
  itemDialog.addEventListener('close',picker.disconnect,{once:true});
  function showPane(panel,trigger,open){
   header.hidden=form.hidden=open;
+  syncNextHint();
   footer.hidden=open&&panel!==pickerPanel;
   panel.hidden=!open;
   trigger.setAttribute('aria-expanded',String(open));

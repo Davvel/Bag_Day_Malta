@@ -1,0 +1,4 @@
+Version: Bag Day Malta v1.1.486
+Changed: The listing wizard shows a glove tap on Next after three seconds on a ready step and repeats every ten seconds.
+Passed: Timing and cancellation regression test, title icon tests, and JavaScript syntax checks.
+Pending: Publish the frontend and verify the animation live on mobile.
