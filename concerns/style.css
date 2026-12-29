@@ -211,9 +211,28 @@
 .concern-dialog .report-photo-pending{display:none;position:absolute;inset-block-start:8px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 12px);margin:0;padding:5px 10px;border:2px solid #b42318;border-radius:8px;background:#ffdf5e;color:#301a0b;font-size:.875rem;font-weight:750;line-height:1.25;text-align:center}
 .report-pending-photo:has(img) .report-photo-pending{display:block}
 .report-form-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:16px}
-.report-form-actions [data-preview]{padding-inline:10px;font-size:.875rem}
+.report-draft-preview{margin-top:12px;padding-inline:10px;font-size:.875rem}
 .report-form-actions button:disabled{background:var(--nb-soft);color:var(--nb-secondary);opacity:.65;cursor:not-allowed}
+.report-photo-thumb{
+ display:grid;place-items:center;width:104px;height:104px;margin:.5rem auto 0;padding:4px;
+}
+.report-photo-thumb .concern-draft-photo{width:100%;height:100%;max-height:94px;object-fit:contain}
+.report-outage-actions{
+ position:sticky;bottom:0;display:grid;gap:8px;margin-top:12px;padding:8px 0 2px;background:var(--nb-card);
+}
+.report-outage-actions button{width:100%;min-height:44px}
+.report-outage-notice{
+ margin:0;padding:10px 12px;border:1px solid #dcb771;border-radius:10px;
+ background:#fff3d8;color:#593c12;line-height:1.45;
+}
+[data-theme=dark] .report-outage-notice{background:#3a3020;border-color:#967643;color:#ffdf9a}
+.concern-form:has(.report-outage-actions:not([hidden])) [data-photo-status]{display:none}
 .public-concerns dialog.report-preview{padding:0;border:0;background:transparent;cursor:pointer}
+.public-concerns dialog.report-preview[data-view=photo]{
+ padding:12px;border:1px solid var(--nb-border);background:var(--nb-card);cursor:default;
+}
+.report-preview[data-view=photo] .concern-toolbar{position:static;padding:0 0 8px}
+.report-enlarged-photo{display:block;width:auto;max-width:100%;max-height:68dvh;margin:8px auto 0;object-fit:contain;border-radius:8px}
 .public-concerns .report-preview .concern-list-card{margin:0!important}
 .report-preview .concern-card-score{min-height:44px;background:var(--nb-soft)}
 .report-preview .concern-info-button{cursor:inherit}

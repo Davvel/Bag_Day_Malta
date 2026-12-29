@@ -538,14 +538,19 @@ async function startConcern(){
   <form class="concern-form"><label><span>What happened, and where? <strong class="report-required" aria-hidden="true">*</strong></span><textarea name="description" required maxlength="500" rows="4" placeholder="For example, broken streetlight outside number 14"></textarea><span class="concern-counter" data-counter>0 / 500</span></label>
   <p class="concern-caption">Map pin · Optional</p>
   ${locationFields({},true)}
+  <button type="button" class="secondary report-draft-preview" data-preview aria-haspopup="dialog" disabled>Preview report</button>
   ${board.photos_available?`<fieldset><legend>Photo · Optional · one photo</legend><div class="concern-actions">
     <button type="button" class="secondary" data-pick="camera">Take photo</button><button type="button" class="secondary" data-pick="gallery">Choose photo</button>
     <button type="button" class="secondary" data-remove hidden>Remove photo</button></div>
     <input type="file" accept="image/*" capture="environment" data-input="camera" hidden><input type="file" accept="image/*" data-input="gallery" hidden>
-    <p data-photo-status aria-live="polite"></p><img class="concern-draft-photo" alt="Compressed photo preview" hidden></fieldset>`:''}
+    <p data-photo-status aria-live="polite"></p><button type="button" class="secondary report-photo-thumb" data-enlarge-photo aria-label="Enlarge attached photo" aria-haspopup="dialog" hidden><img class="concern-draft-photo" alt=""></button></fieldset>`:''}
   <p class="concern-notice concern-error" data-form-message role="alert" tabindex="-1" hidden></p>
-  <div class="report-form-actions"><button type="button" class="secondary" data-preview aria-haspopup="dialog" disabled>Preview problem report</button><button type="submit" class="primary" data-submit disabled>Submit report</button></div>
-  <button type="submit" class="secondary" data-submit-without-photo hidden>Post without photo</button></form>
+  <div class="report-form-actions" data-submit-actions><button type="submit" class="primary" data-submit disabled>Submit report</button></div>
+  <div class="report-outage-actions" data-outage-actions hidden>
+   <p class="report-outage-notice" data-outage-notice role="status"></p>
+   <button type="submit" class="primary" data-submit-without-photo disabled>Post without photo</button>
+   <button type="submit" class="secondary" data-retry-check disabled>Retry check</button>
+  </div></form>
   <section class="report-received" data-received hidden><p>Your report is live. Share it with people who have ${esc(locality.locality_name)} set as their home locality so they can vote.</p><p data-photo-result role="status" hidden></p>
   <div class="concern-actions" data-photo-recovery hidden><button type="button" class="secondary" data-retry-photo>Retry photo</button><button type="button" class="secondary" data-replace-photo>Choose another photo</button><button type="button" class="secondary" data-skip-photo>Continue without photo</button><input type="file" accept="image/*" data-replacement hidden></div>
   <div class="concern-actions report-received-actions"><button class="primary" type="button" data-share-report>Share this problem</button><button class="secondary" type="button" data-done>Done</button></div>
@@ -553,12 +558,18 @@ async function startConcern(){
  const form=compose.querySelector('form'),select=s=>form.querySelector(s);
  const description=form.elements.description,previewButton=select('[data-preview]'),submitButton=select('[data-submit]');
  const textOnlyButton=select('[data-submit-without-photo]');
+ const retryCheck=select('[data-retry-check]'),outageActions=select('[data-outage-actions]'),outageNotice=select('[data-outage-notice]');
  const closeButton=compose.querySelector('[data-close]');
  const errorNode=select('[data-form-message]');
  const error=copy=>{errorNode.textContent=copy;errorNode.hidden=!copy;if(copy){errorNode.focus();errorNode.scrollIntoView({block:'nearest'})}};
+ function showOutage(active){
+  outageActions.hidden=!active;
+  select('[data-submit-actions]').hidden=active;
+  if(active)outageNotice.textContent='Photo checks are temporarily unavailable.'+(photo?' Your photo stays on this phone.':'');
+ }
  const valid=()=>!!description.value.trim()&&description.validity.valid;
  let upload=null,uploadChecking=false;
- const refreshActions=()=>{previewButton.disabled=submitButton.disabled=textOnlyButton.disabled=!valid()||preparingPhoto||submitting||confirmed};
+ const refreshActions=()=>{previewButton.disabled=submitButton.disabled=textOnlyButton.disabled=retryCheck.disabled=!valid()||preparingPhoto||submitting||confirmed};
  const dirty=()=>!!(description.value.trim()||photo||preparingPhoto||form.elements.latitude.value||form.elements.longitude.value);
  compose.bagDayCanClose=()=>!submitting&&!uploadChecking&&(confirmed||!dirty()||window.confirm('Discard your unfinished report? Your text, photo and map pin will be lost.'));
  const close=()=>{if(compose.bagDayCanClose())compose.close()};
@@ -646,13 +657,23 @@ async function startConcern(){
   select('[data-counter]').textContent=description.value.length+' / 500';
   refreshActions();
  });
+ const thumbnail=select('[data-enlarge-photo]');
  const changePhoto=next=>{
   if(photoPreview)URL.revokeObjectURL(photoPreview);
   photo=next;
   photoPreview=next?URL.createObjectURL(next):'';
-  const image=select('.concern-draft-photo');image.hidden=!photoPreview;
+  const image=thumbnail.querySelector('img');thumbnail.hidden=!photoPreview;
   if(photoPreview)image.src=photoPreview;else image.removeAttribute('src');
   select('[data-remove]').hidden=!photoPreview;
+  if(!outageActions.hidden)showOutage(true);
+ };
+ if(thumbnail)thumbnail.onclick=()=>{
+  if(!photoPreview||preview.open)return;
+  preview.dataset.view='photo';
+  preview.setAttribute('aria-label','Attached photo');
+  preview.innerHTML=`<div class="concern-toolbar"><h2>Attached photo</h2><button type="button" class="bag-close" data-close-photo-preview aria-label="Close attached photo" autofocus></button></div><img class="report-enlarged-photo" src="${esc(photoPreview)}" alt="Attached photo">`;
+  preview.onclick=event=>{if(event.target===preview||event.target.closest('[data-close-photo-preview]'))preview.close()};
+  preview.showModal();
  };
  const photoControls=[...form.querySelectorAll('[data-pick],[data-remove]')];
  for(const button of form.querySelectorAll('[data-pick]')){
@@ -674,6 +695,8 @@ async function startConcern(){
  select('[data-remove]')?.addEventListener('click',()=>{changePhoto(null);select('[data-photo-status]').textContent=''});
  previewButton.onclick=()=>{
   if(previewButton.disabled||preview.open)return;
+  delete preview.dataset.view;
+  preview.setAttribute('aria-label','Problem report preview');
   const draft={concern_id:concernId,description:description.value.trim(),submitted_at:new Date().toISOString(),upvotes:0,photo_url:photoPreview};
   preview.innerHTML=`${card(draft,false,{preview:true})}
    <button type="button" class="report-preview-dismiss">Back to editing</button>`;
@@ -684,10 +707,12 @@ async function startConcern(){
   event.preventDefault();
   if(submitButton.disabled||!valid()||preview.open)return;
   const withoutPhoto=event.submitter===textOnlyButton;
+  const activeButton=event.submitter||submitButton;
+  const label=activeButton.textContent;
   submitting=true;error('');
   const editControls=[description,closeButton,...photoControls,select('#chooseMapPin'),select('#removeMapPin')];
   editControls.forEach(control=>control.disabled=true);
-  refreshActions();submitButton.textContent='Submitting…';
+  refreshActions();activeButton.textContent=activeButton===retryCheck?'Checking…':'Submitting…';
   try{
    const {latitude,longitude}=readLocationFields(form);
    const result=await request('/concerns/submit',{method:'POST',body:{concern_id:concernId,locality_id:locality.locality_id,
@@ -705,13 +730,20 @@ async function startConcern(){
     compose.close();await load();
     const notice=$('#concernSubmissionReason');notice?.focus();notice?.scrollIntoView({block:'nearest'});
    }else{
-    textOnlyButton.hidden=e.code!=='MODERATION_OUTAGE';
-    error(e.message);
+    const outage=e.code==='MODERATION_OUTAGE';
+    showOutage(outage);
+    if(outage){
+     requestAnimationFrame(()=>{
+      if(!compose.open||outageActions.hidden)return;
+      textOnlyButton.focus({preventScroll:true});
+      outageActions.scrollIntoView({block:'end'});
+     });
+    }else error(e.message);
    }
   }
   finally{
    submitting=false;editControls.forEach(control=>control.disabled=false);
-   refreshActions();submitButton.textContent='Submit report';
+   refreshActions();activeButton.textContent=label;
   }
  };
  refreshActions();compose.showModal();description.focus();
