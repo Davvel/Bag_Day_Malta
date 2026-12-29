@@ -1,7 +1,7 @@
 import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.252';
 import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.307';
 import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.252';
-import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.252';
+import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.475';
 import {icon} from '../noticeboard/shared.mjs?v=1.1.252';
 
 const $=selector=>document.querySelector(selector);
@@ -337,7 +337,7 @@ async function openDetail(id,provided){
  <article>${reportContent(item)}${detailFacts(item)}
  ${!item.closed_at&&!item.archived_at&&daysLeft(item)<=3?`<p class="detail-warning">Share this report with people in ${esc(concernLocality(item))} who have it selected as their home locality so they can vote. Each new vote resets the countdown to 30 days.</p>`:''}
  ${controls(item)}
- ${item.has_photo||item.own_photo?`<div class="concern-photo">${pendingPhoto?'<div class="report-pending-photo"><div data-photo-content></div><p class="report-photo-pending">Waiting for council approval</p></div>':'<div data-photo-content></div>'}</div>`:''}</article>${updates(item.updates||[])}`;
+ ${item.has_photo||item.own_photo?`<div class="concern-photo">${pendingPhoto?'<div class="report-pending-photo"><div data-photo-content></div><p class="report-photo-pending">Photo check pending</p></div>':'<div data-photo-content></div>'}</div>`:''}</article>${updates(item.updates||[])}`;
  const mapLink=dialog.querySelector('.detail-pin');
  if(mapLink)mapLink.onclick=event=>{
   if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
@@ -545,7 +545,8 @@ async function startConcern(){
     <p data-photo-status aria-live="polite"></p><img class="concern-draft-photo" alt="Compressed photo preview" hidden></fieldset>`:''}
   <p class="concern-notice concern-error" data-form-message role="alert" tabindex="-1" hidden></p>
   <div class="report-form-actions"><button type="button" class="secondary" data-preview aria-haspopup="dialog" disabled>Preview problem report</button><button type="submit" class="primary" data-submit disabled>Submit report</button></div></form>
-  <section class="report-received" data-received hidden><p>Your report is live. Share it with people who have ${esc(locality.locality_name)} set as their home locality so they can vote.</p><p data-photo-pending hidden>Your photo is waiting for council approval.</p><p data-photo-failed hidden>The photo could not be uploaded.</p>
+  <section class="report-received" data-received hidden><p>Your report is live. Share it with people who have ${esc(locality.locality_name)} set as their home locality so they can vote.</p><p data-photo-result role="status" hidden></p>
+  <div class="concern-actions" data-photo-recovery hidden><button type="button" class="secondary" data-retry-photo>Retry photo</button><button type="button" class="secondary" data-replace-photo>Choose another photo</button><button type="button" class="secondary" data-skip-photo>Continue without photo</button><input type="file" accept="image/*" data-replacement hidden></div>
   <div class="concern-actions report-received-actions"><button class="primary" type="button" data-share-report>Share this problem</button><button class="secondary" type="button" data-done>Done</button></div>
   <p class="concern-notice" data-share-feedback role="status" aria-live="polite" hidden></p></section>`;
  const form=compose.querySelector('form'),select=s=>form.querySelector(s);
@@ -554,13 +555,60 @@ async function startConcern(){
  const errorNode=select('[data-form-message]');
  const error=copy=>{errorNode.textContent=copy;errorNode.hidden=!copy;if(copy){errorNode.focus();errorNode.scrollIntoView({block:'nearest'})}};
  const valid=()=>!!description.value.trim()&&description.validity.valid;
+ let upload=null,uploadChecking=false;
  const refreshActions=()=>{previewButton.disabled=submitButton.disabled=!valid()||preparingPhoto||submitting||confirmed};
  const dirty=()=>!!(description.value.trim()||photo||preparingPhoto||form.elements.latitude.value||form.elements.longitude.value);
- compose.bagDayCanClose=()=>!submitting&&(confirmed||!dirty()||window.confirm('Discard your unfinished report? Your text, photo and map pin will be lost.'));
+ compose.bagDayCanClose=()=>!submitting&&!uploadChecking&&(confirmed||!dirty()||window.confirm('Discard your unfinished report? Your text, photo and map pin will be lost.'));
  const close=()=>{if(compose.bagDayCanClose())compose.close()};
  closeButton.onclick=close;
  const received=compose.querySelector('[data-received]'),done=received.querySelector('[data-done]');
  const shareButton=received.querySelector('[data-share-report]'),shareFeedback=received.querySelector('[data-share-feedback]');
+ const photoResult=received.querySelector('[data-photo-result]'),recovery=received.querySelector('[data-photo-recovery]');
+ const retry=received.querySelector('[data-retry-photo]'),replacement=received.querySelector('[data-replacement]');
+ const photoStatus=copy=>{photoResult.textContent=copy;photoResult.hidden=!copy};
+ function showPhotoResult(result){
+  if(result.photo_state==='approved')photoStatus('Your photo is now visible.');
+  else if(result.photo_state==='pending'||(!result.photo_state&&result.photo_received))photoStatus('Your photo is being checked.');
+  else if(result.photo_state==='rejected')photoStatus('Your photo is hidden.');
+  else photoStatus('Your report is live without a photo.');
+ }
+ async function uploadPhoto(){
+  if(uploadChecking)return;
+  uploadChecking=true;recovery.hidden=true;photoStatus('Checking your photo…');
+  try{
+   const result=await sendPhoto(photo,upload);
+   if(!result.photo_received)throw Error('The photo could not be uploaded. Try again or continue without it.');
+   showPhotoResult(result);
+  }catch(error){
+   if(!error.code){
+    const result=await request('/concerns/items/'+concernId+'/photo',{method:'POST',body:{uploaded:true}}).catch(()=>null);
+    if(result?.photo_received){showPhotoResult(result);return}
+   }
+   retry.hidden=error.code==='MODERATION_FLAGGED';
+   recovery.hidden=false;
+   photoStatus(error.code?error.message:'The photo could not be uploaded. Try again or continue without it.');
+  }finally{uploadChecking=false}
+ }
+ retry.onclick=uploadPhoto;
+ received.querySelector('[data-replace-photo]').onclick=()=>replacement.click();
+ replacement.onchange=async()=>{
+  const file=replacement.files[0];replacement.value='';
+  if(!file||uploadChecking)return;
+  uploadChecking=true;recovery.hidden=true;photoStatus('Preparing photo…');
+  try{photo=await compressPhoto(file)}
+  catch{recovery.hidden=false;photoStatus('This photo couldn’t be prepared. Choose another or continue without it.');return}
+  finally{uploadChecking=false}
+  await uploadPhoto();
+ };
+ received.querySelector('[data-skip-photo]').onclick=async()=>{
+  if(uploadChecking)return;
+  recovery.hidden=true;uploadChecking=true;
+  try{
+   const result=await request('/concerns/items/'+concernId+'/photo',{method:'POST',body:{uploaded:false}});
+   showPhotoResult(result);
+  }catch{recovery.hidden=false;photoStatus('Could not finish the photo upload. Please try again.')}
+  finally{uploadChecking=false}
+ };
  if(!navigator.share)shareButton.textContent='Copy link';
  shareButton.onclick=async()=>{
   if(!confirmed||shareButton.disabled)return;
@@ -614,7 +662,7 @@ async function startConcern(){
    try{
     const compressed=await compressPhoto(file);
     if(!compose.open||!form.isConnected)return;
-    changePhoto(compressed);status.textContent='Photo ready. The community will see it once the council approves it.';
+    changePhoto(compressed);status.textContent='Photo ready. It will be checked when you submit.';
    }catch{status.textContent='This photo couldn’t be prepared. Choose another or continue without it.'}
    finally{preparingPhoto=false;refreshActions();photoControls.forEach(el=>el.disabled=false)}
   };
@@ -640,20 +688,11 @@ async function startConcern(){
    const result=await request('/concerns/submit',{method:'POST',body:{concern_id:concernId,locality_id:locality.locality_id,
     description:description.value.trim(),latitude,longitude,photo:!!photo}});
    confirmed=true;
-   let accepted=result.photo_received;
-   if(photo&&result.upload&&!accepted){
-    let uploaded=null;
-    try{uploaded=await sendPhoto(photo,result.upload)}catch{}
-    if(uploaded)accepted=true;
-    else try{
-     const verified=await request('/concerns/items/'+concernId+'/photo',{method:'POST',body:{uploaded:uploaded!==false}});
-     accepted=verified.photo_received;
-    }catch{}
-   }
    compose.querySelector('#concernComposeTitle').textContent='Report submitted';
    form.hidden=true;received.hidden=false;
-   received.querySelector('[data-photo-failed]').hidden=!photo||accepted;
-   received.querySelector('[data-photo-pending]').hidden=!photo||!accepted;
+   upload=result.upload;
+   if(photo&&upload&&!result.photo_received)await uploadPhoto();
+   else if(photo)showPhotoResult(result);
    shareButton.focus();
   }catch(e){
    if(e.code==='OPEN_CONCERN_EXISTS'){

@@ -90,8 +90,8 @@ export function mountCouncilConcerns(container,{page,token,onSignIn}){
    <div class="concern-actions">
    ${item.published_at?`<button type="button" class="secondary" data-share>Share report</button>`:''}
    </div>
-   ${photo?'<h3>Attached photo · '+esc(item.photo_state==='pending'?'Waiting for approval':item.photo_state==='approved'?'Public':'Hidden from public')+'</h3>':''}<div class="concern-photo" hidden></div>
-   ${photo?`<div class="concern-actions"><button type="button" class="secondary" data-action="approve_photo" ${item.photo_state==='approved'?'disabled':''} disabled title="Wait for the photo to load before approving it">Approve / show photo</button><button type="button" class="secondary" data-action="reject_photo">Hide photo</button></div>`:''}
+   ${photo?'<h3>Attached photo · '+esc(item.photo_state==='pending'?'Check pending':item.photo_state==='approved'?'Public':'Hidden from public')+'</h3>':''}<div class="concern-photo" hidden></div>
+   ${photo&&item.photo_state!=='rejected'?'<div class="concern-actions"><button type="button" class="secondary" data-action="reject_photo">Hide photo</button></div>':''}
    </section><aside class="concern-decision">${needsAction?`<form><h3>Council response</h3><label class="concern-note">Update or closure reason<textarea name="note" maxlength="500" rows="2"></textarea><span class="concern-counter" data-note-count>0 / 500</span></label><div class="concern-actions">
     <button type="button" class="primary" data-action="in_progress">Record update</button><button type="button" class="secondary" data-action="completed">Close as completed</button><button type="button" class="secondary" data-action="cannot_complete">Close as cannot complete</button></div></form>`:''}
    ${item.blocked_at?'<p class="concern-notice">Blocked for everyone. Retained for council records.</p>':''}
@@ -105,18 +105,12 @@ export function mountCouncilConcerns(container,{page,token,onSignIn}){
    if(!window.confirm('Permanently delete this report, its votes, updates, and photo? This cannot be undone.'))return;
    await get('/'+id,{method:'DELETE'});detail.close();await refresh();message('Report permanently deleted.');
   }));
-  let photoLoaded=false;
   const photoBox=detail.querySelector('.concern-photo');
-  const approvePhoto=detail.querySelector('[data-action="approve_photo"]');
   async function loadPhoto(){
    if(disposed||current!==detailSeq||!detail.open)return;
-   photoLoaded=false;
-   if(approvePhoto)approvePhoto.disabled=true;
    photoBox.hidden=false;
    const loaded=await revealPhoto(photoBox,endpoint+'/'+id+'/photo',token);
    if(disposed||current!==detailSeq||!detail.open||!photoBox.isConnected)return;
-   photoLoaded=loaded;
-   if(approvePhoto){approvePhoto.disabled=!loaded||item.photo_state==='approved';approvePhoto.title=loaded?'':'The photo must load before it can be approved';}
    if(!loaded){
     const retry=document.createElement('button');retry.type='button';retry.className='secondary';retry.textContent='Retry photo';
     retry.onclick=()=>act(retry,loadPhoto);photoBox.append(retry);
@@ -141,13 +135,12 @@ export function mountCouncilConcerns(container,{page,token,onSignIn}){
     const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary';cancel.textContent='Cancel';button.after(cancel);
     cancel.onclick=()=>{delete button.dataset.confirmed;button.textContent=original;cancel.remove()};noteField?.focus();return;
    }
-   if(action==='approve_photo'&&!photoLoaded)throw Error('Wait for the photo to load before approving it.');
    const result=await get('/'+id,{method:'PATCH',body:{action,note,revision:item.revision}});
    if(disposed||current!==detailSeq||!detail.open)return;
    if(action==='cannot_complete'&&result.deleted){detail.close();await refresh();message('The creator and council were emailed. The report and its related data have been deleted.');return}
    if(action==='revive'){detail.close();await refresh();message('Report revived. Its 30-day activity period has restarted.');return}
    await refresh();if(disposed||current!==detailSeq||!detail.open)return;await open(id);
-   const copy=({approve_photo:'Photo is now visible to everyone.',reject_photo:'Photo hidden from everyone and retained for the council.',block_concern:'Report blocked for everyone and retained for council records.',in_progress:'Update saved.',completed:'Report marked completed. Its photo and individual upvote records were deleted; the total upvote count was kept.'}[action]||'Saved.');
+   const copy=({reject_photo:'Photo hidden from everyone and retained for the council.',block_concern:'Report blocked for everyone and retained for council records.',in_progress:'Update saved.',completed:'Report marked completed. Its photo and individual upvote records were deleted; the total upvote count was kept.'}[action]||'Saved.');
    message(copy);
   }));
   if(!detail.open)detail.showModal();

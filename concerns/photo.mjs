@@ -27,5 +27,7 @@ export async function compressPhoto(file){
 export async function sendPhoto(blob,upload){
  if(upload.storage!=='r2')throw Error('Refresh Bag Day before uploading a photo.');
  const response=await fetch(upload.url,{method:'POST',credentials:'include',body:blob,signal:AbortSignal.timeout(20000)});
- return response.ok&&(await response.json()).photo_received===true;
+ const result=await response.json();
+ if(!response.ok)throw Object.assign(Error(result.error?.message||'The photo could not be uploaded.'),{code:result.error?.code});
+ return result;
 }

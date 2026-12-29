@@ -2,11 +2,11 @@
 (()=>{
  const staffVersions=Object.freeze({
   church:'1.1.414',
-  council:'1.1.362',
+  council:'1.1.363',
   police:'1.1.362',
   admin:'1.1.428'
  });
- const config=Object.freeze({version:'1.1.474',staffVersions,splashEnabled:false});
+ const config=Object.freeze({version:'1.1.475',staffVersions,splashEnabled:false});
  globalThis.BAG_DAY_CONFIG=config;
  if(typeof document==='undefined')return; // Also imported by the offline workers.
  function showVersion(){

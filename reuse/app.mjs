@@ -566,6 +566,8 @@ function itemForm(old,reservation){
    return;
   }
   loading=true;pauseNavigation(true);showError('');
+  const submitLabel=$('#wizardNextLabel'),previousLabel=submitLabel.textContent;
+  submitLabel.textContent='Saving…';
   const values=Object.fromEntries(new FormData(form));
   const body={title:values.title,description:values.description,locality_id:values.locality_id,contact_phone:contactPhone(),asking_price:priceMode==='free'?0:Number(price.value),item_emojis:icon,photo_jpeg:photo,...collectAttributes(),...(old?{revision:old.revision,external_url:old.external_url||undefined}:{item_id:reservation.item_id,reservation:reservation.reservation})};
   try{
@@ -582,7 +584,7 @@ function itemForm(old,reservation){
     listingLimitNotice(()=>nextButton.focus());
    }else showError(err.message);
   }
-  finally{loading=false;pauseNavigation(false)}
+  finally{loading=false;pauseNavigation(false);submitLabel.textContent=previousLabel}
  };
  preview();if(!itemDialog.open)itemDialog.showModal();showStep(0);
 }
