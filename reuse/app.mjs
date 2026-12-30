@@ -8,7 +8,7 @@ import {request,esc} from './client.mjs?v=1.1.496';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.499';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.501';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.494';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -29,6 +29,13 @@ const endedListings=new Set();
 let onlyMine=false,titleQuery='';
 let disposeItemForm=()=>{};
 const MAX_ASKING_PRICE=9999;
+const LISTING_TITLE_EXAMPLES=[
+ 'Brand new bicycle for 13+',
+ 'Damaged Iphone 13',
+ 'Antique Lamp from 1902',
+ 'Used plastic Cat Basket',
+ 'Free Glass flower Vase about 30cm tall'
+];
 const euroPrice=new Intl.NumberFormat('en-MT',{style:'currency',currency:'EUR',maximumFractionDigits:0,minimumFractionDigits:0});
 const itemTitle=item=>item.title||titleSlice(String(item.description||''))||'Free item';
 const hasPhone=item=>!!(item.has_phone??(item.contact_mode==='PHONE'));
@@ -630,14 +637,15 @@ function itemForm(old,reservation){
   }
   return titleLookups.get(value);
  }
+ const titleExample=LISTING_TITLE_EXAMPLES[Math.floor(Math.random()*LISTING_TITLE_EXAMPLES.length)];
  const panels=[
-  `<label class="listing-title-field" lang="${preferences.language}"><span class="listing-field-label">${esc(preferenceText.title)} <span aria-hidden="true">*</span></span><input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"></label>`,
+  `<label class="visually-hidden" for="listingTitle" lang="${preferences.language}">${esc(preferenceText.itemTitle)}</label><input name="title" id="listingTitle" required placeholder="${esc(titleExample)}" value="${esc(old?itemTitle(old):'')}">`,
   `<div class="wizard-image-preview"><div id="listingVisual" class="wizard-preview"></div><p id="listingImageHelp" class="wizard-image-help" role="status" hidden>Want a different image? Pick another icon or use a photo.</p></div><button id="useListingImage" type="button"><span id="useListingImageLabel">Use this icon</span> <span aria-hidden="true">→</span></button><div class="wizard-visual"><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-controls="listingIconPicker" aria-expanded="false"><span>Change icon</span></button><label class="wizard-camera wizard-choice"><span class="wizard-choice-symbol" aria-hidden="true">📷</span><span id="listingPhotoLabel">Use a photo instead</span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label></div>`,
   `<div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" autocomplete="off" required> Free</label><label><input type="radio" name="priceMode" value="paid" autocomplete="off" required> Set a price</label></div><label id="listingPriceLabel" ${savedPaid?'':'hidden'}>Asking price (€)<input type="text" id="listingPrice" inputmode="numeric" autocomplete="off" aria-describedby="listingPriceHint" value="${savedPaid?savedPrice:''}"><span id="listingPriceHint" class="field-hint" role="status" hidden></span></label>`,
   `<label class="wizard-description" lang="${preferences.language}">${esc(preferenceText.description)}<textarea name="description" rows="3" maxlength="500">${esc(old?.description||'')}</textarea></label>${classificationFields()}${attributeFields()}`,
   `<label>Locality<select name="locality_id" required><option value="">Choose a locality</option>${choices(old?.locality_id||homeListingLocality)}</select></label><div class="listing-phone-field"><label for="phone">Phone number</label><div class="listing-phone-row"><button type="button" class="quiet listing-country" id="listingCountry" aria-controls="listingCountryPicker" aria-expanded="false"><span class="listing-country-flag" aria-hidden="true"></span><span class="listing-country-name"></span><strong></strong><span class="listing-country-chevron" aria-hidden="true"></span></button><input id="phone" type="tel" inputmode="tel" autocomplete="tel-national" required maxlength="32" aria-describedby="listingPhoneHint listingPhoneWarning"></div><p id="listingPhoneWarning" class="field-hint listing-phone-warning" role="status" hidden></p><p id="listingPhoneHint" class="field-hint">Use a WhatsApp number so buyers can message you. Share pickup details in the private chat.</p></div>`
  ];
- const headings=[preferenceText.basics,'Show your item','Choose a price',preferenceText.itemDetails,'Choose a locality'];
+ const headings=[preferenceText.itemTitle,'Show your item','Choose a price',preferenceText.itemDetails,'Choose a locality'];
  const stages=[preferenceText.basicsStep,'Image','Price',preferenceText.detailsStep,'Finalise'];
  const wizardTitle=old?'Edit your item':'Give or Sell an item';
  const navigation=`<div class="wizard-navigation" role="group" aria-label="Wizard controls"><p id="wizardRequired" class="wizard-required" role="status" lang="${preferences.language}" hidden></p>${old?`<button id="quickSaveListing" type="button" lang="${preferences.language}" hidden>${esc(preferenceText.saveChanges)}</button>`:''}<button type="button" class="quiet" data-wizard-back><span aria-hidden="true">&#8249;</span>Back</button><span id="wizardStepCount" class="wizard-step-count" aria-live="polite"></span><button type="submit" class="quiet" form="itemForm" data-wizard-next><span id="wizardNextLabel">Next</span><span id="wizardNextArrow" aria-hidden="true">&#8250;</span><img class="wizard-next-glove" src="../icons/hint-hand.svg" alt="" aria-hidden="true"></button></div>`;
@@ -769,7 +777,7 @@ function itemForm(old,reservation){
   syncNextHint(ready[step]);
   nextButton.setAttribute('aria-disabled',String(preparing||!ready[step]));
   useImage.disabled=preparing||!ready[1];
-  const missing=step===0&&!title.validity.valid?[preferenceText.title]:[];
+  const missing=step===0&&!title.validity.valid?[preferenceText.itemTitle]:[];
   if(step===3){
    if(!category.value)missing.push(preferenceText.category);
    if(!condition.value)missing.push(preferenceText.condition);

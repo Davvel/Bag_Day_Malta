@@ -1,0 +1,4 @@
+Version: Bag Day Malta frontend v1.1.501
+Changed: Renamed the Basics heading to Item Title, removed the duplicate visible label, and chose one of the five supplied placeholder examples at random when the wizard opens.
+Passed: Ten frontend tests and mobile Chrome checks in both themes across English, Maltese and Italian. All five examples fit from 320 px, the input has an accessible label, and draft text survives navigation.
+Pending: Review and publish the frontend when ready.

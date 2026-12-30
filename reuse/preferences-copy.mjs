@@ -21,7 +21,7 @@ export const preferencesCopy = {
   error:'Couldn’t load the listings.', retry:'Try again', newestFallback:'Location unavailable. Showing newest first.',
   storage:'Preferences will only last for this visit.', chooseCategory:'Choose a category',
   chooseCondition:'Choose the condition', requireCondition:'Choose the item’s condition',
-  itemDetails:'Item details', detailsStep:'Details', description:'Description', basics:'Item basics', basicsStep:'Basics', title:'Title', complete:'Complete', saveChanges:'Save changes', saving:'Saving…',
+  itemDetails:'Item details', detailsStep:'Details', description:'Description', itemTitle:'Item Title', basicsStep:'Basics', complete:'Complete', saveChanges:'Save changes', saving:'Saving…',
   missingFields:fields=>`To continue, complete ${fields.toLowerCase()}.`, withdrawn:'Your item has been withdrawn.', taken:paid=>paid?'Marked as sold. Thank you for passing it on.':'Marked as taken. Thank you for passing it on.',
   near:'Showing approximate distances between locality centres.'
  },
@@ -40,7 +40,7 @@ export const preferencesCopy = {
   error:'Ma stajniex intellgħu l-oġġetti.', retry:'Erġa’ pprova', newestFallback:'Il-lokalità mhix disponibbli. L-aktar ġodda qed jintwerew l-ewwel.',
   storage:'Il-preferenzi jdumu għal din iż-żjara biss.', chooseCategory:'Agħżel kategorija',
   chooseCondition:'Agħżel il-kundizzjoni', requireCondition:'Agħżel il-kundizzjoni tal-oġġett',
-  itemDetails:'Dettalji tal-oġġett', detailsStep:'Dettalji', description:'Deskrizzjoni', basics:'Tagħrif bażiku', basicsStep:'Bażiku', title:'Titlu', complete:'Lest', saveChanges:'Issejvja l-bidliet', saving:'Qed jissejvja…',
+  itemDetails:'Dettalji tal-oġġett', detailsStep:'Dettalji', description:'Deskrizzjoni', itemTitle:'Titlu tal-oġġett', basicsStep:'Bażiku', complete:'Lest', saveChanges:'Issejvja l-bidliet', saving:'Qed jissejvja…',
   missingFields:fields=>`Biex tkompli, imla ${fields.toLowerCase()}.`, withdrawn:'L-oġġett tiegħek tneħħa.', taken:paid=>paid?'L-oġġett ġie mmarkat bħala mibjugħ.':'L-oġġett ġie mmarkat bħala meħud.',
   near:'Id-distanzi huma approssimattivi bejn iċ-ċentri tal-lokalitajiet.'
  },
@@ -59,7 +59,7 @@ export const preferencesCopy = {
   error:'Impossibile caricare gli annunci.', retry:'Riprova', newestFallback:'Località non disponibile. Vengono mostrati prima i più recenti.',
   storage:'Le preferenze saranno valide solo per questa visita.', chooseCategory:'Scegli una categoria',
   chooseCondition:'Scegli le condizioni', requireCondition:'Indica le condizioni dell’oggetto',
-  itemDetails:'Dettagli dell’oggetto', detailsStep:'Dettagli', description:'Descrizione', basics:'Dati di base', basicsStep:'Dati di base', title:'Titolo', complete:'Completato', saveChanges:'Salva modifiche', saving:'Salvataggio…',
+  itemDetails:'Dettagli dell’oggetto', detailsStep:'Dettagli', description:'Descrizione', itemTitle:'Titolo dell’oggetto', basicsStep:'Dati di base', complete:'Completato', saveChanges:'Salva modifiche', saving:'Salvataggio…',
   missingFields:fields=>`Per continuare, completa ${fields.toLowerCase()}.`, withdrawn:'Il tuo annuncio è stato ritirato.', taken:paid=>paid?'L’oggetto risulta venduto.':'L’oggetto risulta ritirato.',
   near:'Le distanze tra i centri delle località sono approssimative.'
  }

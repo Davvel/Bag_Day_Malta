@@ -949,8 +949,12 @@ body .top.bagday-section-header .section-title strong {
  grid-template-columns:76px minmax(0,1fr);
  gap:8px;
 }
-.listing-title-field{display:grid;gap:.25rem;margin:0}
-.listing-title-field input,.listing-classification select{width:100%;margin:0}
+#listingTitle,.listing-classification select{width:100%;margin:0}
+#listingTitle::placeholder{color:var(--muted);font-size:.875rem;font-weight:400;opacity:1}
+@media(max-width:360px){
+ #listingTitle{padding-inline:8px}
+ #listingTitle::placeholder{font-size:.8rem}
+}
 .listing-field-label{font-weight:700}
 .listing-field-label > span{display:inline;color:var(--muted)}
 .wizard-required{
