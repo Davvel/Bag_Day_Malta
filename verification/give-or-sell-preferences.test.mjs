@@ -4,7 +4,7 @@ import {localityCentres} from '../noticeboard/locality-centres.mjs';
 import {localityDistances,selectPreferredItems} from '../reuse/preferred-items.mjs';
 import {preferencesLanguage} from '../reuse/preferences-copy.mjs';
 import {sanitizePreferences,hasFilters} from '../reuse/preferences.mjs';
-import {bindCategorySuggestion} from '../reuse/category-suggestion.mjs';
+import {bindListingSuggestion} from '../reuse/listing-suggestion.mjs';
 
 const listing=(item_id,title,attributes={})=>({item_id,title,category_id:'cars',listing_condition:'like_new',
  asking_price:0,submitted_at:'2026-01-15',delete_at:'2026-02-01',locality_id:'A',...attributes});
@@ -63,29 +63,65 @@ test('obsolete saved values are discarded and the browser language is resolved',
  assert.equal(preferencesLanguage(['it-IT']), 'it');
 });
 
-test('a late category reply cannot override a seller choice or a closed form',async()=>{
+test('late suggestions respect a seller choice, text edits and closed forms',async()=>{
  const title=Object.assign(new EventTarget(),{value:''});
+ const description=Object.assign(new EventTarget(),{value:''});
  const category=Object.assign(new EventTarget(),{value:''});
- const notice={hidden:true}, change={};
+ const condition=Object.assign(new EventTarget(),{value:''});
+ const categoryNotice={hidden:true},conditionNotice={hidden:true},lookups=[];
  let active=true;
- const lookups=[];
- const stop=bindCategorySuggestion({title,category,notice,change,active:()=>active,onUpdate:()=>{},
-  lookup:value=>new Promise(resolve=>lookups.push({value,resolve}))});
- const input=value=>{
-  title.value=value;title.dispatchEvent(new Event('input'));title.dispatchEvent(new Event('blur'));
+ const bind=(inputs,field,notice)=>bindListingSuggestion({
+  inputs,field,notice,change:{},active:()=>active,accepts:id=>typeof id==='string',onUpdate:()=>{},
+  lookup:(...inputs)=>new Promise(resolve=>lookups.push({inputs,resolve}))
+ });
+ const categorySuggestion=bind([title],category,categoryNotice);
+ const conditionSuggestion=bind([title,description],condition,conditionNotice);
+ const editText=(input,value)=>{
+  input.value=value;input.dispatchEvent(new Event('input'));input.dispatchEvent(new Event('blur'));
  };
- input('Toyota Yaris 2015');
+ editText(title,'Used dining table');
  await Promise.resolve();
- assert.equal(lookups[0].value,'Toyota Yaris 2015');
+ assert.deepEqual(lookups.map(request=>request.inputs),[['Used dining table'],['Used dining table','']]);
  category.value='other';category.dispatchEvent(new Event('change'));
- lookups[0].resolve('cars');
+ editText(description,'Mint condition');
+ await Promise.resolve();
+ lookups[0].resolve('furniture');
+ lookups[1].resolve('good');
+ lookups[2].resolve('like_new');
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(category.value,'other');
- assert.equal(notice.hidden,true);
- category.value='';category.dispatchEvent(new Event('change'));
- input('Wooden dining table');
+ assert.equal(categoryNotice.hidden,true);
+ assert.equal(condition.value,'like_new');
+ assert.equal(conditionNotice.hidden,false);
+ editText(description,'Only used once, now has scratches');
  await Promise.resolve();
- active=false;stop();lookups[1].resolve('furniture');
+ assert.equal(condition.value,'');
+ condition.value='fair';condition.dispatchEvent(new Event('change'));
+ lookups[3].resolve('good');
  await new Promise(resolve=>setImmediate(resolve));
- assert.equal(category.value,'');
+ assert.equal(condition.value,'fair');
+ assert.equal(conditionNotice.hidden,true);
+ const blank=Object.assign(new EventTarget(),{value:''});
+ const late=bind([title],blank,{hidden:true});
+ late.request();
+ await Promise.resolve();
+ active=false;late.stop();categorySuggestion.stop();conditionSuggestion.stop();
+ lookups[4].resolve('furniture');
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(blank.value,'');
+});
+
+test('fields already saved by a seller do not ask for suggestions',()=>{
+ const title=Object.assign(new EventTarget(),{value:'Brand new table'});
+ const field=Object.assign(new EventTarget(),{value:'good'});
+ const suggestion=bindListingSuggestion({
+  inputs:[title],field,notice:{hidden:true},change:{},active:()=>true,accepts:()=>true,
+  lookup:()=>assert.fail('A saved value must be preserved'),onUpdate:()=>{}
+ });
+ suggestion.request();
+ title.value='Mint condition table';
+ title.dispatchEvent(new Event('input'));
+ title.dispatchEvent(new Event('blur'));
+ assert.equal(field.value,'good');
+ suggestion.stop();
 });

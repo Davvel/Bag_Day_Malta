@@ -1,0 +1,4 @@
+Version: Bag Day Malta frontend v1.1.496
+Changed: Moved required Category and Condition below Description on the Details step. Clear AI suggestions stay editable and preserve seller choices.
+Passed: Ten frontend tests and local mobile Chrome checks in both themes and three languages, including late replies, ambiguous wording, and saved values.
+Pending: After the Bag Day API v1.1.83 PowerShell handover passes, review and publish this frontend. Browser checks used a mock API.
