@@ -42,6 +42,8 @@ test('obsolete saved values are discarded and the browser language is resolved',
  assert.deepEqual(sanitizePreferences({promptSeen:true,categoryIds:['cars','obsolete','cars'],conditionIds:['very_good'],
   offer:'invalid',sort:'invalid',keywords:' car '}),{promptSeen:true,categoryIds:['cars'],conditionIds:[],
   offer:'all',sort:'newest',keywords:'car'});
+ assert.equal(sanitizePreferences({offer:'sale'}).offer,'all');
+ assert.equal(sanitizePreferences({offer:'free'}).offer,'free');
  assert.equal(preferencesLanguage(['fr','mt-MT','en']), 'mt');
  assert.equal(preferencesLanguage(['it-IT']), 'it');
 });

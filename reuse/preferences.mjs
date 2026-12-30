@@ -1,5 +1,5 @@
 import {esc} from './client.mjs?v=1.1.487';
-import {CATEGORIES, CONDITIONS, LISTING_LANGUAGES, OFFER_FILTERS, SORT_OPTIONS} from './listing-preference-options.mjs?v=1.1.487';
+import {CATEGORIES, CONDITIONS, LISTING_LANGUAGES, SORT_OPTIONS} from './listing-preference-options.mjs?v=1.1.487';
 import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.487';
 
 export const PREFERENCE_KEY = 'bagday.giveOrSell.preferences.v1';
@@ -12,7 +12,7 @@ export function sanitizePreferences(value) {
  return {
   promptSeen:data.promptSeen === true,
   keywords:typeof data.keywords === 'string' ? data.keywords.replace(/\0/g,'').trim().slice(0,80) : '',
-  offer:OFFER_FILTERS.includes(data.offer) ? data.offer : 'all',
+  offer:data.offer === 'free' ? 'free' : 'all',
   categoryIds:ids(data.categoryIds,CATEGORIES),
   conditionIds:ids(data.conditionIds,CONDITIONS),
   sort:SORT_OPTIONS.includes(data.sort) ? data.sort : 'newest'
@@ -55,10 +55,10 @@ export function createPreferences(dialog, onSave) {
   for (const field of form.querySelectorAll('input[type="checkbox"]')) {
    field.checked = values[field.name].includes(field.value);
   }
-  for (const fieldset of form.querySelectorAll('fieldset')) {
+  for (const fieldset of form.querySelectorAll('.preference-disclosure')) {
    const update = () => {
     const checked = [...fieldset.querySelectorAll('input:checked')];
-    fieldset.querySelector('summary span').textContent = checked.length ? String(checked.length) : copy.any;
+    fieldset.querySelector('.preference-selection').textContent = checked.length ? String(checked.length) : copy.any;
    };
    fieldset.onchange = update;
    update();
@@ -69,16 +69,16 @@ export function createPreferences(dialog, onSave) {
   if(dialog.open) return;
   firstVisit = first;
   dialog.lang = language;
-  dialog.innerHTML = `<header class="bagday-dialog-header"><h2 id="preferencesTitle">${esc(first?copy.firstTitle:copy.preferences)}</h2>
+  dialog.innerHTML = `<header class="bagday-dialog-header"><h2 id="preferencesTitle">${esc(first?copy.firstTitle:copy.panelTitle)}</h2>
    <button type="button" class="bag-close" aria-label="${esc(copy.close)}"></button></header>
    <form id="preferencesForm">
    <div class="reuse-dialog-body preference-fields">
     ${first?`<p>${esc(copy.intro)}</p>`:''}
-    <label>${esc(copy.keywords)}<input type="search" name="keywords" maxlength="80"></label>
-    <label>${esc(copy.offer)}<select name="offer">${choices(OFFER_FILTERS)}</select></label>
-    <fieldset><legend class="visually-hidden">${esc(copy.category)}</legend><details><summary>${esc(copy.category)} <span></span></summary>
+    <label>${esc(copy.keywords)}<input type="search" name="keywords" maxlength="80" placeholder="${esc(copy.keywordExample)}"></label>
+    <label>${esc(copy.offer)}<select name="offer"><option value="all">${esc(copy.offerAll)}</option><option value="free">${esc(copy.offerFree)}</option></select></label>
+    <fieldset class="preference-disclosure"><legend class="visually-hidden">${esc(copy.category)}</legend><details><summary>${esc(copy.category)} <span class="preference-selection"></span><span class="preference-chevron" aria-hidden="true"></span></summary>
      <div class="preference-choices">${checkedOptions('categoryIds',CATEGORIES)}</div></details></fieldset>
-    <fieldset><legend class="visually-hidden">${esc(copy.condition)}</legend><details><summary>${esc(copy.condition)} <span></span></summary>
+    <fieldset class="preference-disclosure"><legend class="visually-hidden">${esc(copy.condition)}</legend><details><summary>${esc(copy.condition)} <span class="preference-selection"></span><span class="preference-chevron" aria-hidden="true"></span></summary>
      <div class="preference-choices">${checkedOptions('conditionIds',CONDITIONS)}</div></details></fieldset>
     <label>${esc(copy.sort)}<select name="sort">${choices(SORT_OPTIONS)}</select></label>
     ${storageUnavailable?`<p class="notice">${esc(copy.storage)}</p>`:''}

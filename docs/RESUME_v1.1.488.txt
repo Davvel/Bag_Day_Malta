@@ -1,0 +1,4 @@
+Version: Bag Day Malta frontend v1.1.488
+Changed: Grouped Give or Sell Preferences and results switch, simplified the offer choices, improved Item basics and quick save, and kept both listing actions on the starting tab.
+Passed: Eight focused frontend tests and 320 px Chrome checks in both themes with English, Maltese and Italian labels, keyboard switching and both listing actions from both tabs.
+Pending: Review and publish the frontend when ready. Browser checks used a local mock API.

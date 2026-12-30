@@ -8,7 +8,7 @@ import {request,esc} from './client.mjs?v=1.1.487';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.487';
 import {bindCategorySuggestion} from './category-suggestion.mjs?v=1.1.487';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.487';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.488';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.487';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -26,6 +26,7 @@ const preferencesDialog=$('#preferencesDialog');
 const preferences=createPreferences(preferencesDialog,()=>{bypassFilters=false;reloadFeed()});
 const preferenceText=preferences.copy;
 let lastFeedRenderKey='';
+const endedListings=new Set();
 let closeListingHelp=()=>{};
 const itemTitle=item=>item.title||titleSlice(String(item.description||''))||'Free item';
 const hasPhone=item=>!!(item.has_phone??(item.contact_mode==='PHONE'));
@@ -69,7 +70,7 @@ async function signIn(next,reason='Use your Google account to continue.'){track(
 }
 async function needLogin(next,reason){if(!me)return signIn(next,reason);return next()}
 function showLocationHint(){const hint=$('#locationHint');if(hint){hint.textContent=locationHint;hint.hidden=allLocalities||!locationHint}}
-function reloadFeed(){page=0;void(catalogueReady?feed():start())}
+function reloadFeed(){page=0;syncResultsMode();void(catalogueReady?feed():start())}
 function showFirstPreferences(){
  if(view==='browse'&&!preferences.saved.promptSeen&&!detailsDialog.open&&!loginDialog.open&&!itemDialog.open)
   preferences.open({first:true});
@@ -79,8 +80,15 @@ async function browse({prompt=true,load=true}={}){
  if(view!=='browse'){bypassFilters=false;page=0}
  view='browse';tabs();browseControls.hidden=false;
  browseControls.innerHTML=`<div class="locality-filters"><label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label><label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label><button id="give" type="button"><span aria-hidden="true">+</span> List an item</button></div><p id="locationHint" class="locality-context" role="status" hidden></p>`;
- content.innerHTML=`<div class="preference-results" lang="${preferences.language}"><div class="preference-result-bar"><p id="resultCount" class="listing-result-count" hidden></p><button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> ${esc(preferenceText.preferences)}</button></div><div id="activePreferences"></div></div><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
+ content.innerHTML=`<div class="preference-results" lang="${preferences.language}"><div class="preference-results-controls">
+  <button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> ${esc(preferenceText.preferences)}</button>
+  <fieldset id="resultsMode"><legend class="visually-hidden">${esc(preferenceText.resultsMode)}</legend>
+   <div class="results-mode-track"><input class="visually-hidden" type="radio" name="resultsMode" id="showAllResults" value="all"><label for="showAllResults">${esc(preferenceText.showAll)}</label>
+   <input class="visually-hidden" type="radio" name="resultsMode" id="showFilteredResults" value="filtered"><label for="showFilteredResults">${esc(preferenceText.showFiltered)}</label></div>
+  </fieldset></div><p id="resultCount" class="listing-result-count" hidden></p><div id="activePreferences"></div></div><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
  $('#openPreferences').onclick=()=>preferences.open();
+ $('#resultsMode').onchange=event=>{bypassFilters=event.target.value==='all';reloadFeed()};
+ syncResultsMode();
  $('#give').onclick=()=>give('give_button');
  $('#browseLocality').onchange=e=>{
   track('reuse_filter_changed',{search_scope:'locality'});useGpsLocality=false;locality=e.target.value;allLocalities=false;
@@ -119,21 +127,25 @@ function preferenceSummary(data,criteria){
  const count=$('#resultCount'), summary=$('#activePreferences');
  count.textContent=preferenceText.count(data.total,data.eligibleTotal);count.hidden=false;
  const labels=[
-  criteria.offer!=='all'?preferenceText[criteria.offer]:'',
+  criteria.offer==='free'?preferenceText.offerFree:'',
   ...criteria.categoryIds.map(id=>preferences.label(CATEGORIES,id)),
   ...criteria.conditionIds.map(id=>preferences.label(CONDITIONS,id)),
   criteria.keywords?`“${criteria.keywords}”`:'',
   preferenceText[data.sort]
  ].filter(Boolean);
- const action=bypassFilters?preferenceText.restore:preferenceText.showAll;
  const storage=preferences.storageUnavailable?`<p class="field-hint" role="status">${esc(preferenceText.storage)}</p>`:'';
  const nearest=criteria.sort==='nearest'?(data.sort==='newest'?preferenceText.newestFallback:preferenceText.near):'';
- summary.innerHTML=`<p class="active-criteria">${esc([...(bypassFilters?[preferenceText.allItems]:[]),...labels].join(' · '))}</p>
-  ${hasFilters(preferences.saved)?`<button id="toggleFilters" class="quiet" type="button">${esc(action)}</button>`:''}
+ summary.innerHTML=`<p class="active-criteria">${esc(labels.join(' · '))}</p>
   ${nearest?`<p class="field-hint">${esc(nearest)}</p>`:''}${storage}`;
- const toggle=$('#toggleFilters');if(toggle)toggle.onclick=togglePreferenceFilters;
 }
-function togglePreferenceFilters(){bypassFilters=!bypassFilters;reloadFeed()}
+
+function syncResultsMode(){
+ const filtered=$('#showFilteredResults');
+ if(!filtered)return;
+ filtered.disabled=!hasFilters(preferences.saved);
+ filtered.checked=!filtered.disabled&&!bypassFilters;
+ $('#showAllResults').checked=!filtered.checked;
+}
 const pageSize=20;
 async function feed({quiet=false}={}){
  const target=$('#feed'),count=$('#resultCount'),requestNumber=++feedRequest;
@@ -148,7 +160,8 @@ async function feed({quiet=false}={}){
   $('#activePreferences').replaceChildren();return;
  }
  try{
-  const snapshot=await loadPublicFeed();
+  const published=await loadPublicFeed();
+  const snapshot=endedListings.size?{...published,items:published.items.filter(item=>!endedListings.has(item.item_id))}:published;
   if(view!=='browse'||requestNumber!==feedRequest||!target.isConnected)return;
   const criteria=bypassFilters?{...defaults(),sort:preferences.saved.sort}:preferences.saved;
   const distances=criteria.sort==='nearest'?localityDistances(localities,localityCentres,selected||gpsLocality||preferredLocality):new Map();
@@ -168,10 +181,9 @@ async function feed({quiet=false}={}){
    const localityEmpty=selected&&snapshot.items.some(item=>Date.parse(item.delete_at)>Date.now());
    const emptyTitle=localityEmpty?preferenceText.emptyLocality:preferenceText.empty;
    target.innerHTML=`<div class="empty" lang="${preferences.language}"><h3>${esc(data.eligibleTotal?preferenceText.zero:emptyTitle)}</h3>
-    ${data.eligibleTotal?`<p>${esc(preferenceText.available(data.eligibleTotal))}</p><div class="form-actions"><button id="adjustPreferences" class="quiet" type="button">${esc(preferenceText.adjust)}</button><button id="zeroShowAll" type="button">${esc(preferenceText.showAll)}</button></div>`:''}</div>`;
+    ${data.eligibleTotal?`<p>${esc(preferenceText.available(data.eligibleTotal))}</p><div class="form-actions"><button id="adjustPreferences" class="quiet" type="button">${esc(preferenceText.adjust)}</button></div>`:''}</div>`;
    if(data.eligibleTotal){
     $('#adjustPreferences').onclick=()=>preferences.open();
-    $('#zeroShowAll').onclick=togglePreferenceFilters;
    }
   }else{
    target.innerHTML=items.map(i=>itemRow(i,!!me?.items?.some(own=>own.item_id===i.item_id))).join('');
@@ -306,10 +318,15 @@ function confirmEndItem(item,action,trigger){
   try{
    await request('/reuse/items/'+encodeURIComponent(item.item_id),{method:'PATCH',body:{action,revision:item.revision}});
    track(taken?'reuse_item_taken':'reuse_item_withdrawn');
+   endedListings.add(item.item_id);
+   if(me?.items)me.items=me.items.filter(listing=>listing.item_id!==item.item_id);
    popup.close();
    detailsDialog.close();
-   await mine();
-   message(taken?`Marked as ${endWord}. Thank you for passing it on.`:'Your item has been withdrawn.');
+   const onMyItems=view==='mine';
+   if(onMyItems)renderMine();
+   message(taken?preferenceText.taken(item.asking_price>0):preferenceText.withdrawn);
+   (onMyItems?$('#mineTab'):$('#browseTab')).focus({preventScroll:true});
+   if(!onMyItems)await feed({quiet:true});
   }catch(err){
    if(!popup.open)throw err;
    error.textContent=err.message;
@@ -330,7 +347,14 @@ function bindListingHelp(){
  control.onkeydown=e=>{if(e.key==='Escape'){hide();e.preventDefault();e.stopPropagation()}};
 }
 document.addEventListener('pointerdown',e=>{if(!$('.add-item-control')?.contains(e.target))closeListingHelp()});
-async function mine(){closeListingHelp();if(!me)return needLogin(mine);await refreshMe();if(!me){await browse();return needLogin(mine)}view='mine';tabs();browseControls.hidden=true;const c=me.contributor;
+async function mine(){
+ if(!me)return needLogin(mine);
+ await refreshMe();
+ if(!me){await browse();return needLogin(mine)}
+ renderMine();
+}
+function renderMine(){
+ closeListingHelp();view='mine';tabs();browseControls.hidden=true;const c=me.contributor;
  if(!c&&me.listing_limit!==10)return enrolment(c);
  if(c?.status==='PENDING'&&me.listing_limit!==10){content.innerHTML=`<div class="panel"><span class="pill pending">ENROLMENT WAITING FOR APPROVAL</span><h2>Thank you, ${esc(c.display_name.split(' ')[0])}.</h2><p>Your request is with us. Once approved, you can list your first free item.</p><p class="muted small">You can still browse items and see contact numbers while you wait.</p><button id="checkStatus" class="quiet">Check status</button></div>`;$('#checkStatus').onclick=()=>run(mine);return}
  if(c?.status==='SUSPENDED'){content.innerHTML=`<div class="panel"><h2>Your contributor account is paused</h2><p>${esc(c.decision_note||'Posting is currently unavailable.')}</p></div>`;return}
@@ -370,9 +394,9 @@ function attributeDetails(item){
 function classificationFields(){
  const options=catalog=>Object.keys(catalog).map(id=>`<option value="${id}">${esc(preferences.label(catalog,id))}</option>`).join('');
  return `<div class="listing-classification" lang="${preferences.language}">
-  <label>${esc(preferenceText.category)} <span aria-hidden="true">*</span><select name="category_id" required><option value="">${esc(preferenceText.chooseCategory)}</option>${options(CATEGORIES)}</select></label>
+  <label><span class="listing-field-label">${esc(preferenceText.category)} <span aria-hidden="true">*</span></span><select name="category_id" required><option value="">${esc(preferenceText.chooseCategory)}</option>${options(CATEGORIES)}</select></label>
   <div id="categorySuggestion" class="suggested-category" hidden><span role="status">${esc(preferenceText.suggested)}</span> · <button type="button" class="quiet">${esc(preferenceText.change)}</button></div>
-  <label>${esc(preferenceText.condition)} <span aria-hidden="true">*</span><select name="item_condition" required aria-describedby="listingConditionHint"><option value="">${esc(preferenceText.chooseCondition)}</option>${options(CONDITIONS)}</select></label><p id="listingConditionHint" class="field-hint" hidden></p>
+  <label><span class="listing-field-label">${esc(preferenceText.condition)} <span aria-hidden="true">*</span></span><select name="item_condition" required aria-describedby="listingConditionHint"><option value="">${esc(preferenceText.chooseCondition)}</option>${options(CONDITIONS)}</select></label><p id="listingConditionHint" class="field-hint" hidden></p>
  </div>`;
 }
 function attributeFields(){
@@ -417,17 +441,17 @@ function itemForm(old,reservation){
   return titleLookups.get(value);
  }
  const panels=[
-  `<label><span class="visually-hidden">Short item name</span><input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"></label>${classificationFields()}`,
+  `<label class="listing-title-field" lang="${preferences.language}"><span class="listing-field-label">${esc(preferenceText.title)} <span aria-hidden="true">*</span></span><input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"></label>${classificationFields()}`,
   `<div class="wizard-image-preview"><div id="listingVisual" class="wizard-preview"></div><p id="listingImageHelp" class="wizard-image-help" role="status" hidden>Want a different image? Pick another icon or use a photo.</p></div><button id="useListingImage" type="button"><span id="useListingImageLabel">Use this icon</span> <span aria-hidden="true">→</span></button><div class="wizard-visual"><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-controls="listingIconPicker" aria-expanded="false"><span>Change icon</span></button><label class="wizard-camera wizard-choice"><span class="wizard-choice-symbol" aria-hidden="true">📷</span><span id="listingPhotoLabel">Use a photo instead</span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label></div>`,
   `<div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" autocomplete="off" required> Free</label><label><input type="radio" name="priceMode" value="paid" autocomplete="off" required> Set a price</label></div><label id="listingPriceLabel" ${savedPaid?'':'hidden'}>Asking price (€)<input type="text" id="listingPrice" inputmode="numeric" autocomplete="off" aria-describedby="listingPriceHint" value="${savedPaid?savedPrice:''}"><span id="listingPriceHint" class="field-hint" role="status" hidden></span></label>`,
   `<label class="wizard-description">Description<textarea name="description" rows="3" maxlength="500">${esc(old?.description||'')}</textarea></label>${attributeFields()}`,
   `<label>Locality<select name="locality_id" required><option value="">Choose a locality</option>${choices(old?.locality_id||homeListingLocality)}</select></label><div class="listing-phone-field"><label for="phone">Phone number</label><div class="listing-phone-row"><button type="button" class="quiet listing-country" id="listingCountry" aria-controls="listingCountryPicker" aria-expanded="false"><span class="listing-country-flag" aria-hidden="true"></span><span class="listing-country-name"></span><strong></strong><span class="listing-country-chevron" aria-hidden="true"></span></button><input id="phone" type="tel" inputmode="tel" autocomplete="tel-national" required maxlength="32" aria-describedby="listingPhoneHint listingPhoneWarning"></div><p id="listingPhoneWarning" class="field-hint listing-phone-warning" role="status" hidden></p><p id="listingPhoneHint" class="field-hint">Use a WhatsApp number so buyers can message you. Share pickup details in the private chat.</p></div>`
  ];
- const headings=['Name your item','Show your item','Choose a price','More Optional Details','Choose a locality'];
- const stages=['Title','Image','Price','Details','Finalise'];
+ const headings=[preferenceText.basics,'Show your item','Choose a price','More Optional Details','Choose a locality'];
+ const stages=[preferenceText.basicsStep,'Image','Price','Details','Finalise'];
  const wizardTitle=old?'Edit your item':'Give or Sell an item';
- const navigation=`<div class="wizard-navigation" role="group" aria-label="Wizard controls"><button type="button" class="quiet" data-wizard-back><span aria-hidden="true">&#8249;</span>Back</button><span id="wizardStepCount" class="wizard-step-count" aria-live="polite"></span><button type="submit" class="quiet" form="itemForm" data-wizard-next><span id="wizardNextLabel">Next</span><span id="wizardNextArrow" aria-hidden="true">&#8250;</span><img class="wizard-next-glove" src="../icons/hint-hand.svg" alt="" aria-hidden="true"></button></div>`;
- itemDialog.innerHTML=`<div class="wizard-fixed"><header class="bagday-dialog-header wizard-titlebar"><span class="wizard-handshake" aria-hidden="true">🤝</span><h2 id="itemTitle">${wizardTitle}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header><ol class="wizard-progress" aria-label="Listing progress">${stages.map(label=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${label}</button></li>`).join('')}</ol></div><form id="itemForm" novalidate><p id="itemError" class="notice" role="alert" hidden></p>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1">${headings[index]}</h3>${html}</section>`).join('')}</form>
+ const navigation=`<div class="wizard-navigation" role="group" aria-label="Wizard controls"><p id="wizardRequired" class="wizard-required" role="status" lang="${preferences.language}" hidden></p>${old?`<button id="quickSaveListing" type="button" lang="${preferences.language}" hidden>${esc(preferenceText.saveChanges)}</button>`:''}<button type="button" class="quiet" data-wizard-back><span aria-hidden="true">&#8249;</span>Back</button><span id="wizardStepCount" class="wizard-step-count" aria-live="polite"></span><button type="submit" class="quiet" form="itemForm" data-wizard-next><span id="wizardNextLabel">Next</span><span id="wizardNextArrow" aria-hidden="true">&#8250;</span><img class="wizard-next-glove" src="../icons/hint-hand.svg" alt="" aria-hidden="true"></button></div>`;
+ itemDialog.innerHTML=`<div class="wizard-fixed"><header class="bagday-dialog-header wizard-titlebar"><span class="wizard-handshake" aria-hidden="true">🤝</span><h2 id="itemTitle">${wizardTitle}</h2><button type="button" id="closeItemWizard" class="bag-close" aria-label="Close listing wizard"></button></header><ol class="wizard-progress" aria-label="Listing progress">${stages.map((label,index)=>`<li><button type="button"><span class="wizard-stage-dot" aria-hidden="true"></span>${esc(label)}${index===3?`<span id="wizardDetailsOptional" lang="${preferences.language}" class="wizard-optional" hidden>${esc(preferenceText.optional)}</span>`:''}</button></li>`).join('')}</ol></div><form id="itemForm" novalidate><p id="itemError" class="notice" role="alert" hidden></p>${panels.map((html,index)=>`<section class="wizard-step" data-step="${index}" hidden><h3 tabindex="-1" ${index===0?`lang="${preferences.language}"`:''}>${esc(headings[index])}</h3>${html}</section>`).join('')}</form>
  <section id="listingIconPicker" class="wizard-pane" aria-labelledby="listingIconPickerTitle" hidden>
   <header class="bagday-dialog-header"><h2 id="listingIconPickerTitle">Choose an icon</h2><button type="button" class="bag-close" id="closeListingPicker" aria-label="Close icon picker"></button></header>
   <div class="listing-picker-content">
@@ -453,6 +477,8 @@ function itemForm(old,reservation){
  const form=$('#itemForm'),steps=[...form.querySelectorAll('.wizard-step')],error=$('#itemError');
  const backButton=itemDialog.querySelector('[data-wizard-back]');
  const nextButton=itemDialog.querySelector('[data-wizard-next]');
+ const quickSave=$('#quickSaveListing'),requiredHint=$('#wizardRequired'),detailsOptional=$('#wizardDetailsOptional');
+ const fieldList=new Intl.ListFormat(preferences.language);
  const showNextHint=createNextStepHint(nextButton.querySelector('.wizard-next-glove'));
  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
  const hintListeners=new AbortController();
@@ -554,13 +580,27 @@ function itemForm(old,reservation){
   syncNextHint(ready[step]);
   nextButton.setAttribute('aria-disabled',String(preparing||!ready[step]));
   useImage.disabled=preparing||!ready[1];
+  const missing=step===0?[
+   ...(!title.validity.valid?[preferenceText.title]:[]),...(!category.value?[preferenceText.category]:[]),
+   ...(!condition.value?[preferenceText.condition]:[])
+  ]:[];
+  const hint=missing.length?preferenceText.missingFields(fieldList.format(missing)):'';
+  if(requiredHint.textContent!==hint)requiredHint.textContent=hint;
+  requiredHint.hidden=!hint;
+  if(hint)nextButton.setAttribute('aria-describedby',requiredHint.id);
+  else nextButton.removeAttribute('aria-describedby');
+  const allReady=ready.every(Boolean);
+  if(quickSave)quickSave.hidden=step!==0||!allReady;
+  const hasDetails=Boolean(form.elements.description.value.trim()||Object.values(collectAttributes())
+   .some(value=>Array.isArray(value)?value.length:value));
+  detailsOptional.hidden=hasDetails;
   markers.forEach((marker,index)=>{
    const prerequisites=ready.slice(0,index).every(Boolean);
-   const complete=index===3?step>index:index===4?ready.every(Boolean):ready[index];
+   const complete=index===3?hasDetails:index===4?allReady:ready[index];
    marker.disabled=preparing||(index>step&&!prerequisites);
    marker.classList.toggle('completed',complete);
    marker.firstElementChild.textContent=complete?'✓':'';
-   marker.setAttribute('aria-label',stages[index]+(complete?', complete':''));
+   marker.setAttribute('aria-label',stages[index]+(complete?', '+preferenceText.complete:index===3?', '+preferenceText.optional:''));
    if(index===step)marker.setAttribute('aria-current','step');
    else marker.removeAttribute('aria-current');
   });
@@ -590,7 +630,7 @@ function itemForm(old,reservation){
   $('#wizardStepCount').textContent=`Step ${index+1} of ${steps.length}`;
   backButton.disabled=index===0;
   const final=index===steps.length-1;
-  $('#wizardNextLabel').textContent=final?(old?'Save changes':'Publish item'):'Next';
+  $('#wizardNextLabel').textContent=final?(old?preferenceText.saveChanges:'Publish item'):'Next';
   $('#wizardNextArrow').hidden=final;
   form.scrollTop=0;steps[index].querySelector('h3').focus({preventScroll:true});
  }
@@ -639,6 +679,7 @@ function itemForm(old,reservation){
  function pauseNavigation(paused){
   backButton.disabled=paused||step===0;
   nextButton.disabled=paused;
+  if(quickSave)quickSave.disabled=paused;
  }
  $('#listingPhoto').onchange=async event=>{
   const file=event.target.files?.[0];if(!file)return;
@@ -727,10 +768,15 @@ function itemForm(old,reservation){
    return report?input.reportValidity():input.validity.valid;
   });
  }
- form.onsubmit=event=>{event.preventDefault();return submitListing()};
- async function submitListing(withoutPhoto=false){
+ form.onsubmit=event=>{
+  event.preventDefault();
   if(loading||preparing)return;
-  if(step<steps.length-1){if(valid(step,true))showStep(step+1);return}
+  if(step===steps.length-1)return saveListing();
+  if(valid(step,true))showStep(step+1);
+ };
+ if(quickSave)quickSave.onclick=()=>saveListing(false,quickSave);
+ async function saveListing(withoutPhoto=false,submitButton=nextButton){
+  if(loading||preparing)return;
   const missing=steps.findIndex((_,index)=>!valid(index));
   if(missing!==-1){
    if(missing!==step)showStep(missing);
@@ -738,8 +784,8 @@ function itemForm(old,reservation){
    return;
   }
   loading=true;pauseNavigation(true);showError('');
-  const submitLabel=$('#wizardNextLabel'),previousLabel=submitLabel.textContent;
-  submitLabel.textContent='Saving…';
+  const submitLabel=submitButton===quickSave?quickSave:$('#wizardNextLabel'),previousLabel=submitLabel.textContent;
+  submitLabel.textContent=preferenceText.saving;
   const values=Object.fromEntries(new FormData(form));
   const body={title:values.title,category_id:values.category_id,item_condition:values.item_condition,description:values.description,locality_id:values.locality_id,contact_phone:contactPhone(),asking_price:priceMode==='free'?0:Number(price.value),item_emojis:icon,photo_jpeg:photo,...collectAttributes(),...(old?{revision:old.revision,external_url:old.external_url||undefined}:{item_id:reservation.item_id,reservation:reservation.reservation})};
   if(withoutPhoto){
@@ -760,11 +806,11 @@ function itemForm(old,reservation){
    failed(old?'edit':'create',err);
    if(!itemDialog.open)message(err.message);
    else if(err.code==='REUSE_LISTING_LIMIT'||(err.code==='REUSE_RULE'&&/active listing limit/i.test(err.message))){
-    listingLimitNotice(()=>nextButton.focus());
+    listingLimitNotice(()=>submitButton.focus());
    }else if(err.code==='MODERATION_OUTAGE'&&!withoutPhoto){
     listingNotice('Photo checks unavailable',
      photo?err.message+' Bag Day will use a stock icon instead.':err.message,
-     ()=>nextButton.focus(),{label:'Post without photo',run:()=>submitListing(true)});
+     ()=>submitButton.focus(),{label:'Post without photo',run:()=>saveListing(true,submitButton)});
    }else showError(err.message);
   }
   finally{loading=false;pauseNavigation(false);submitLabel.textContent=previousLabel}
