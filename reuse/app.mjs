@@ -8,18 +8,17 @@ import {request,esc} from './client.mjs?v=1.1.487';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.487';
 import {bindCategorySuggestion} from './category-suggestion.mjs?v=1.1.487';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.489';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.491';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.487';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
 import {listingEmojiPicker} from './listing-emoji-picker.mjs?v=1.1.485';
 import {listingEmojiMatches,listingTitleIcon} from './item-dictionary.mjs?v=1.1.485';
-import {newestFirst} from './item-dates.mjs?v=1.1.252';
 import {titleIcons} from './title-icons.mjs?v=1.1.252';
 import {detectLocality,matchLocality} from './location.mjs?v=1.1.252';
 import {createNextStepHint} from './next-step-hint.mjs?v=1.1.486';
 const $=s=>document.querySelector(s),content=$('#content'),browseControls=$('#browseControls'),loginDialog=$('#signinDialog'),itemDialog=$('#itemDialog'),detailsDialog=$('#detailsDialog');
-let localities=[],me=null,view='browse',locality='',preferredLocality='',allLocalities=true,gpsLocality='',useGpsLocality=true,page=0,loading=false,afterLogin=null,feedRequest=0,locationHint='';
+let localities=[],me=null,locality='',preferredLocality='',allLocalities=true,gpsLocality='',useGpsLocality=true,page=0,loading=false,afterLogin=null,feedRequest=0,locationHint='';
 let sponsorKey='';
 let bypassFilters=false, catalogueReady=false, homeListingLocality='';
 const preferencesDialog=$('#preferencesDialog');
@@ -27,7 +26,7 @@ const preferences=createPreferences(preferencesDialog,()=>{bypassFilters=false;r
 const preferenceText=preferences.copy;
 let lastFeedRenderKey='';
 const endedListings=new Set();
-let closeListingHelp=()=>{};
+let onlyMine=false,titleQuery='';
 const itemTitle=item=>item.title||titleSlice(String(item.description||''))||'Free item';
 const hasPhone=item=>!!(item.has_phone??(item.contact_mode==='PHONE'));
 const publicURL=value=>{try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:null}catch{return null}};
@@ -54,11 +53,18 @@ function listingNotice(title,text,restoreFocus,action){
 function listingLimitNotice(restoreFocus){
  listingNotice('Listing limit reached',`You can have up to ${me.listing_limit} active listings. End one before adding another.`,restoreFocus);
 }
-function account(){const signed=!!me;$('#signin').hidden=signed;$('#signout').hidden=!signed;$('#mineTab').hidden=!signed;$('#mineTab').textContent='My Items'}
-function tabs(){const browseTab=$('#browseTab');browseTab.hidden=false;for(const [id,v] of [['browseTab','browse'],['mineTab','mine']])v===view?$('#'+id).setAttribute('aria-current','page'):$('#'+id).removeAttribute('aria-current')}
+function account(){
+ const signed=!!me;$('#signin').hidden=signed;$('#signout').hidden=!signed;
+ if(!signed&&onlyMine){
+  onlyMine=false;
+  if($('#onlyMyItems'))$('#onlyMyItems').checked=false;
+  renderAccountStatus();
+  reloadFeed();
+ }
+}
 async function run(fn,button){if(loading)return;loading=true;if(button)button.disabled=true;try{await fn()}catch(e){if(e.status===401){me=null;account()}message(e.message)}finally{loading=false;if(button?.isConnected)button.disabled=false}}
 async function refreshMe(){try{me=await request('/reuse/me')}catch(e){if(e.status===401||e.code==='R17')me=null;else throw e}account()}
-async function signIn(next,reason='Use your Google account to continue.'){track('reuse_signin_open');afterLogin=next;$('#signinReason').textContent=reason;$('#signinError').hidden=true;$('#googleButton').replaceChildren();loginDialog.showModal();
+async function signIn(next,reason='Use your Google account to continue.'){setResultsInfo(false);track('reuse_signin_open');afterLogin=next;$('#signinReason').textContent=reason;$('#signinError').hidden=true;$('#googleButton').replaceChildren();loginDialog.showModal();
  try{
   const config=await request('/auth/public/config');
   if(!window.google?.accounts){await new Promise((resolve,reject)=>{const old=$('#gsi-script');if(old)old.remove();const s=document.createElement('script');s.id='gsi-script';s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=resolve;s.onerror=()=>reject(Error('Google sign-in could not load. Please try again.'));document.head.append(s)})}
@@ -72,27 +78,58 @@ async function needLogin(next,reason){if(!me)return signIn(next,reason);return n
 function showLocationHint(){const hint=$('#locationHint');if(hint){hint.textContent=locationHint;hint.hidden=allLocalities||!locationHint}}
 function reloadFeed(){page=0;syncResultsMode();void(catalogueReady?feed():start())}
 function showFirstPreferences(){
- if(view==='browse'&&!preferences.saved.promptSeen&&!detailsDialog.open&&!loginDialog.open&&!itemDialog.open)
+ if(!preferences.saved.promptSeen&&!detailsDialog.open&&!loginDialog.open&&!itemDialog.open)
   preferences.open({first:true});
 }
 async function browse({prompt=true,load=true}={}){
- closeListingHelp();
- if(view!=='browse'){bypassFilters=false;page=0}
- view='browse';tabs();browseControls.hidden=false;
- browseControls.innerHTML=`<div class="locality-filters"><label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label><label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label><button id="give" type="button"><span aria-hidden="true">+</span> List an item</button></div><p id="locationHint" class="locality-context" role="status" hidden></p>`;
- content.innerHTML=`<div class="preference-results" lang="${preferences.language}"><div class="preference-results-controls">
-  <button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> ${esc(preferenceText.preferences)}</button>
-  <label class="saved-filters-control" for="useSavedFilters">
-   <span>${esc(preferenceText.useSavedFilters)}</span>
-   <input class="visually-hidden" type="checkbox" role="switch" id="useSavedFilters">
-   <span class="saved-filters-track" aria-hidden="true"></span>
-  </label>
-  <p id="resultCount" class="listing-result-count" hidden></p>
-  <p id="savedFiltersHint" class="field-hint" hidden>${esc(preferenceText.setFilters)}</p>
- </div><div id="activePreferences"></div></div><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
- $('#openPreferences').onclick=()=>preferences.open();
+ browseControls.hidden=false;
+ browseControls.innerHTML=`<div class="locality-filters"><label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label>
+  <div class="listing-scope">
+   <label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label>
+   <label class="check own-listings" lang="${preferences.language}"><input id="onlyMyItems" type="checkbox" ${onlyMine?'checked':''}><span>${esc(preferenceText.onlyMine)}</span></label>
+  </div>
+  <button id="give" type="button"><span aria-hidden="true">+</span> List an item</button></div><p id="locationHint" class="locality-context" role="status" hidden></p>`;
+ content.innerHTML=`<div class="preference-results" lang="${preferences.language}">
+  <div class="listing-query-controls">
+   <form id="listingSearch" class="item-search" role="search" autocomplete="off">
+    <label class="visually-hidden" for="listingTitleQuery">${esc(preferenceText.titleSearch)}</label>
+    <input id="listingTitleQuery" type="search" value="${esc(titleQuery)}" maxlength="80" placeholder="${esc(preferenceText.titleSearch)}">
+    <button class="quiet" type="submit" aria-label="${esc(preferenceText.search)}"><span class="title-search-icon" aria-hidden="true"></span></button>
+   </form>
+   <div class="preference-results-controls">
+    <button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> ${esc(preferenceText.filterPreference)}</button>
+    <label class="saved-filters-control" for="useSavedFilters">
+     <span>${esc(preferenceText.useSavedFilters)}</span>
+     <input class="visually-hidden" type="checkbox" role="switch" id="useSavedFilters">
+     <span class="saved-filters-track" aria-hidden="true"></span>
+    </label>
+    <p id="savedFiltersHint" class="field-hint" hidden>${esc(preferenceText.setFilters)}</p>
+   </div>
+  </div>
+  <div id="resultsSummary" class="results-summary" hidden>
+   <p id="resultCount" class="listing-result-count"></p>
+   <button id="showResultsInfo" class="quiet results-info-button" type="button" aria-label="${esc(preferenceText.resultsInfo)}" aria-controls="listingResultsInfo" aria-expanded="false"><span aria-hidden="true">i</span></button>
+   <div id="listingResultsInfo" class="results-info-bubble" hidden></div>
+  </div>
+  <p id="preferencesStorageNotice" class="field-hint" hidden>${esc(preferenceText.storage)}</p>
+ </div>
+ <div id="myListingsStatus" hidden></div><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
+ const search=$('#listingTitleQuery');
+ $('#listingSearch').onsubmit=event=>{
+  event.preventDefault();
+  titleQuery=search.value.trim();
+  search.value=titleQuery;
+  reloadFeed();
+ };
+ search.oninput=()=>{
+  if(!search.value&&titleQuery){titleQuery='';reloadFeed()}
+ };
+ $('#openPreferences').onclick=()=>{setResultsInfo(false);preferences.open()};
+ $('#showResultsInfo').onclick=()=>setResultsInfo($('#listingResultsInfo').hidden);
  $('#useSavedFilters').onchange=event=>{bypassFilters=!event.target.checked;reloadFeed()};
  syncResultsMode();
+ $('#onlyMyItems').onchange=event=>{void setOnlyMine(event.target.checked)};
+ renderAccountStatus();
  $('#give').onclick=()=>give('give_button');
  $('#browseLocality').onchange=e=>{
   track('reuse_filter_changed',{search_scope:'locality'});useGpsLocality=false;locality=e.target.value;allLocalities=false;
@@ -123,28 +160,54 @@ function renderSponsors(){
 }
 async function defaultToGps(){
  const detected=await detectLocality(localities,window.WASTE_DATA?.localities||[]);
- if(!detected||allLocalities||locality||view!=='browse')return;
+ if(!detected||allLocalities||locality)return;
  locality=gpsLocality=detected.locality_id;
- locationHint='';renderSponsors();await browse();
+ const picker=$('#browseLocality');
+ if(picker)picker.value=locality;
+ locationHint='';renderSponsors();showLocationHint();reloadFeed();
 }
-function preferenceSummary(data,criteria){
- const count=$('#resultCount'), summary=$('#activePreferences');
- const countText=$('#useSavedFilters').checked
-  ?preferenceText.count(data.total,data.eligibleTotal)
-  :preferenceText.countAll(data.total);
- count.textContent=`${countText} · ${preferenceText[data.sort]}`;
- count.hidden=false;
+function setResultsInfo(open){
+ const bubble=$('#listingResultsInfo');
+ if(!bubble)return;
+ const button=$('#showResultsInfo');
+ bubble.hidden=!open;
+ button.setAttribute('aria-expanded',String(open));
+ if(open)bubble.style.setProperty('--bubble-pointer',`${button.offsetLeft+button.offsetWidth/2}px`);
+}
+document.addEventListener('pointerdown',event=>{
+ if(!event.target.closest('#showResultsInfo,#listingResultsInfo'))setResultsInfo(false);
+});
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||$('#listingResultsInfo')?.hidden!==false)return;
+ setResultsInfo(false);
+ $('#showResultsInfo').focus();
+ event.preventDefault();
+});
+
+function preferenceSummary(data,total,{criteria,selected,filtered}){
+ const narrowed=Boolean(titleQuery||selected||onlyMine||filtered);
+ $('#resultCount').textContent=narrowed?preferenceText.count(data.total,total):preferenceText.countAll(data.total);
+ $('#resultsSummary').hidden=false;
+ $('#preferencesStorageNotice').hidden=!preferences.storageUnavailable;
  const labels=[
+  titleQuery?`“${titleQuery}”`:'',
+  selected?localities.find(place=>place.locality_id===selected)?.name:'',
+  onlyMine?preferenceText.onlyMine:'',
   criteria.offer==='free'?preferenceText.offerFree:'',
   ...criteria.categoryIds.map(id=>preferences.label(CATEGORIES,id)),
   ...criteria.conditionIds.map(id=>preferences.label(CONDITIONS,id)),
-  criteria.keywords?`“${criteria.keywords}”`:''
+  preferenceText[data.sort]
  ].filter(Boolean);
- const storage=preferences.storageUnavailable?`<p class="field-hint" role="status">${esc(preferenceText.storage)}</p>`:'';
+ const tips=data.total<total?[
+  titleQuery&&preferenceText.clearTitle,selected&&preferenceText.moreLocalities,
+  onlyMine&&preferenceText.clearMine,filtered&&preferenceText.disableSaved
+ ].filter(Boolean):[];
  const nearest=criteria.sort==='nearest'?(data.sort==='newest'?preferenceText.newestFallback:preferenceText.near):'';
- summary.innerHTML=`${labels.length?`<p class="active-criteria">${esc(labels.join(' · '))}</p>`:''}
-  ${nearest?`<p class="field-hint">${esc(nearest)}</p>`:''}${storage}`;
+ $('#listingResultsInfo').innerHTML=`<p>${esc(labels.join(' · '))}</p>
+  ${tips.length?`<ul>${tips.map(tip=>`<li>${esc(tip)}</li>`).join('')}</ul>`:''}
+  ${nearest?`<p>${esc(nearest)}</p>`:''}`;
 }
+
 
 function syncResultsMode(){
  const toggle=$('#useSavedFilters');
@@ -159,46 +222,46 @@ function syncResultsMode(){
 }
 const pageSize=20;
 async function feed({quiet=false}={}){
- const target=$('#feed'),count=$('#resultCount'),requestNumber=++feedRequest;
+ const target=$('#feed'),summary=$('#resultsSummary'),requestNumber=++feedRequest;
  const selected=allLocalities?'':locality;
  if(!quiet){
-  count.hidden=true;
+  summary.hidden=true;setResultsInfo(false);
   $('#prev').hidden=true;$('#next').hidden=true;
   target.innerHTML=`<p class="muted" lang="${preferences.language}">${esc(preferenceText.loading)}</p>`;
  }
  if(catalogueReady&&!allLocalities&&!selected){
+  summary.hidden=true;setResultsInfo(false);
   target.innerHTML='<p class="empty">Choose a collection locality or tick All localities to see items.</p>';
-  $('#activePreferences').replaceChildren();return;
+  return;
  }
  try{
   const published=await loadPublicFeed();
-  const snapshot=endedListings.size?{...published,items:published.items.filter(item=>!endedListings.has(item.item_id))}:published;
-  if(view!=='browse'||requestNumber!==feedRequest||!target.isConnected)return;
-  const criteria=bypassFilters?{...defaults(),sort:preferences.saved.sort}:preferences.saved;
+  if(requestNumber!==feedRequest||!target.isConnected)return;
+  const now=Date.now();
+  const active=item=>!endedListings.has(item.item_id)&&Date.parse(item.delete_at)>now;
+  const publicItems=published.items.filter(active);
+  const ownItems=(me?.items||[]).filter(item=>active(item)&&!['TAKEN','WITHDRAWN'].includes(item.status));
+  const owned=new Map(ownItems.map(item=>[item.item_id,item]));
+  const snapshot={...published,items:onlyMine?ownItems.map(item=>({...item,title:itemTitle(item)})):publicItems};
+  const total=onlyMine?new Set([...publicItems,...ownItems].map(item=>item.item_id)).size:publicItems.length;
+  const filtered=$('#useSavedFilters').checked;
+  const criteria=filtered?preferences.saved:{...defaults(),sort:preferences.saved.sort};
   const distances=criteria.sort==='nearest'?localityDistances(localities,localityCentres,selected||gpsLocality||preferredLocality):new Map();
-  const options={locality_id:selected,q:criteria.keywords,offer:criteria.offer,categoryIds:criteria.categoryIds,
-   conditionIds:criteria.conditionIds,sort:criteria.sort,distances,limit:pageSize,offset:page*pageSize};
+  const options={locality_id:selected,q:titleQuery,offer:criteria.offer,categoryIds:criteria.categoryIds,
+   conditionIds:criteria.conditionIds,sort:criteria.sort,distances,limit:pageSize,offset:page*pageSize,at:now};
   let data=selectPreferredItems(snapshot,options);
   if(page&&data.offset>=data.total){
    page=Math.max(0,Math.ceil(data.total/pageSize)-1);
    data=selectPreferredItems(snapshot,{...options,offset:page*pageSize});
   }
-  const renderKey=JSON.stringify([data.revision,criteria,selected,bypassFilters,data.sort,data.total,data.eligibleTotal,page,data.items.map(i=>i.item_id)]);
+  const renderKey=JSON.stringify([data.revision,criteria,selected,titleQuery,onlyMine,filtered,
+   data.sort,data.total,total,page,data.items.map(item=>[item.item_id,owned.get(item.item_id)?.revision])]);
   if(quiet&&lastFeedRenderKey===renderKey)return;
-  lastFeedRenderKey=renderKey;preferenceSummary(data,criteria);
+  lastFeedRenderKey=renderKey;preferenceSummary(data,total,{criteria,selected,filtered});
   const items=data.items,feedScroll=$('#reuseScroll'),previousScroll=feedScroll.scrollTop;
-  track('reuse_search',{has_search:criteria.keywords?1:0,search_scope:selected?'locality':'all',result_count:items.length,page_index:page});
-  if(!items.length){
-   const localityEmpty=selected&&snapshot.items.some(item=>Date.parse(item.delete_at)>Date.now());
-   const emptyTitle=localityEmpty?preferenceText.emptyLocality:preferenceText.empty;
-   target.innerHTML=`<div class="empty" lang="${preferences.language}"><h3>${esc(data.eligibleTotal?preferenceText.zero:emptyTitle)}</h3>
-    ${data.eligibleTotal?`<p>${esc(preferenceText.available(data.eligibleTotal))}</p><div class="form-actions"><button id="adjustPreferences" class="quiet" type="button">${esc(preferenceText.adjust)}</button></div>`:''}</div>`;
-   if(data.eligibleTotal){
-    $('#adjustPreferences').onclick=()=>preferences.open();
-   }
-  }else{
-   target.innerHTML=items.map(i=>itemRow(i,!!me?.items?.some(own=>own.item_id===i.item_id))).join('');
-  }
+  track('reuse_search',{has_search:titleQuery?1:0,search_scope:selected?'locality':'all',result_count:items.length,page_index:page});
+  target.innerHTML=total?items.map(item=>itemRow(owned.get(item.item_id)||item,owned.has(item.item_id))).join(''):
+   `<div class="empty" lang="${preferences.language}"><h3>${esc(preferenceText.empty)}</h3></div>`;
   if(quiet)feedScroll.scrollTop=previousScroll;
   for(const row of target.querySelectorAll('.item-row')){
    const item=items.find(i=>i.item_id===row.dataset.itemId);
@@ -207,12 +270,13 @@ async function feed({quiet=false}={}){
   }
   $('#prev').hidden=!page;$('#next').hidden=data.offset+items.length>=data.total;
  }catch{
-  if(view!=='browse'||requestNumber!==feedRequest||!target.isConnected)return;
-  lastFeedRenderKey='';count.hidden=true;$('#activePreferences').replaceChildren();$('#prev').hidden=true;$('#next').hidden=true;
+  if(requestNumber!==feedRequest||!target.isConnected)return;
+  lastFeedRenderKey='';summary.hidden=true;setResultsInfo(false);$('#prev').hidden=true;$('#next').hidden=true;
   target.innerHTML=`<div class="empty" lang="${preferences.language}"><h3>${esc(preferenceText.error)}</h3><button id="retryFeed" type="button">${esc(preferenceText.retry)}</button></div>`;
   $('#retryFeed').onclick=()=>{void feed()};
  }
 }
+
 function ownerName(item,owned=false){
  const value=owned?me?.contributor?.display_name:item.owner_name;
  return typeof value==='string'&&!value.includes('@')?value.trim().split(/\s+/u)[0]:'';
@@ -266,6 +330,7 @@ function bindContacts(container,item){
  }
 }
 function openDetails(item){
+ setResultsInfo(false);
  const ownItem=me?.items?.find(own=>own.item_id===item.item_id);
  const owned=!!ownItem;if(owned)item=ownItem;
  const link=null;
@@ -333,11 +398,9 @@ function confirmEndItem(item,action,trigger){
    if(me?.items)me.items=me.items.filter(listing=>listing.item_id!==item.item_id);
    popup.close();
    detailsDialog.close();
-   const onMyItems=view==='mine';
-   if(onMyItems)renderMine();
    message(taken?preferenceText.taken(item.asking_price>0):preferenceText.withdrawn);
-   (onMyItems?$('#mineTab'):$('#browseTab')).focus({preventScroll:true});
-   if(!onMyItems)await feed({quiet:true});
+   $('#onlyMyItems').focus({preventScroll:true});
+   await feed({quiet:true});
   }catch(err){
    if(!popup.open)throw err;
    error.textContent=err.message;
@@ -346,33 +409,40 @@ function confirmEndItem(item,action,trigger){
  },approve);
  popup.showModal();
 }
-function bindListingHelp(){
- const control=$('.add-item-control'),help=$('#listingLimitHelp'),tip=$('#listingLimitTip');let pinned=false;
- const show=()=>{tip.hidden=false;help.setAttribute('aria-expanded','true')};
- const hide=()=>{pinned=false;tip.hidden=true;help.setAttribute('aria-expanded','false')};
- closeListingHelp=hide;
- control.onpointerenter=e=>{if(e.pointerType==='mouse')show()};
- control.onpointerleave=()=>{if(!pinned&&!control.contains(document.activeElement))hide()};
- control.onfocusin=show;control.onfocusout=e=>{if(!control.contains(e.relatedTarget))hide()};
- help.onclick=()=>{pinned=!pinned;if(pinned)show();else hide()};
- control.onkeydown=e=>{if(e.key==='Escape'){hide();e.preventDefault();e.stopPropagation()}};
+async function setOnlyMine(enabled){
+ const checkbox=$('#onlyMyItems');
+ if(enabled&&!me){
+  checkbox.checked=false;
+  await needLogin(()=>setOnlyMine(true),preferenceText.signInMine);
+  return;
+ }
+ onlyMine=enabled;
+ checkbox.checked=enabled;
+ if(enabled)track('reuse_my_items_open');
+ renderAccountStatus();
+ reloadFeed();
 }
-document.addEventListener('pointerdown',e=>{if(!$('.add-item-control')?.contains(e.target))closeListingHelp()});
-async function mine(){
- if(!me)return needLogin(mine);
- await refreshMe();
- if(!me){await browse();return needLogin(mine)}
- renderMine();
-}
-function renderMine(){
- closeListingHelp();view='mine';tabs();browseControls.hidden=true;const c=me.contributor;
- if(!c&&me.listing_limit!==10)return enrolment(c);
- if(c?.status==='PENDING'&&me.listing_limit!==10){content.innerHTML=`<div class="panel"><span class="pill pending">ENROLMENT WAITING FOR APPROVAL</span><h2>Thank you, ${esc(c.display_name.split(' ')[0])}.</h2><p>Your request is with us. Once approved, you can list your first free item.</p><p class="muted small">You can still browse items and see contact numbers while you wait.</p><button id="checkStatus" class="quiet">Check status</button></div>`;$('#checkStatus').onclick=()=>run(mine);return}
- if(c?.status==='SUSPENDED'){content.innerHTML=`<div class="panel"><h2>Your contributor account is paused</h2><p>${esc(c.decision_note||'Posting is currently unavailable.')}</p></div>`;return}
- const visible=newestFirst(me.items.filter(i=>!['TAKEN','WITHDRAWN'].includes(i.status)&&Date.parse(i.delete_at)>Date.now())),active=visible.filter(i=>['PENDING','LIVE'].includes(i.status)).length;
- const limit=Number(me.listing_limit),limitHelp=`Every user can have no more than ${limit} ${limit===1?'item':'items'} listed at any one time.${active>=limit?' Your current limit is reached. End a listing before adding another.':''}`;
- content.innerHTML=`<div class="toolbar"><div><h2>My items</h2></div><div class="add-item-control"><button id="addItem" type="button" class="quiet" aria-describedby="listingLimitTip">+ Add</button><button id="listingLimitHelp" type="button" class="quiet listing-help" aria-label="About your listing limit" aria-expanded="false" aria-controls="listingLimitTip" aria-describedby="listingLimitTip"><span aria-hidden="true">ⓘ</span></button><p id="listingLimitTip" class="listing-limit-tip" role="tooltip" hidden>${esc(limitHelp)}</p></div></div>${c?.trust_level==='TRUSTED'&&!me.trusted_autopublish?'<details class="review-help"><summary>Items are reviewed before publication</summary><p>You can have up to ten active items. Tap an item to see its status and manage it.</p></details>':''}<div class="item-list">${visible.map(i=>itemRow(i,true)).join('')||'<div class="empty"><h3>Ready for a second life?</h3><p>No items to manage. Use + Add to list something.</p></div>'}</div>`;
- bindListingHelp();$('#addItem').onclick=()=>{closeListingHelp();give('my_items')};for(const row of content.querySelectorAll('.item-row'))row.onclick=()=>{closeListingHelp();openDetails(visible.find(i=>i.item_id===row.dataset.itemId),true)};
+
+function renderAccountStatus(){
+ const status=$('#myListingsStatus');
+ if(!status)return;
+ status.replaceChildren();status.hidden=true;
+ if(!onlyMine||!me)return;
+ const contributor=me.contributor;
+ if(contributor?.status==='SUSPENDED'){
+  status.hidden=false;
+  status.innerHTML=`<div class="panel"><h2>Your contributor account is paused</h2><p>${esc(contributor.decision_note||'Posting is currently unavailable.')}</p></div>`;
+ }else if(contributor?.status==='PENDING'&&me.listing_limit!==10){
+  status.hidden=false;
+  status.innerHTML=`<div class="panel"><span class="pill pending">ENROLMENT WAITING FOR APPROVAL</span><h2>Thank you, ${esc(contributor.display_name.split(' ')[0])}.</h2><p>Your request is with us. Once approved, you can list your first free item.</p><button id="checkStatus" class="quiet">Check status</button></div>`;
+  $('#checkStatus').onclick=()=>run(async()=>{await refreshMe();renderAccountStatus();reloadFeed()});
+ }else if(!contributor&&me.listing_limit!==10){
+  status.hidden=false;
+  enrolment(contributor);
+ }else if(contributor?.trust_level==='TRUSTED'&&!me.trusted_autopublish){
+  status.hidden=false;
+  status.innerHTML='<details class="review-help"><summary>Items are reviewed before publication</summary><p>You can have up to ten active items. Tap an item to see its status and manage it.</p></details>';
+ }
 }
 async function give(entry_point='give_button'){
  if(loading||itemDialog.open)return;
@@ -381,7 +451,7 @@ async function give(entry_point='give_button'){
   await refreshMe();
   if(!me)return;
   if(me.contributor?.status==='SUSPENDED'){listingNotice('Listing unavailable',me.contributor.decision_note||'Your Give or Sell account is paused.');return}
-  if(me.listing_limit!==10&&me.contributor?.status!=='APPROVED'){listingNotice('Listing unavailable','Open My Items to check your contributor status.');return}
+  if(me.listing_limit!==10&&me.contributor?.status!=='APPROVED'){listingNotice('Listing unavailable','Select Show only my items to check your contributor status.');return}
   const active=me.items.filter(i=>['LIVE','PENDING'].includes(i.status)&&Date.parse(i.delete_at)>Date.now()).length;
   if(active>=me.listing_limit){listingLimitNotice();return}
   const reservation=await request('/reuse/references',{method:'POST',body:{}});
@@ -389,8 +459,8 @@ async function give(entry_point='give_button'){
  }));
 }
 function enrolment(old){track('reuse_enrolment_start');const name=old?.display_name||me.user.display_name,chosen=old?.locality_id||locality||preferredLocality;
- content.innerHTML=`<section class="panel"><span class="eyebrow">JOIN THE REUSE COMMUNITY</span><h2>A few details. A useful difference.</h2><p class="muted">Tell us a little about you before your first contribution.</p>${old?.decision_note?`<p class="notice">${esc(old.decision_note)}</p>`:''}<form id="enrolForm"><label>Your name<input name="display_name" autocomplete="name" value="${esc(name)}" maxlength="100" required></label><label>Google account email<input value="${esc(me.user.email||'')}" type="email" readonly><span class="field-hint">Already supplied by Google.</span></label><div class="field-row"><label>Home locality<select name="locality_id" required>${choices(chosen)}</select></label><label>Contact number<input name="contact_phone" type="tel" autocomplete="tel" value="${esc(old?.contact_phone||'')}" placeholder="9912 3456 or +356 9912 3456" maxlength="32" required></label></div><label class="reflection">Why does giving something a second life matter to you?<textarea id="why" name="why_reuse" maxlength="240" rows="3" required placeholder="A few words in your own way are enough.">${esc(old?.why_reuse||'')}</textarea><span id="whyCount" class="counter">0 / 240</span><span class="field-hint">Your answer stays between you and the administrator.</span></label><p class="muted small">Your number is used for items you choose to list by phone. Those numbers are shown only to signed-in users. Your first name appears with the items you list. Your email and reflection stay private.</p><div id="enrolError" class="notice" hidden role="alert"></div><button>Request to join</button></form></section>`;
- markRequiredFields($('#enrolForm')); const enrolPhone=$('#enrolForm [name=contact_phone]');enrolPhone.oninput=()=>{const digits=enrolPhone.value.replace(/[\s().-]/g,'');enrolPhone.setCustomValidity(digits&&!/^(?:\+?356)?[0-9]{8}$/.test(digits)?'Enter 8 digits, optionally starting with 356 or +356.':'')};enrolPhone.oninput();const count=()=>$('#whyCount').textContent=$('#why').value.length+' / 240';$('#why').oninput=count;count();$('#enrolForm').onsubmit=async e=>{e.preventDefault();if(loading)return;loading=true;e.submitter.disabled=true;try{const b=Object.fromEntries(new FormData(e.target));track('reuse_enrolment_submit');const result=await request('/reuse/enrolment',{method:'POST',body:b});if(!result.already_submitted)track('reuse_enrolment_success');await mine()}catch(err){failed('enrolment',err);$('#enrolError').textContent=err.message;$('#enrolError').hidden=false}finally{loading=false;if(e.submitter?.isConnected)e.submitter.disabled=false}};
+ $('#myListingsStatus').innerHTML=`<section class="panel"><span class="eyebrow">JOIN THE REUSE COMMUNITY</span><h2>A few details. A useful difference.</h2><p class="muted">Tell us a little about you before your first contribution.</p>${old?.decision_note?`<p class="notice">${esc(old.decision_note)}</p>`:''}<form id="enrolForm"><label>Your name<input name="display_name" autocomplete="name" value="${esc(name)}" maxlength="100" required></label><label>Google account email<input value="${esc(me.user.email||'')}" type="email" readonly><span class="field-hint">Already supplied by Google.</span></label><div class="field-row"><label>Home locality<select name="locality_id" required>${choices(chosen)}</select></label><label>Contact number<input name="contact_phone" type="tel" autocomplete="tel" value="${esc(old?.contact_phone||'')}" placeholder="9912 3456 or +356 9912 3456" maxlength="32" required></label></div><label class="reflection">Why does giving something a second life matter to you?<textarea id="why" name="why_reuse" maxlength="240" rows="3" required placeholder="A few words in your own way are enough.">${esc(old?.why_reuse||'')}</textarea><span id="whyCount" class="counter">0 / 240</span><span class="field-hint">Your answer stays between you and the administrator.</span></label><p class="muted small">Your number is used for items you choose to list by phone. Those numbers are shown only to signed-in users. Your first name appears with the items you list. Your email and reflection stay private.</p><div id="enrolError" class="notice" hidden role="alert"></div><button>Request to join</button></form></section>`;
+ markRequiredFields($('#enrolForm')); const enrolPhone=$('#enrolForm [name=contact_phone]');enrolPhone.oninput=()=>{const digits=enrolPhone.value.replace(/[\s().-]/g,'');enrolPhone.setCustomValidity(digits&&!/^(?:\+?356)?[0-9]{8}$/.test(digits)?'Enter 8 digits, optionally starting with 356 or +356.':'')};enrolPhone.oninput();const count=()=>$('#whyCount').textContent=$('#why').value.length+' / 240';$('#why').oninput=count;count();$('#enrolForm').onsubmit=async e=>{e.preventDefault();if(loading)return;loading=true;e.submitter.disabled=true;try{const b=Object.fromEntries(new FormData(e.target));track('reuse_enrolment_submit');const result=await request('/reuse/enrolment',{method:'POST',body:b});if(!result.already_submitted)track('reuse_enrolment_success');await refreshMe();renderAccountStatus();reloadFeed()}catch(err){failed('enrolment',err);$('#enrolError').textContent=err.message;$('#enrolError').hidden=false}finally{loading=false;if(e.submitter?.isConnected)e.submitter.disabled=false}};
 }
 const optionalAttributes=ATTRIBUTES.filter(attribute=>attribute.key!=='item_condition');
 function attributeDetails(item){
@@ -811,8 +881,7 @@ function itemForm(old,reservation){
    const result=await request('/reuse/items'+(old?'/'+encodeURIComponent(old.item_id):''),{method:old?'PATCH':'POST',body});
    itemDialog.close();
    message(result.publication_pending?'Your item is saved. Its public update is pending.':'');
-   if(view==='mine')await mine();
-   else{await refreshMe();if(view==='browse')await feed({quiet:true})}
+   await refreshMe();renderAccountStatus();await feed({quiet:true});
   }catch(err){
    failed(old?'edit':'create',err);
    if(!itemDialog.open)message(err.message);
@@ -829,7 +898,17 @@ function itemForm(old,reservation){
  preview();if(!itemDialog.open)itemDialog.showModal();showStep(0);
 }
 loginDialog.addEventListener('cancel',()=>{track('reuse_signin_cancel');afterLogin=null});
-$('#signin').onclick=()=>signIn(()=>view==='mine'?mine():browse());$('#signout').onclick=()=>run(async()=>{detailsDialog.close();itemDialog.close();await request('/auth/public/logout',{method:'POST',body:{}});try{localStorage.setItem('bag-day-account-refresh',String(Date.now()))}catch{}track('reuse_signout');me=null;account();message('');await browse()});$('#closeSignin').onclick=()=>{track('reuse_signin_cancel');afterLogin=null;loginDialog.close()};$('#mineTab').onclick=()=>{track('reuse_my_items_open');run(mine)};$('#browseTab').onclick=()=>run(browse);
+$('#signin').onclick=()=>signIn(reloadFeed);
+$('#signout').onclick=()=>run(async()=>{
+ detailsDialog.close();itemDialog.close();
+ await request('/auth/public/logout',{method:'POST',body:{}});
+ try{localStorage.setItem('bag-day-account-refresh',String(Date.now()))}catch{}
+ track('reuse_signout');
+ me=null;onlyMine=false;
+ if($('#onlyMyItems'))$('#onlyMyItems').checked=false;
+ account();renderAccountStatus();message('');reloadFeed();
+});
+$('#closeSignin').onclick=()=>{track('reuse_signin_cancel');afterLogin=null;loginDialog.close()};
 async function start(){
  const linked=new URLSearchParams(location.search).get('item');
  const accountLink=location.hash==='#mine'||location.hash==='#join';
@@ -841,9 +920,10 @@ async function start(){
  preferredLocality=matchLocality(saved,localities,window.WASTE_DATA?.localities||[])?.locality_id||localities.find(l=>l.locality_id===me?.contributor?.locality_id)?.locality_id||'';
  homeListingLocality=preferredLocality;
  locality=preferredLocality;allLocalities=true;gpsLocality='';useGpsLocality=true;page=0;locationHint='';renderSponsors();
+ if(accountLink&&me)onlyMine=true;
  await browse({prompt:!linked&&!accountLink});
  if(linked){const {items}=await request('/public/reuse/items?'+new URLSearchParams({item_id:linked,limit:'1'}));if(items[0])openDetails(items[0]);else{message('This listing is no longer available.');showFirstPreferences()}}
- if(location.hash==='#mine'||location.hash==='#join')await needLogin(mine);
+ if(accountLink&&!me)await setOnlyMine(true);
  }catch{
   if(!$('#feed'))await browse({prompt:!linked&&!accountLink,load:false});
   $('#feed').innerHTML=`<div class="empty" lang="${preferences.language}"><h3>${esc(preferenceText.error)}</h3><button id="retry" type="button">${esc(preferenceText.retry)}</button></div>`;
@@ -866,7 +946,16 @@ function keepWizardFieldVisible(){
 }
 function fitViewport(){const root=document.documentElement,layout=window.BAG_DAY_VIEWPORT?.layout()||{height:window.innerHeight,width:window.innerWidth,top:0,left:0};root.classList.toggle('short-viewport',layout.height<=450);root.style.setProperty('--usable-height',layout.height+'px');root.style.setProperty('--usable-width',layout.width+'px');root.style.setProperty('--viewport-top',layout.top+'px');root.style.setProperty('--viewport-left',layout.left+'px');sizeDock();requestAnimationFrame(keepWizardFieldVisible)}
 window.addEventListener('resize',fitViewport);if(viewport){viewport.addEventListener('resize',fitViewport);viewport.addEventListener('scroll',fitViewport)}fitViewport();
-function refreshVisibleState(){renderSponsors();refreshDeletionCountdowns();if(!document.hidden&&view==='browse'&&$('#feed')&&!detailsDialog.open&&!itemDialog.open&&!loginDialog.open&&!preferencesDialog.open&&!window.BAG_DAY_VIEWPORT?.gesturesBlocked()&&!document.activeElement?.matches('input,textarea,select'))run(()=>feed({quiet:true}))}window.addEventListener('pageshow',event=>{if(event.persisted&&bypassFilters){bypassFilters=false;reloadFeed();return}refreshVisibleState()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisibleState()});setInterval(refreshVisibleState,60000);
+function refreshVisibleState(){renderSponsors();refreshDeletionCountdowns();if(!document.hidden&&$('#feed')&&!detailsDialog.open&&!itemDialog.open&&!loginDialog.open&&!preferencesDialog.open&&!window.BAG_DAY_VIEWPORT?.gesturesBlocked()&&!document.activeElement?.matches('input,textarea,select'))run(()=>feed({quiet:true}))}window.addEventListener('pageshow',event=>{
+ if(event.persisted){
+  const search=$('#listingTitleQuery');
+  if(search)search.value='';
+  if(bypassFilters||titleQuery){
+   bypassFilters=false;titleQuery='';reloadFeed();return;
+  }
+ }
+ refreshVisibleState();
+});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisibleState()});setInterval(refreshVisibleState,60000);
 itemDialog.addEventListener('cancel',event=>{
  event.preventDefault();
  itemDialog.querySelector('.wizard-pane:not([hidden]) .bag-close')?.click();
@@ -891,4 +980,4 @@ function markRequiredFields(form){
 }
 
 window.addEventListener('pageshow',()=>refreshMe().catch(e=>message(e.message)));
-window.addEventListener('storage',e=>{if(e.key==='bag-day-account-refresh')refreshMe().then(()=>{if(!me&&view==='mine')return browse()}).catch(e=>message(e.message))});
+window.addEventListener('storage',e=>{if(e.key==='bag-day-account-refresh')refreshMe().then(()=>{renderAccountStatus();reloadFeed()}).catch(e=>message(e.message))});

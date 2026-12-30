@@ -1,9 +1,9 @@
 import {esc} from './client.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, LISTING_LANGUAGES, SORT_OPTIONS} from './listing-preference-options.mjs?v=1.1.487';
-import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.489';
+import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.491';
 
 export const PREFERENCE_KEY = 'bagday.giveOrSell.preferences.v1';
-export const defaults = () => ({promptSeen:false,keywords:'',offer:'all',categoryIds:[],conditionIds:[],sort:'newest'});
+export const defaults = () => ({promptSeen:false,offer:'all',categoryIds:[],conditionIds:[],sort:'newest'});
 
 export function sanitizePreferences(value) {
  const data = value && typeof value === 'object' ? value : {};
@@ -11,7 +11,6 @@ export function sanitizePreferences(value) {
   [...new Set(values.filter(id => typeof id === 'string' && Object.hasOwn(options,id)))] : [];
  return {
   promptSeen:data.promptSeen === true,
-  keywords:typeof data.keywords === 'string' ? data.keywords.replace(/\0/g,'').trim().slice(0,80) : '',
   offer:data.offer === 'free' ? 'free' : 'all',
   categoryIds:ids(data.categoryIds,CATEGORIES),
   conditionIds:ids(data.conditionIds,CONDITIONS),
@@ -19,8 +18,8 @@ export function sanitizePreferences(value) {
  };
 }
 
-export const hasFilters = ({keywords,offer,categoryIds,conditionIds}) =>
- Boolean(keywords || offer !== 'all' || categoryIds.length || conditionIds.length);
+export const hasFilters = ({offer,categoryIds,conditionIds}) =>
+ Boolean(offer !== 'all' || categoryIds.length || conditionIds.length);
 
 export function createPreferences(dialog, onSave) {
  const requested = new URLSearchParams(location.search).get('lang');
@@ -31,7 +30,10 @@ export function createPreferences(dialog, onSave) {
  try {
   const serialized = localStorage.getItem(PREFERENCE_KEY);
   if (serialized) {
-   try { saved = sanitizePreferences(JSON.parse(serialized)); } catch {}
+   let stored;
+   try { stored = JSON.parse(serialized); } catch {}
+   saved = sanitizePreferences(stored);
+   if (stored && Object.hasOwn(stored,'keywords')) localStorage.setItem(PREFERENCE_KEY,JSON.stringify(saved));
   }
  } catch { storageUnavailable = true; }
 
@@ -49,7 +51,6 @@ export function createPreferences(dialog, onSave) {
  }
  function fill(form, values) {
   const fields = form.elements;
-  fields.keywords.value = values.keywords;
   fields.offer.value = values.offer;
   fields.sort.value = values.sort;
   for (const field of form.querySelectorAll('input[type="checkbox"]')) {
@@ -74,7 +75,6 @@ export function createPreferences(dialog, onSave) {
    <form id="preferencesForm">
    <div class="reuse-dialog-body preference-fields">
     ${first?`<p>${esc(copy.intro)}</p>`:''}
-    <label>${esc(copy.keywords)}<input type="search" name="keywords" maxlength="80" placeholder="${esc(copy.keywordExample)}"></label>
     <label>${esc(copy.offer)}<select name="offer"><option value="all">${esc(copy.offerAll)}</option><option value="free">${esc(copy.offerFree)}</option></select></label>
     <fieldset class="preference-disclosure"><legend class="visually-hidden">${esc(copy.category)}</legend><details><summary>${esc(copy.category)} <span class="preference-selection"></span><span class="preference-chevron" aria-hidden="true"></span></summary>
      <div class="preference-choices">${checkedOptions('categoryIds',CATEGORIES)}</div></details></fieldset>

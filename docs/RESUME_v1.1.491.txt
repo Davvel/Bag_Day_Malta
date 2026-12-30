@@ -1,0 +1,4 @@
+Version: Bag Day Malta frontend v1.1.491
+Changed: Moved temporary title search beside Filter Preference, replaced the tabs with Show only my items, and put the filter summary and guidance in a bubble beside the results count.
+Passed: Eight frontend tests and local mobile Chrome checks at 320 px and 390 px for both themes, three languages, search reset, sign-in, combined filters, bubble dismissal, and listing actions.
+Pending: Review and publish the frontend when ready. Browser checks used the existing API shape with a local mock.

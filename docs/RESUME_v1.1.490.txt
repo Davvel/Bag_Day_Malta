@@ -1,0 +1,4 @@
+Version: Bag Day Malta frontend v1.1.490
+Changed: Renamed the Give or Sell results button to Filter Preference and updated the helper copy in English, Maltese and Italian.
+Passed: Eight frontend tests and local mobile Chrome checks at 320 px in light and dark themes.
+Pending: Review and publish the frontend when ready.

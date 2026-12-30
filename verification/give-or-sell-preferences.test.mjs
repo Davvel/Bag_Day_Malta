@@ -3,7 +3,7 @@ import test from 'node:test';
 import {localityCentres} from '../noticeboard/locality-centres.mjs';
 import {localityDistances,selectPreferredItems} from '../reuse/preferred-items.mjs';
 import {preferencesLanguage} from '../reuse/preferences-copy.mjs';
-import {sanitizePreferences} from '../reuse/preferences.mjs';
+import {sanitizePreferences,hasFilters} from '../reuse/preferences.mjs';
 import {bindCategorySuggestion} from '../reuse/category-suggestion.mjs';
 
 const listing=(item_id,title,attributes={})=>({item_id,title,category_id:'cars',listing_condition:'like_new',
@@ -41,7 +41,8 @@ test('sorts free as zero, uses stable ties and falls back when location is missi
 test('obsolete saved values are discarded and the browser language is resolved',()=>{
  assert.deepEqual(sanitizePreferences({promptSeen:true,categoryIds:['cars','obsolete','cars'],conditionIds:['very_good'],
   offer:'invalid',sort:'invalid',keywords:' car '}),{promptSeen:true,categoryIds:['cars'],conditionIds:[],
-  offer:'all',sort:'newest',keywords:'car'});
+  offer:'all',sort:'newest'});
+ assert.equal(hasFilters(sanitizePreferences({keywords:'car'})),false);
  assert.equal(sanitizePreferences({offer:'sale'}).offer,'all');
  assert.equal(sanitizePreferences({offer:'free'}).offer,'free');
  assert.equal(preferencesLanguage(['fr','mt-MT','en']), 'mt');
