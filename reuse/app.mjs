@@ -622,6 +622,7 @@ function itemForm(old,reservation){
  const savedPaid=Number.isInteger(savedPrice)&&savedPrice>=1&&savedPrice<=MAX_ASKING_PRICE;
  let photo=old?.photo_jpeg||null, icon=photo?'':splitEmojis(old?.item_emojis||'')[0]||'', step=0, preparing=false;
  let iconChosen=Boolean(icon);
+ let suggestedFor='';
  const titleLookups=new Map();
  function titleIcon(value){
   if(!titleLookups.has(value)){
@@ -817,17 +818,8 @@ function itemForm(old,reservation){
    conditionSuggestion.request();
   }
   if(index===1){
-   const value=title.value.trim();
-   titleMatches=listingEmojiMatches(value);
-   if(!photo&&!iconChosen)icon=listingTitleIcon(value);
-   void titleIcon(value).then(suggested=>{
-    if(form.isConnected&&itemDialog.open&&step===1&&title.value.trim()===value&&
-       !photo&&!iconChosen&&!preparing&&pickerPanel.hidden&&icon!==suggested){
-     icon=suggested;
-     preview();
-    }
-   });
-   preview();
+   titleMatches=listingEmojiMatches(title.value.trim());
+   previewTitleIcon();
   }else syncProgress();
   $('#wizardStepCount').textContent=`Step ${index+1} of ${steps.length}`;
   backButton.disabled=index===0;
@@ -836,8 +828,28 @@ function itemForm(old,reservation){
   $('#wizardNextArrow').hidden=final;
   form.scrollTop=0;steps[index].querySelector('h3').focus({preventScroll:true});
  }
+ function hasListingImage(){
+  return Boolean(photo||(icon&&(iconChosen||suggestedFor===title.value.trim())));
+ }
+ function previewTitleIcon(){
+  if(!hasListingImage()){
+   const value=title.value.trim();
+   icon='';
+   void titleIcon(value).then(suggested=>{
+    if(!form.isConnected||!itemDialog.open||step!==1||title.value.trim()!==value||
+       hasListingImage()||preparing||!pickerPanel.hidden)return;
+    suggestedFor=value;
+    icon=suggested;
+    preview();
+   });
+  }
+  preview();
+ }
  function preview(){
-  $('#listingVisual').innerHTML=photo?`<img alt="Item photo preview" src="data:image/jpeg;base64,${esc(photo)}">`:icon?`<button type="button" class="quiet wizard-preview-icon" aria-label="Selected icon. Show image options" aria-controls="listingImageHelp" aria-expanded="false">${esc(icon)}</button>`:'';
+  const visual=$('#listingVisual');
+  if(photo)visual.innerHTML=`<img alt="Item photo preview" src="data:image/jpeg;base64,${esc(photo)}">`;
+  else if(icon)visual.innerHTML=`<button type="button" class="quiet wizard-preview-icon" aria-label="Selected icon. Show image options" aria-controls="listingImageHelp" aria-expanded="false">${esc(icon)}</button>`;
+  else visual.innerHTML=step===1?'<p class="wizard-preview-loading" role="status">Finding an icon…</p>':'';
   imageHelp.hidden=true;
   const iconPreview=$('.wizard-preview-icon');
   if(iconPreview)iconPreview.onclick=()=>{
@@ -846,6 +858,7 @@ function itemForm(old,reservation){
   };
   $('#listingPhotoLabel').textContent=photo?'Replace photo':'Use a photo instead';
   $('#useListingImageLabel').textContent=photo?'Use this photo':'Use this icon';
+  chooseIcon.firstElementChild.textContent=photo||icon?'Change icon':'Choose an icon';
   syncProgress();
  }
  const pickerPanel=$('#listingIconPicker'),chooseIcon=$('#chooseListingIcon');
@@ -872,6 +885,7 @@ function itemForm(old,reservation){
   nextButton.disabled=false;
   chooseIcon.focus({preventScroll:true});
   if(selected){icon=selected;iconChosen=true;photo=null;$('#listingPhoto').value='';preview()}
+  else previewTitleIcon();
  }
  $('#closeListingPicker').onclick=()=>closePicker();
  $('#listingIconSearch').onkeydown=event=>{
@@ -887,7 +901,14 @@ function itemForm(old,reservation){
   preparing=true;pauseNavigation(true);$('#chooseListingIcon').disabled=true;showError('');syncProgress();
   try{const encoded=await compressListingPhoto(file);if(!form.isConnected||!itemDialog.open)return;photo=encoded;icon='';preview()}
   catch(err){if(form.isConnected)showError(err.message)}
-  finally{preparing=false;if(form.isConnected){pauseNavigation(false);$('#chooseListingIcon').disabled=false;event.target.value='';syncProgress()}}
+  finally{
+   preparing=false;
+   if(form.isConnected&&itemDialog.open){
+    pauseNavigation(false);chooseIcon.disabled=false;event.target.value='';
+    if(hasListingImage())syncProgress();
+    else previewTitleIcon();
+   }
+  }
  };
  form.onchange=event=>{
   if(event.target.name!=='priceMode')return;
@@ -955,7 +976,7 @@ function itemForm(old,reservation){
     return false;
    }
   }
-  if(index===1&&!photo&&!icon){if(report)showError('Choose a photo or an icon.');return false}
+  if(index===1&&!hasListingImage())return false;
   if(index===2&&!priceMode){
    if(report){
     showError('Choose Free or Set a price.');
@@ -997,9 +1018,8 @@ function itemForm(old,reservation){
    body.photo_jpeg=null;
   }
   try{
-   const suggested=await titleIcon(values.title.trim());
+   if(!body.photo_jpeg&&!body.item_emojis)body.item_emojis=await titleIcon(values.title.trim());
    if(!form.isConnected||!itemDialog.open)return;
-   if(!body.photo_jpeg&&(!iconChosen||!body.item_emojis))body.item_emojis=suggested;
    track('reuse_item_submit',{operation:old?'edit':'create',...contactStats(body)});
    const result=await request('/reuse/items'+(old?'/'+encodeURIComponent(old.item_id):''),{method:old?'PATCH':'POST',body});
    itemDialog.close();

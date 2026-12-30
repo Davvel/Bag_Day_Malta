@@ -184,18 +184,18 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 .wizard-preview:not(:empty){display:grid;place-items:center;margin-block:.6rem}
 .wizard-choice-symbol{font-size:1.55rem;line-height:1;flex:none}
 .wizard-preview img{display:block;width:min(100%,280px);height:clamp(128px,31dvh,230px);object-fit:contain;border-radius:.65rem}
-.wizard-preview .wizard-preview-icon{
+.wizard-preview :is(.wizard-preview-icon,.wizard-preview-loading){
   --preview-size:clamp(66px, 30dvh, 185px);
   display:grid;
   place-items:center;
   width:var(--preview-size);
   height:var(--preview-size);
-  font-size:clamp(42px, 23dvh, 130px);
-  line-height:1;
   background:var(--soft);
   border:1px solid var(--line);
   border-radius:1rem;
 }
+.wizard-preview .wizard-preview-icon{font-size:clamp(42px,23dvh,130px);line-height:1}
+.wizard-preview-loading{margin:0;padding:.5rem;color:var(--ink);font-size:.875rem;text-align:center}
 .wizard-image-preview{position:relative}
 .wizard-image-help{
   position:relative;

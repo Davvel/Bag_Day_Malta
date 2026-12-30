@@ -1,0 +1,4 @@
+Version: Bag Day Malta frontend v1.1.498
+Changed: The Image step waits for the title icon suggestion, shows Finding an icon… in the preview, and keeps manual icon and photo selection available.
+Passed: Fourteen focused tests and mobile Chrome checks in dark and light themes with mocked fast and slow requests, fallback, timeout, manual icon and photo choices, and title changes.
+Pending: Review and publish the frontend when ready. Live icon suggestions were not exercised in these checks.
