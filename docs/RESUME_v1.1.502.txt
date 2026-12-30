@@ -1,0 +1,4 @@
+Version: Bag Day Malta frontend v1.1.502
+Changed: The results popup shows a link to switch saved filters off while keeping the saved preferences and current sort order.
+Passed: Ten frontend tests and mobile Chrome checks in both themes with a mock feed. Opening or dismissing the popup preserved the switch. Activating the link moved it to Off, refreshed the count, and preserved title search.
+Pending: Review and publish the frontend when ready.

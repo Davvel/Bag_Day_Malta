@@ -8,7 +8,7 @@ import {request,esc} from './client.mjs?v=1.1.496';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.501';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.502';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.494';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -114,6 +114,7 @@ async function browse({prompt=true,load=true}={}){
     <div id="listingResultsInfo" class="results-info-bubble" hidden>
      <p id="noFilterMatches" role="status" hidden>${esc(preferenceText.noFilterMatches)}</p>
      <div id="resultsInfoDetails"></div>
+     <button id="disableSavedFromInfo" class="results-filter-link" type="button" hidden>${esc(preferenceText.disableSaved)}</button>
      <button id="showAllItems" type="button" hidden>${esc(preferenceText.showAllResults)}</button>
     </div>
    </div>
@@ -152,6 +153,12 @@ async function browse({prompt=true,load=true}={}){
  };
  $('#openPreferences').onclick=openFilterPreference;
  $('#showResultsInfo').onclick=()=>{setSortMenu(false);setResultsInfo($('#listingResultsInfo').hidden)};
+ $('#disableSavedFromInfo').onclick=()=>{
+  bypassFilters=true;
+  setResultsInfo(false);
+  reloadFeed();
+  $('#useSavedFilters').focus({preventScroll:true});
+ };
  $('#showAllItems').onclick=showAllItems;
  bindFilteredItemsPrompt();
  $('#openSort').onclick=()=>{setResultsInfo(false);setSortMenu($('#listingSortOptions').hidden)};
@@ -315,15 +322,17 @@ function preferenceSummary(data,total,{criteria,selected,filtered}){
  ].filter(Boolean);
  const tips=data.total<total?[
   titleQuery&&preferenceText.clearTitle,!allLocalities&&preferenceText.moreLocalities,
-  onlyMine&&preferenceText.clearMine,filtered&&preferenceText.disableSaved
+  onlyMine&&preferenceText.clearMine
  ].filter(Boolean):[];
  const nearest=preferences.sort==='nearest'?(data.sort==='newest'?preferenceText.newestFallback:preferenceText.near):'';
  $('#resultsInfoDetails').innerHTML=`<p>${esc(labels.join(' · '))}</p>
   ${tips.length?`<ul>${tips.map(tip=>`<li>${esc(tip)}</li>`).join('')}</ul>`:''}
   ${nearest?`<p>${esc(nearest)}</p>`:''}`;
  const canRecover=narrowed&&data.total===0&&total>0;
+ const canDisableSaved=filtered&&data.total<total;
+ $('#disableSavedFromInfo').hidden=!canDisableSaved;
  $('#noFilterMatches').hidden=!canRecover;
- $('#showAllItems').hidden=!canRecover;
+ $('#showAllItems').hidden=!canRecover||canDisableSaved;
  if(!canRecover){offeredRecoveryFor='';return}
  const filterKey=JSON.stringify([titleQuery,allLocalities,selected,onlyMine,filtered,criteria.offer,criteria.categoryIds,criteria.conditionIds]);
  if(offeredRecoveryFor!==filterKey&&$('#listingSortOptions').hidden&&!document.querySelector('dialog[open]')){
