@@ -1,4 +1,4 @@
-import {listingCondition, translatedTitles} from './listing-preference-options.mjs?v=1.1.487';
+import {listingCondition, translatedTitles} from './listing-preference-options.mjs?v=1.1.494';
 
 function titleWords(value) {
   return String(value ?? '').normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || [];
@@ -24,8 +24,9 @@ export function selectPreferredItems(feed, {
     (!categoryIds.length || categoryIds.includes(item.category_id)) &&
     (!conditionIds.length || conditionIds.includes(listingCondition(item))) &&
     matchesTitle(item, words));
-  const newest = (a, b) => Date.parse(b.submitted_at) - Date.parse(a.submitted_at) ||
-    String(a.item_id).localeCompare(String(b.item_id), 'en');
+  const byId = (a, b) => String(a.item_id).localeCompare(String(b.item_id), 'en');
+  const bySubmission = (a, b) => Date.parse(a.submitted_at) - Date.parse(b.submitted_at);
+  const newest = (a, b) => bySubmission(b, a) || byId(a, b);
   const ranked = sort === 'nearest' && distances.size > 0;
   const price = item => item.asking_price || 0;
   items.sort((a, b) => {
@@ -33,6 +34,7 @@ export function selectPreferredItems(feed, {
       (distances.get(b.locality_id) ?? Infinity) || newest(a, b);
     if (sort === 'lowest') return price(a) - price(b) || newest(a, b);
     if (sort === 'highest') return price(b) - price(a) || newest(a, b);
+    if (sort === 'oldest') return bySubmission(a, b) || byId(a, b);
     return newest(a, b);
   });
   return {items: items.slice(offset, offset + limit), total: items.length, eligibleTotal: active.length,

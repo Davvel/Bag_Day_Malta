@@ -1,4 +1,4 @@
-// Shared with bagday-api. Stable IDs are stored on listings and in browser preferences.
+// Classification IDs match bagday-api and are used in browser preferences.
 export const CATEGORIES = {
   cars: ['Cars', 'Karozzi', 'Auto'],
   vehicle_parts: ['Vehicle parts & accessories', 'Partijiet u aċċessorji tal-vetturi', 'Ricambi e accessori per veicoli'],
@@ -25,7 +25,8 @@ export const CONDITIONS = {
 
 export const LISTING_LANGUAGES = ['en', 'mt', 'it'];
 export const OFFER_FILTERS = ['all', 'free', 'sale'];
-export const SORT_OPTIONS = ['newest', 'nearest', 'lowest', 'highest'];
+// These sort orders are applied locally to the downloaded catalogue.
+export const SORT_OPTIONS = ['newest', 'oldest', 'nearest', 'lowest', 'highest'];
 
 export function listingCondition(item) {
   // Very good has no equivalent in the new choices. Let the seller choose on edit.

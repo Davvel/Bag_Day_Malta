@@ -1,4 +1,4 @@
-import {LISTING_LANGUAGES} from './listing-preference-options.mjs?v=1.1.487';
+import {LISTING_LANGUAGES} from './listing-preference-options.mjs?v=1.1.494';
 
 export function preferencesLanguage(languages = navigator.languages || [navigator.language]) {
   return languages.map(value => String(value).toLowerCase().split('-')[0])
@@ -11,7 +11,7 @@ export const preferencesCopy = {
   intro:'We’ll save your choices in this browser. You can change them anytime under Filter Preference.',
   titleSearch:'Search by title', search:'Search', onlyMine:'Show only my items', signInMine:'Sign in to see only your items.',
   resultsInfo:'About these results', showAllResults:'Show all items', noFilterMatches:'No items match these filters.', clearTitle:'Clear the title search.', disableSaved:'Turn off Use saved filters.', clearMine:'Untick Show only my items.', moreLocalities:'Tick All localities.', offer:'Offer', category:'Category', condition:'Condition', sort:'Sort by',
-  any:'Any', offerAll:'Show all', offerFree:'Show free only', newest:'Newest first', nearest:'Nearest first',
+  any:'Any', offerAll:'Show all', offerFree:'Show free only', newest:'Newest first', oldest:'Oldest first', nearest:'Nearest first',
   lowest:'Lowest price first', highest:'Highest price first', save:'Save and apply', skip:'Browse all',
   cancel:'Cancel', reset:'Reset to defaults', useSavedFilters:'Use saved filters',
   count:(matches,total)=>`Showing ${matches} of ${total} items`,
@@ -30,7 +30,7 @@ export const preferencesCopy = {
   intro:'L-għażliet jinżammu f’dan il-brawżer. Tista’ tibdilhom fi kwalunkwe ħin fil-Preferenza tal-filtri.',
   titleSearch:'Fittex skont it-titlu', search:'Fittex', onlyMine:'Uri l-oġġetti tiegħi biss', signInMine:'Idħol biex tara l-oġġetti tiegħek biss.',
   resultsInfo:'Dwar dawn ir-riżultati', showAllResults:'Uri l-oġġetti kollha', noFilterMatches:'L-ebda oġġett ma jaqbel ma’ dawn il-filtri.', clearTitle:'Ħassar it-tfittxija fit-titlu.', disableSaved:'Itfi Uża l-filtri ssejvjati.', clearMine:'Neħħi l-marka minn Uri l-oġġetti tiegħi biss.', moreLocalities:'Immarka l-lokalitajiet kollha.', offer:'Offerta', category:'Kategorija', condition:'Kundizzjoni', sort:'Ordna skont',
-  any:'Kwalunkwe', offerAll:'Uri kollox', offerFree:'Uri biss dawk b’xejn', newest:'L-aktar ġodda l-ewwel', nearest:'L-eqreb l-ewwel',
+  any:'Kwalunkwe', offerAll:'Uri kollox', offerFree:'Uri biss dawk b’xejn', newest:'L-aktar ġodda l-ewwel', oldest:'L-eqdem l-ewwel', nearest:'L-eqreb l-ewwel',
   lowest:'L-irħas l-ewwel', highest:'L-ogħla prezz l-ewwel', save:'Issejvja u applika', skip:'Ara kollox',
   cancel:'Ikkanċella', reset:'Erġa’ lura għas-settings inizjali', useSavedFilters:'Uża l-filtri ssejvjati',
   count:(matches,total)=>`Qed jintwerew ${matches} minn ${total} oġġett`,
@@ -49,7 +49,7 @@ export const preferencesCopy = {
   intro:'Le tue scelte vengono salvate in questo browser. Puoi modificarle in qualsiasi momento in Preferenza filtri.',
   titleSearch:'Cerca per titolo', search:'Cerca', onlyMine:'Mostra solo i miei oggetti', signInMine:'Accedi per vedere solo i tuoi oggetti.',
   resultsInfo:'Informazioni sui risultati', showAllResults:'Mostra tutti gli oggetti', noFilterMatches:'Nessun oggetto corrisponde a questi filtri.', clearTitle:'Cancella la ricerca per titolo.', disableSaved:'Disattiva Usa i filtri salvati.', clearMine:'Deseleziona Mostra solo i miei oggetti.', moreLocalities:'Seleziona Tutte le località.', offer:'Offerta', category:'Categoria', condition:'Condizioni', sort:'Ordina per',
-  any:'Qualsiasi', offerAll:'Mostra tutto', offerFree:'Mostra solo i gratuiti', newest:'Più recenti prima', nearest:'Più vicini prima',
+  any:'Qualsiasi', offerAll:'Mostra tutto', offerFree:'Mostra solo i gratuiti', newest:'Più recenti prima', oldest:'Meno recenti prima', nearest:'Più vicini prima',
   lowest:'Prezzo più basso prima', highest:'Prezzo più alto prima', save:'Salva e applica', skip:'Sfoglia tutto',
   cancel:'Annulla', reset:'Ripristina impostazioni predefinite', useSavedFilters:'Usa i filtri salvati',
   count:(matches,total)=>`Visualizzati ${matches} di ${total} oggetti`,

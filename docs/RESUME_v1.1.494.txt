@@ -1,0 +1,4 @@
+Version: Bag Day Malta frontend v1.1.494
+Changed: Added Oldest first after Newest first in the Give or Sell sort menu, using the original submission date.
+Passed: Nine frontend tests and local mobile Chrome checks in both themes for the default, saved choice after refresh, title search, saved filters, and all three supported languages.
+Pending: Review and publish the frontend when ready. Browser checks used a local mock API.

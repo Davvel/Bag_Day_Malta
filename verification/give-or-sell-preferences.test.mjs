@@ -38,6 +38,20 @@ test('sorts free as zero, uses stable ties and falls back when location is missi
  assert.equal(selectPreferredItems(feed,{sort:'nearest',at}).sort,'newest');
 });
 
+test('oldest first uses the original listing date and preserves tie order before pagination',()=>{
+ const feed={items:[
+  listing('new','Red car',{submitted_at:'2026-01-19'}),
+  listing('old-b','Red car',{submitted_at:'2026-01-08'}),
+  listing('old-a','Red car',{submitted_at:'2026-01-08',updated_at:'2026-01-21'}),
+  listing('paid','Red car',{submitted_at:'2026-01-06',asking_price:20}),
+  listing('other','Carpet',{submitted_at:'2026-01-01'})
+ ]};
+ const options={at,q:'car',offer:'free'};
+ assert.deepEqual(selectPreferredItems(feed,options).items.map(row=>row.item_id),['new','old-a','old-b']);
+ assert.deepEqual(selectPreferredItems(feed,{...options,sort:'oldest',limit:2}).items.map(row=>row.item_id),['old-a','old-b']);
+ assert.deepEqual(selectPreferredItems(feed,{...options,sort:'oldest',limit:2,offset:2}).items.map(row=>row.item_id),['new']);
+});
+
 test('obsolete saved values are discarded and the browser language is resolved',()=>{
  assert.deepEqual(sanitizePreferences({promptSeen:true,categoryIds:['cars','obsolete','cars'],conditionIds:['very_good'],
   offer:'invalid',sort:'invalid',keywords:' car '}),{promptSeen:true,categoryIds:['cars'],conditionIds:[],

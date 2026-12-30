@@ -1,4 +1,4 @@
-import {CATEGORIES} from './listing-preference-options.mjs?v=1.1.487';
+import {CATEGORIES} from './listing-preference-options.mjs?v=1.1.494';
 
 // Track suggestions separately from values chosen or already saved by the seller.
 export function bindCategorySuggestion({title,category,notice,change,active,lookup,onUpdate}) {
