@@ -8,7 +8,7 @@ import {request,esc} from './client.mjs?v=1.1.487';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.487';
 import {bindCategorySuggestion} from './category-suggestion.mjs?v=1.1.487';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.488';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.489';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.487';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -82,12 +82,16 @@ async function browse({prompt=true,load=true}={}){
  browseControls.innerHTML=`<div class="locality-filters"><label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label><label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label><button id="give" type="button"><span aria-hidden="true">+</span> List an item</button></div><p id="locationHint" class="locality-context" role="status" hidden></p>`;
  content.innerHTML=`<div class="preference-results" lang="${preferences.language}"><div class="preference-results-controls">
   <button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> ${esc(preferenceText.preferences)}</button>
-  <fieldset id="resultsMode"><legend class="visually-hidden">${esc(preferenceText.resultsMode)}</legend>
-   <div class="results-mode-track"><input class="visually-hidden" type="radio" name="resultsMode" id="showAllResults" value="all"><label for="showAllResults">${esc(preferenceText.showAll)}</label>
-   <input class="visually-hidden" type="radio" name="resultsMode" id="showFilteredResults" value="filtered"><label for="showFilteredResults">${esc(preferenceText.showFiltered)}</label></div>
-  </fieldset></div><p id="resultCount" class="listing-result-count" hidden></p><div id="activePreferences"></div></div><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
+  <label class="saved-filters-control" for="useSavedFilters">
+   <span>${esc(preferenceText.useSavedFilters)}</span>
+   <input class="visually-hidden" type="checkbox" role="switch" id="useSavedFilters">
+   <span class="saved-filters-track" aria-hidden="true"></span>
+  </label>
+  <p id="resultCount" class="listing-result-count" hidden></p>
+  <p id="savedFiltersHint" class="field-hint" hidden>${esc(preferenceText.setFilters)}</p>
+ </div><div id="activePreferences"></div></div><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
  $('#openPreferences').onclick=()=>preferences.open();
- $('#resultsMode').onchange=event=>{bypassFilters=event.target.value==='all';reloadFeed()};
+ $('#useSavedFilters').onchange=event=>{bypassFilters=!event.target.checked;reloadFeed()};
  syncResultsMode();
  $('#give').onclick=()=>give('give_button');
  $('#browseLocality').onchange=e=>{
@@ -125,26 +129,33 @@ async function defaultToGps(){
 }
 function preferenceSummary(data,criteria){
  const count=$('#resultCount'), summary=$('#activePreferences');
- count.textContent=preferenceText.count(data.total,data.eligibleTotal);count.hidden=false;
+ const countText=$('#useSavedFilters').checked
+  ?preferenceText.count(data.total,data.eligibleTotal)
+  :preferenceText.countAll(data.total);
+ count.textContent=`${countText} · ${preferenceText[data.sort]}`;
+ count.hidden=false;
  const labels=[
   criteria.offer==='free'?preferenceText.offerFree:'',
   ...criteria.categoryIds.map(id=>preferences.label(CATEGORIES,id)),
   ...criteria.conditionIds.map(id=>preferences.label(CONDITIONS,id)),
-  criteria.keywords?`“${criteria.keywords}”`:'',
-  preferenceText[data.sort]
+  criteria.keywords?`“${criteria.keywords}”`:''
  ].filter(Boolean);
  const storage=preferences.storageUnavailable?`<p class="field-hint" role="status">${esc(preferenceText.storage)}</p>`:'';
  const nearest=criteria.sort==='nearest'?(data.sort==='newest'?preferenceText.newestFallback:preferenceText.near):'';
- summary.innerHTML=`<p class="active-criteria">${esc(labels.join(' · '))}</p>
+ summary.innerHTML=`${labels.length?`<p class="active-criteria">${esc(labels.join(' · '))}</p>`:''}
   ${nearest?`<p class="field-hint">${esc(nearest)}</p>`:''}${storage}`;
 }
 
 function syncResultsMode(){
- const filtered=$('#showFilteredResults');
- if(!filtered)return;
- filtered.disabled=!hasFilters(preferences.saved);
- filtered.checked=!filtered.disabled&&!bypassFilters;
- $('#showAllResults').checked=!filtered.checked;
+ const toggle=$('#useSavedFilters');
+ if(!toggle)return;
+ const available=hasFilters(preferences.saved);
+ toggle.disabled=!available;
+ toggle.checked=available&&!bypassFilters;
+ const hint=$('#savedFiltersHint');
+ hint.hidden=available;
+ if(available)toggle.removeAttribute('aria-describedby');
+ else toggle.setAttribute('aria-describedby',hint.id);
 }
 const pageSize=20;
 async function feed({quiet=false}={}){

@@ -1,6 +1,6 @@
 import {esc} from './client.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, LISTING_LANGUAGES, SORT_OPTIONS} from './listing-preference-options.mjs?v=1.1.487';
-import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.487';
+import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.489';
 
 export const PREFERENCE_KEY = 'bagday.giveOrSell.preferences.v1';
 export const defaults = () => ({promptSeen:false,keywords:'',offer:'all',categoryIds:[],conditionIds:[],sort:'newest'});
