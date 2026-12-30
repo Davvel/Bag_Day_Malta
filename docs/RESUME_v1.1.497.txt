@@ -1,0 +1,4 @@
+Version: Bag Day Malta frontend v1.1.497
+Changed: Aligned required Category and Condition labels and dropdowns below Description to match the Collection row.
+Passed: Ten frontend tests and local mobile Chrome checks in dark and light themes across English, Maltese and Italian. Both suggestions filled from a mock API.
+Pending: Set OPENAI_API_KEY as a Worker secret and repeat the signed-in wizard test against the live API, which currently reports condition suggestions unavailable.

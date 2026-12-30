@@ -583,9 +583,9 @@ function attributeDetails(item){
 function classificationFields(){
  const options=catalog=>Object.keys(catalog).map(id=>`<option value="${id}">${esc(preferences.label(catalog,id))}</option>`).join('');
  return `<div class="listing-classification" lang="${preferences.language}">
-  <label><span class="listing-field-label">${esc(preferenceText.category)} <span aria-hidden="true">*</span></span><select name="category_id" required><option value="">${esc(preferenceText.chooseCategory)}</option>${options(CATEGORIES)}</select></label>
+  <label class="attribute-field attribute-single"><span class="listing-field-label">${esc(preferenceText.category)} <span aria-hidden="true">*</span></span><select name="category_id" required><option value="">${esc(preferenceText.chooseCategory)}</option>${options(CATEGORIES)}</select></label>
   <div id="categorySuggestion" class="suggested-field" hidden><span role="status">${esc(preferenceText.suggested)}</span> · <button type="button" class="quiet">${esc(preferenceText.change)}</button></div>
-  <label><span class="listing-field-label">${esc(preferenceText.condition)} <span aria-hidden="true">*</span></span><select name="item_condition" required aria-describedby="listingConditionHint"><option value="">${esc(preferenceText.chooseCondition)}</option>${options(CONDITIONS)}</select></label>
+  <label class="attribute-field attribute-single"><span class="listing-field-label">${esc(preferenceText.condition)} <span aria-hidden="true">*</span></span><select name="item_condition" required aria-describedby="listingConditionHint"><option value="">${esc(preferenceText.chooseCondition)}</option>${options(CONDITIONS)}</select></label>
   <div id="conditionSuggestion" class="suggested-field" hidden><span role="status">${esc(preferenceText.conditionSuggested)}</span> · <button type="button" class="quiet">${esc(preferenceText.change)}</button></div>
   <p id="listingConditionHint" class="field-hint" hidden></p>
  </div>`;
