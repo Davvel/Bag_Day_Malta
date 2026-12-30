@@ -1,9 +1,10 @@
 import {esc} from './client.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, LISTING_LANGUAGES, SORT_OPTIONS} from './listing-preference-options.mjs?v=1.1.487';
-import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.491';
+import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.492';
 
 export const PREFERENCE_KEY = 'bagday.giveOrSell.preferences.v1';
-export const defaults = () => ({promptSeen:false,offer:'all',categoryIds:[],conditionIds:[],sort:'newest'});
+export const SORT_KEY = 'bagday.giveOrSell.sort.v1';
+export const defaults = () => ({promptSeen:false,offer:'all',categoryIds:[],conditionIds:[]});
 
 export function sanitizePreferences(value) {
  const data = value && typeof value === 'object' ? value : {};
@@ -13,8 +14,7 @@ export function sanitizePreferences(value) {
   promptSeen:data.promptSeen === true,
   offer:data.offer === 'free' ? 'free' : 'all',
   categoryIds:ids(data.categoryIds,CATEGORIES),
-  conditionIds:ids(data.conditionIds,CONDITIONS),
-  sort:SORT_OPTIONS.includes(data.sort) ? data.sort : 'newest'
+  conditionIds:ids(data.conditionIds,CONDITIONS)
  };
 }
 
@@ -26,14 +26,22 @@ export function createPreferences(dialog, onSave) {
  const language = LISTING_LANGUAGES.includes(requested) ? requested : preferencesLanguage();
  const copy = preferencesCopy[language], labelIndex = LISTING_LANGUAGES.indexOf(language);
  const label = (options,id) => options[id]?.[labelIndex] || '';
- let saved = defaults(), storageUnavailable = false, firstVisit = false, closingFromBack = false;
+ let saved = defaults(), sort = 'newest', storageUnavailable = false, firstVisit = false, closingFromBack = false;
  try {
+  const storedSort = localStorage.getItem(SORT_KEY);
+  if (SORT_OPTIONS.includes(storedSort)) sort = storedSort;
   const serialized = localStorage.getItem(PREFERENCE_KEY);
   if (serialized) {
    let stored;
    try { stored = JSON.parse(serialized); } catch {}
    saved = sanitizePreferences(stored);
-   if (stored && Object.hasOwn(stored,'keywords')) localStorage.setItem(PREFERENCE_KEY,JSON.stringify(saved));
+   if (stored && !SORT_OPTIONS.includes(storedSort) && SORT_OPTIONS.includes(stored.sort)) {
+    sort = stored.sort;
+    localStorage.setItem(SORT_KEY,sort);
+   }
+   if (stored && (Object.hasOwn(stored,'keywords') || Object.hasOwn(stored,'sort'))) {
+    localStorage.setItem(PREFERENCE_KEY,JSON.stringify(saved));
+   }
   }
  } catch { storageUnavailable = true; }
 
@@ -46,13 +54,15 @@ export function createPreferences(dialog, onSave) {
  function checkedOptions(name, options) {
   return Object.keys(options).map(id => `<label class="preference-check"><input type="checkbox" name="${name}" value="${id}">${esc(label(options,id))}</label>`).join('');
  }
- function choices(values) {
-  return values.map(value => `<option value="${value}">${esc(copy[value])}</option>`).join('');
+ function setSort(value) {
+  if (!SORT_OPTIONS.includes(value) || sort === value) return;
+  sort = value;
+  try { localStorage.setItem(SORT_KEY,sort); }
+  catch { storageUnavailable = true; }
  }
  function fill(form, values) {
   const fields = form.elements;
   fields.offer.value = values.offer;
-  fields.sort.value = values.sort;
   for (const field of form.querySelectorAll('input[type="checkbox"]')) {
    field.checked = values[field.name].includes(field.value);
   }
@@ -80,7 +90,6 @@ export function createPreferences(dialog, onSave) {
      <div class="preference-choices">${checkedOptions('categoryIds',CATEGORIES)}</div></details></fieldset>
     <fieldset class="preference-disclosure"><legend class="visually-hidden">${esc(copy.condition)}</legend><details><summary>${esc(copy.condition)} <span class="preference-selection"></span><span class="preference-chevron" aria-hidden="true"></span></summary>
      <div class="preference-choices">${checkedOptions('conditionIds',CONDITIONS)}</div></details></fieldset>
-    <label>${esc(copy.sort)}<select name="sort">${choices(SORT_OPTIONS)}</select></label>
     ${storageUnavailable?`<p class="notice">${esc(copy.storage)}</p>`:''}
    </div>
    <footer class="form-actions preferences-actions">
@@ -114,5 +123,5 @@ export function createPreferences(dialog, onSave) {
   firstVisit = false;
   closingFromBack = false;
  });
- return {copy,language,label,open,get saved(){return saved},get storageUnavailable(){return storageUnavailable}};
+ return {copy,language,label,open,setSort,get sort(){return sort},get saved(){return saved},get storageUnavailable(){return storageUnavailable}};
 }

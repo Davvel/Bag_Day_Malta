@@ -6,9 +6,9 @@ import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mj
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.487';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
-import {CATEGORIES, CONDITIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.487';
+import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.487';
 import {bindCategorySuggestion} from './category-suggestion.mjs?v=1.1.487';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.491';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.492';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.487';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -24,7 +24,7 @@ let bypassFilters=false, catalogueReady=false, homeListingLocality='';
 const preferencesDialog=$('#preferencesDialog');
 const preferences=createPreferences(preferencesDialog,()=>{bypassFilters=false;reloadFeed()});
 const preferenceText=preferences.copy;
-let lastFeedRenderKey='';
+let lastFeedRenderKey='', offeredRecoveryFor='';
 const endedListings=new Set();
 let onlyMine=false,titleQuery='';
 const itemTitle=item=>item.title||titleSlice(String(item.description||''))||'Free item';
@@ -64,7 +64,7 @@ function account(){
 }
 async function run(fn,button){if(loading)return;loading=true;if(button)button.disabled=true;try{await fn()}catch(e){if(e.status===401){me=null;account()}message(e.message)}finally{loading=false;if(button?.isConnected)button.disabled=false}}
 async function refreshMe(){try{me=await request('/reuse/me')}catch(e){if(e.status===401||e.code==='R17')me=null;else throw e}account()}
-async function signIn(next,reason='Use your Google account to continue.'){setResultsInfo(false);track('reuse_signin_open');afterLogin=next;$('#signinReason').textContent=reason;$('#signinError').hidden=true;$('#googleButton').replaceChildren();loginDialog.showModal();
+async function signIn(next,reason='Use your Google account to continue.'){setResultsInfo(false);setSortMenu(false);track('reuse_signin_open');afterLogin=next;$('#signinReason').textContent=reason;$('#signinError').hidden=true;$('#googleButton').replaceChildren();loginDialog.showModal();
  try{
   const config=await request('/auth/public/config');
   if(!window.google?.accounts){await new Promise((resolve,reject)=>{const old=$('#gsi-script');if(old)old.remove();const s=document.createElement('script');s.id='gsi-script';s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=resolve;s.onerror=()=>reject(Error('Google sign-in could not load. Please try again.'));document.head.append(s)})}
@@ -78,8 +78,9 @@ async function needLogin(next,reason){if(!me)return signIn(next,reason);return n
 function showLocationHint(){const hint=$('#locationHint');if(hint){hint.textContent=locationHint;hint.hidden=allLocalities||!locationHint}}
 function reloadFeed(){page=0;syncResultsMode();void(catalogueReady?feed():start())}
 function showFirstPreferences(){
- if(!preferences.saved.promptSeen&&!detailsDialog.open&&!loginDialog.open&&!itemDialog.open)
-  preferences.open({first:true});
+ if(!preferences.saved.promptSeen&&!detailsDialog.open&&!loginDialog.open&&!itemDialog.open){
+  setResultsInfo(false);setSortMenu(false);preferences.open({first:true});
+ }
 }
 async function browse({prompt=true,load=true}={}){
  browseControls.hidden=false;
@@ -88,16 +89,37 @@ async function browse({prompt=true,load=true}={}){
    <label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label>
    <label class="check own-listings" lang="${preferences.language}"><input id="onlyMyItems" type="checkbox" ${onlyMine?'checked':''}><span>${esc(preferenceText.onlyMine)}</span></label>
   </div>
-  <button id="give" type="button"><span aria-hidden="true">+</span> List an item</button></div><p id="locationHint" class="locality-context" role="status" hidden></p>`;
- content.innerHTML=`<div class="preference-results" lang="${preferences.language}">
+  <button id="give" type="button"><span aria-hidden="true">+</span> List an item</button></div><p id="locationHint" class="locality-context" role="status" hidden></p>
+  <div class="preference-results" lang="${preferences.language}">
   <div class="listing-query-controls">
+   <div class="listing-search-column">
    <form id="listingSearch" class="item-search" role="search" autocomplete="off">
     <label class="visually-hidden" for="listingTitleQuery">${esc(preferenceText.titleSearch)}</label>
     <input id="listingTitleQuery" type="search" value="${esc(titleQuery)}" maxlength="80" placeholder="${esc(preferenceText.titleSearch)}">
     <button class="quiet" type="submit" aria-label="${esc(preferenceText.search)}"><span class="title-search-icon" aria-hidden="true"></span></button>
    </form>
+   <div id="resultsSummary" class="results-summary" hidden>
+    <p id="resultCount" class="listing-result-count" role="status" aria-atomic="true"></p>
+    <button id="showResultsInfo" class="quiet results-info-button" type="button" aria-label="${esc(preferenceText.resultsInfo)}" aria-controls="listingResultsInfo" aria-expanded="false"><span aria-hidden="true">i</span></button>
+    <div id="listingResultsInfo" class="results-info-bubble" hidden>
+     <p id="noFilterMatches" role="status" hidden>${esc(preferenceText.noFilterMatches)}</p>
+     <div id="resultsInfoDetails"></div>
+     <button id="showAllItems" type="button" hidden>${esc(preferenceText.showAllResults)}</button>
+    </div>
+   </div>
+   </div>
    <div class="preference-results-controls">
-    <button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> ${esc(preferenceText.filterPreference)}</button>
+    <div class="listing-preference-actions">
+     <button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> ${esc(preferenceText.filterPreference)}</button>
+     <div id="listingSort" class="listing-sort">
+      <button id="openSort" class="quiet" type="button" aria-label="${esc(preferenceText.sort)}" aria-controls="listingSortOptions" aria-expanded="false">
+       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19V5m-4 4 4-4 4 4m6-4v14m-4-4 4 4 4-4"/></svg>
+      </button>
+      <div id="listingSortOptions" class="listing-sort-options" role="group" aria-label="${esc(preferenceText.sort)}" hidden>
+       ${SORT_OPTIONS.map(sort=>`<button type="button" data-sort="${sort}" aria-pressed="${sort===preferences.sort}"><span>${esc(preferenceText[sort])}</span><span class="sort-check" aria-hidden="true">✓</span></button>`).join('')}
+      </div>
+     </div>
+    </div>
     <label class="saved-filters-control" for="useSavedFilters">
      <span>${esc(preferenceText.useSavedFilters)}</span>
      <input class="visually-hidden" type="checkbox" role="switch" id="useSavedFilters">
@@ -106,14 +128,9 @@ async function browse({prompt=true,load=true}={}){
     <p id="savedFiltersHint" class="field-hint" hidden>${esc(preferenceText.setFilters)}</p>
    </div>
   </div>
-  <div id="resultsSummary" class="results-summary" hidden>
-   <p id="resultCount" class="listing-result-count"></p>
-   <button id="showResultsInfo" class="quiet results-info-button" type="button" aria-label="${esc(preferenceText.resultsInfo)}" aria-controls="listingResultsInfo" aria-expanded="false"><span aria-hidden="true">i</span></button>
-   <div id="listingResultsInfo" class="results-info-bubble" hidden></div>
-  </div>
   <p id="preferencesStorageNotice" class="field-hint" hidden>${esc(preferenceText.storage)}</p>
- </div>
- <div id="myListingsStatus" hidden></div><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
+ </div>`;
+ content.innerHTML=`<div id="myListingsStatus" hidden></div><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
  const search=$('#listingTitleQuery');
  $('#listingSearch').onsubmit=event=>{
   event.preventDefault();
@@ -124,8 +141,28 @@ async function browse({prompt=true,load=true}={}){
  search.oninput=()=>{
   if(!search.value&&titleQuery){titleQuery='';reloadFeed()}
  };
- $('#openPreferences').onclick=()=>{setResultsInfo(false);preferences.open()};
- $('#showResultsInfo').onclick=()=>setResultsInfo($('#listingResultsInfo').hidden);
+ $('#openPreferences').onclick=()=>{setResultsInfo(false);setSortMenu(false);preferences.open()};
+ $('#showResultsInfo').onclick=()=>{setSortMenu(false);setResultsInfo($('#listingResultsInfo').hidden)};
+ $('#showAllItems').onclick=showAllItems;
+ $('#openSort').onclick=()=>{setResultsInfo(false);setSortMenu($('#listingSortOptions').hidden)};
+ const sortOptions=$('#listingSortOptions');
+ sortOptions.onclick=event=>{
+  const option=event.target.closest('button[data-sort]');
+  if(!option)return;
+  preferences.setSort(option.dataset.sort);
+  sortOptions.querySelectorAll('button').forEach(button=>button.setAttribute('aria-pressed',String(button===option)));
+  setSortMenu(false,true);
+  reloadFeed();
+ };
+ $('#listingSort').onfocusout=event=>{
+  if(!event.currentTarget.contains(event.relatedTarget))setSortMenu(false);
+ };
+ sortOptions.onkeydown=event=>{
+  const buttons=[...sortOptions.querySelectorAll('button')];
+  const current=buttons.indexOf(document.activeElement);
+  const next={ArrowDown:(current+1)%buttons.length,ArrowUp:(current+buttons.length-1)%buttons.length,Home:0,End:buttons.length-1}[event.key];
+  if(next!==undefined){event.preventDefault();buttons[next].focus()}
+ };
  $('#useSavedFilters').onchange=event=>{bypassFilters=!event.target.checked;reloadFeed()};
  syncResultsMode();
  $('#onlyMyItems').onchange=event=>{void setOnlyMine(event.target.checked)};
@@ -166,6 +203,32 @@ async function defaultToGps(){
  if(picker)picker.value=locality;
  locationHint='';renderSponsors();showLocationHint();reloadFeed();
 }
+function setSortMenu(open,restoreFocus=false){
+ const options=$('#listingSortOptions');
+ if(!options)return;
+ const button=$('#openSort');
+ options.hidden=!open;
+ button.setAttribute('aria-expanded',String(open));
+ if(open)options.querySelector('[aria-pressed="true"]').focus();
+ else if(restoreFocus)button.focus();
+}
+
+function showAllItems(){
+ setResultsInfo(false);
+ titleQuery='';
+ $('#listingTitleQuery').value='';
+ onlyMine=false;
+ $('#onlyMyItems').checked=false;
+ allLocalities=true;
+ $('#allLocalities').checked=true;
+ $('#localityChoice').hidden=true;
+ showLocationHint();
+ renderAccountStatus();
+ bypassFilters=true;
+ reloadFeed();
+ $('#openPreferences').focus({preventScroll:true});
+}
+
 function setResultsInfo(open){
  const bubble=$('#listingResultsInfo');
  if(!bubble)return;
@@ -176,16 +239,21 @@ function setResultsInfo(open){
 }
 document.addEventListener('pointerdown',event=>{
  if(!event.target.closest('#showResultsInfo,#listingResultsInfo'))setResultsInfo(false);
+ if(!event.target.closest('#listingSort'))setSortMenu(false);
 });
 document.addEventListener('keydown',event=>{
- if(event.key!=='Escape'||$('#listingResultsInfo')?.hidden!==false)return;
- setResultsInfo(false);
- $('#showResultsInfo').focus();
+ if(event.key!=='Escape')return;
+ if($('#listingSortOptions')?.hidden===false){
+  setSortMenu(false,true);
+ }else if($('#listingResultsInfo')?.hidden===false){
+  setResultsInfo(false);
+  $('#showResultsInfo').focus();
+ }else return;
  event.preventDefault();
 });
 
 function preferenceSummary(data,total,{criteria,selected,filtered}){
- const narrowed=Boolean(titleQuery||selected||onlyMine||filtered);
+ const narrowed=Boolean(titleQuery||!allLocalities||onlyMine||filtered);
  $('#resultCount').textContent=narrowed?preferenceText.count(data.total,total):preferenceText.countAll(data.total);
  $('#resultsSummary').hidden=false;
  $('#preferencesStorageNotice').hidden=!preferences.storageUnavailable;
@@ -199,13 +267,22 @@ function preferenceSummary(data,total,{criteria,selected,filtered}){
   preferenceText[data.sort]
  ].filter(Boolean);
  const tips=data.total<total?[
-  titleQuery&&preferenceText.clearTitle,selected&&preferenceText.moreLocalities,
+  titleQuery&&preferenceText.clearTitle,!allLocalities&&preferenceText.moreLocalities,
   onlyMine&&preferenceText.clearMine,filtered&&preferenceText.disableSaved
  ].filter(Boolean):[];
- const nearest=criteria.sort==='nearest'?(data.sort==='newest'?preferenceText.newestFallback:preferenceText.near):'';
- $('#listingResultsInfo').innerHTML=`<p>${esc(labels.join(' · '))}</p>
+ const nearest=preferences.sort==='nearest'?(data.sort==='newest'?preferenceText.newestFallback:preferenceText.near):'';
+ $('#resultsInfoDetails').innerHTML=`<p>${esc(labels.join(' · '))}</p>
   ${tips.length?`<ul>${tips.map(tip=>`<li>${esc(tip)}</li>`).join('')}</ul>`:''}
   ${nearest?`<p>${esc(nearest)}</p>`:''}`;
+ const canRecover=narrowed&&data.total===0&&total>0;
+ $('#noFilterMatches').hidden=!canRecover;
+ $('#showAllItems').hidden=!canRecover;
+ if(!canRecover){offeredRecoveryFor='';return}
+ const filterKey=JSON.stringify([titleQuery,allLocalities,selected,onlyMine,filtered,criteria.offer,criteria.categoryIds,criteria.conditionIds]);
+ if(offeredRecoveryFor!==filterKey&&$('#listingSortOptions').hidden&&!document.querySelector('dialog[open]')){
+  offeredRecoveryFor=filterKey;
+  setResultsInfo(true);
+ }
 }
 
 
@@ -229,11 +306,6 @@ async function feed({quiet=false}={}){
   $('#prev').hidden=true;$('#next').hidden=true;
   target.innerHTML=`<p class="muted" lang="${preferences.language}">${esc(preferenceText.loading)}</p>`;
  }
- if(catalogueReady&&!allLocalities&&!selected){
-  summary.hidden=true;setResultsInfo(false);
-  target.innerHTML='<p class="empty">Choose a collection locality or tick All localities to see items.</p>';
-  return;
- }
  try{
   const published=await loadPublicFeed();
   if(requestNumber!==feedRequest||!target.isConnected)return;
@@ -242,20 +314,22 @@ async function feed({quiet=false}={}){
   const publicItems=published.items.filter(active);
   const ownItems=(me?.items||[]).filter(item=>active(item)&&!['TAKEN','WITHDRAWN'].includes(item.status));
   const owned=new Map(ownItems.map(item=>[item.item_id,item]));
-  const snapshot={...published,items:onlyMine?ownItems.map(item=>({...item,title:itemTitle(item)})):publicItems};
+  const scopedItems=onlyMine?ownItems.map(item=>({...item,title:itemTitle(item)})):publicItems;
+  const snapshot={...published,items:!allLocalities&&!selected?[]:scopedItems};
   const total=onlyMine?new Set([...publicItems,...ownItems].map(item=>item.item_id)).size:publicItems.length;
   const filtered=$('#useSavedFilters').checked;
-  const criteria=filtered?preferences.saved:{...defaults(),sort:preferences.saved.sort};
-  const distances=criteria.sort==='nearest'?localityDistances(localities,localityCentres,selected||gpsLocality||preferredLocality):new Map();
+  const criteria=filtered?preferences.saved:defaults();
+  const sort=preferences.sort;
+  const distances=sort==='nearest'?localityDistances(localities,localityCentres,selected||gpsLocality||preferredLocality):new Map();
   const options={locality_id:selected,q:titleQuery,offer:criteria.offer,categoryIds:criteria.categoryIds,
-   conditionIds:criteria.conditionIds,sort:criteria.sort,distances,limit:pageSize,offset:page*pageSize,at:now};
+   conditionIds:criteria.conditionIds,sort,distances,limit:pageSize,offset:page*pageSize,at:now};
   let data=selectPreferredItems(snapshot,options);
   if(page&&data.offset>=data.total){
    page=Math.max(0,Math.ceil(data.total/pageSize)-1);
    data=selectPreferredItems(snapshot,{...options,offset:page*pageSize});
   }
-  const renderKey=JSON.stringify([data.revision,criteria,selected,titleQuery,onlyMine,filtered,
-   data.sort,data.total,total,page,data.items.map(item=>[item.item_id,owned.get(item.item_id)?.revision])]);
+  const renderKey=JSON.stringify([data.revision,criteria,allLocalities,selected,titleQuery,onlyMine,filtered,
+   sort,data.sort,data.total,total,page,data.items.map(item=>[item.item_id,owned.get(item.item_id)?.revision])]);
   if(quiet&&lastFeedRenderKey===renderKey)return;
   lastFeedRenderKey=renderKey;preferenceSummary(data,total,{criteria,selected,filtered});
   const items=data.items,feedScroll=$('#reuseScroll'),previousScroll=feedScroll.scrollTop;
@@ -330,7 +404,7 @@ function bindContacts(container,item){
  }
 }
 function openDetails(item){
- setResultsInfo(false);
+ setResultsInfo(false);setSortMenu(false);
  const ownItem=me?.items?.find(own=>own.item_id===item.item_id);
  const owned=!!ownItem;if(owned)item=ownItem;
  const link=null;

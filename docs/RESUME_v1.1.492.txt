@@ -1,0 +1,4 @@
+Version: Bag Day Malta frontend v1.1.492
+Changed: Froze the search and results controls, added a separate sort menu, and added a Show all items action when filters return zero matches.
+Passed: Eight frontend tests and mobile Chrome checks at 320 px and 390 px in both themes and all three supported languages.
+Pending: Review and publish the frontend when ready. Browser checks used a local mock API.
