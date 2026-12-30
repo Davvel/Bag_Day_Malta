@@ -329,9 +329,9 @@ dialog:is(#signinDialog,.item-details){padding:0}
   margin-inline-end:-.25rem;
 }
 .item-card-price .reuse-price{
-  min-width:2.6rem;
-  padding:.2em .42em;
-  font-size:clamp(1.15rem,4.7vw,1.55rem);
+  min-width:2.25rem;
+  padding:.16em .4em;
+  font-size:clamp(.88rem,3.65vw,1.13rem);
   font-weight:800;
   line-height:1.15;
   text-align:center;
@@ -837,7 +837,6 @@ body .top.bagday-section-header .section-title strong {
  font-weight:700;
  cursor:pointer;
 }
-.saved-filters-control:has(input:disabled){cursor:default}
 .saved-filters-track {
  position:relative;
  width:3.1rem;
@@ -861,12 +860,10 @@ body .top.bagday-section-header .section-title strong {
 }
 .saved-filters-control input:checked + .saved-filters-track{background:#89d8a4}
 .saved-filters-control input:checked + .saved-filters-track::before{translate:1.245rem}
-.saved-filters-control input:disabled + .saved-filters-track{opacity:.55}
 .saved-filters-control input:focus-visible + .saved-filters-track{outline:2px solid #78b4ff;outline-offset:3px}
 @media (prefers-reduced-motion: reduce) {
  .saved-filters-track,.saved-filters-track::before{transition:none}
 }
-#savedFiltersHint{margin:0 .2rem .15rem;text-align:center;line-height:1.3}
 .results-summary{position:relative;display:flex;align-items:center;gap:.12rem;min-height:44px;margin-block-start:.15rem}
 .results-summary .listing-result-count{margin:0}
 .preference-results #preferencesStorageNotice{margin:0}

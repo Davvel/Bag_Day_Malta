@@ -1,0 +1,4 @@
+Version: Bag Day Malta frontend v1.1.493
+Changed: Reduced the paid price badge, raised the asking-price limit to €9,999, and opened Filter Preference from the saved-filters switch when no filters are saved.
+Passed: Eight frontend tests and local mobile Chrome checks at 320 px and 390 px in both themes and three languages.
+Pending: After the Bag Day API v1.1.82 PowerShell handover passes, review and publish this frontend.

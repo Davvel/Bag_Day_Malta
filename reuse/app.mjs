@@ -8,7 +8,7 @@ import {request,esc} from './client.mjs?v=1.1.487';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.487';
 import {bindCategorySuggestion} from './category-suggestion.mjs?v=1.1.487';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.492';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.493';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.487';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -27,6 +27,8 @@ const preferenceText=preferences.copy;
 let lastFeedRenderKey='', offeredRecoveryFor='';
 const endedListings=new Set();
 let onlyMine=false,titleQuery='';
+const MAX_ASKING_PRICE=9999;
+const euroPrice=new Intl.NumberFormat('en-MT',{style:'currency',currency:'EUR',maximumFractionDigits:0,minimumFractionDigits:0});
 const itemTitle=item=>item.title||titleSlice(String(item.description||''))||'Free item';
 const hasPhone=item=>!!(item.has_phone??(item.contact_mode==='PHONE'));
 const publicURL=value=>{try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:null}catch{return null}};
@@ -125,7 +127,6 @@ async function browse({prompt=true,load=true}={}){
      <input class="visually-hidden" type="checkbox" role="switch" id="useSavedFilters">
      <span class="saved-filters-track" aria-hidden="true"></span>
     </label>
-    <p id="savedFiltersHint" class="field-hint" hidden>${esc(preferenceText.setFilters)}</p>
    </div>
   </div>
   <p id="preferencesStorageNotice" class="field-hint" hidden>${esc(preferenceText.storage)}</p>
@@ -141,7 +142,7 @@ async function browse({prompt=true,load=true}={}){
  search.oninput=()=>{
   if(!search.value&&titleQuery){titleQuery='';reloadFeed()}
  };
- $('#openPreferences').onclick=()=>{setResultsInfo(false);setSortMenu(false);preferences.open()};
+ $('#openPreferences').onclick=openFilterPreference;
  $('#showResultsInfo').onclick=()=>{setSortMenu(false);setResultsInfo($('#listingResultsInfo').hidden)};
  $('#showAllItems').onclick=showAllItems;
  $('#openSort').onclick=()=>{setResultsInfo(false);setSortMenu($('#listingSortOptions').hidden)};
@@ -163,7 +164,15 @@ async function browse({prompt=true,load=true}={}){
   const next={ArrowDown:(current+1)%buttons.length,ArrowUp:(current+buttons.length-1)%buttons.length,Home:0,End:buttons.length-1}[event.key];
   if(next!==undefined){event.preventDefault();buttons[next].focus()}
  };
- $('#useSavedFilters').onchange=event=>{bypassFilters=!event.target.checked;reloadFeed()};
+ $('#useSavedFilters').onchange=event=>{
+  if(event.target.checked&&!hasFilters(preferences.saved)){
+   syncResultsMode();
+   openFilterPreference();
+   return;
+  }
+  bypassFilters=!event.target.checked;
+  reloadFeed();
+ };
  syncResultsMode();
  $('#onlyMyItems').onchange=event=>{void setOnlyMine(event.target.checked)};
  renderAccountStatus();
@@ -203,6 +212,12 @@ async function defaultToGps(){
  if(picker)picker.value=locality;
  locationHint='';renderSponsors();showLocationHint();reloadFeed();
 }
+function openFilterPreference(){
+ setResultsInfo(false);
+ setSortMenu(false);
+ preferences.open();
+}
+
 function setSortMenu(open,restoreFocus=false){
  const options=$('#listingSortOptions');
  if(!options)return;
@@ -289,13 +304,7 @@ function preferenceSummary(data,total,{criteria,selected,filtered}){
 function syncResultsMode(){
  const toggle=$('#useSavedFilters');
  if(!toggle)return;
- const available=hasFilters(preferences.saved);
- toggle.disabled=!available;
- toggle.checked=available&&!bypassFilters;
- const hint=$('#savedFiltersHint');
- hint.hidden=available;
- if(available)toggle.removeAttribute('aria-describedby');
- else toggle.setAttribute('aria-describedby',hint.id);
+ toggle.checked=hasFilters(preferences.saved)&&!bypassFilters;
 }
 const pageSize=20;
 async function feed({quiet=false}={}){
@@ -355,7 +364,7 @@ function ownerName(item,owned=false){
  const value=owned?me?.contributor?.display_name:item.owner_name;
  return typeof value==='string'&&!value.includes('@')?value.trim().split(/\s+/u)[0]:'';
 }
-const priceLabel=item=>item.asking_price?'€'+item.asking_price:'FREE';
+const priceLabel=item=>item.asking_price?euroPrice.format(item.asking_price):'FREE';
 const listingEndWord=item=>item.asking_price>0?'sold':'taken';
 const priceBadge=item=>`<span class="reuse-price ${item.asking_price?'':'reuse-free'}">${item.asking_price?esc(priceLabel(item)):'<span aria-hidden="true">★</span> FREE'}</span>`;
 const listingLink=item=>{const url=new URL('./',location.href);url.searchParams.set('item',item.item_id);return url.href};
@@ -582,7 +591,7 @@ function itemForm(old,reservation){
  track('reuse_item_form_open',{operation:old?'edit':'create'});
  itemDialog.setAttribute('aria-labelledby','itemTitle');
  const savedPrice=old?.asking_price;
- const savedPaid=Number.isInteger(savedPrice)&&savedPrice>=1&&savedPrice<=999;
+ const savedPaid=Number.isInteger(savedPrice)&&savedPrice>=1&&savedPrice<=MAX_ASKING_PRICE;
  let photo=old?.photo_jpeg||null, icon=photo?'':splitEmojis(old?.item_emojis||'')[0]||'', step=0, preparing=false;
  let iconChosen=Boolean(icon);
  const titleLookups=new Map();
@@ -659,7 +668,7 @@ function itemForm(old,reservation){
  const title=$('#listingTitle');
  const markers=[...itemDialog.querySelectorAll('.wizard-progress button')];
  const price=$('#listingPrice'),priceHint=$('#listingPriceHint');
- const priceDigits=/^[0-9]{0,3}$/;
+ const priceDigits=/^[0-9]{0,4}$/;
  let priceMode=savedPrice===0?'free':savedPaid?'paid':'';
  let lastPrice=price.value;
  function limitTitleInsertion(event,text){
@@ -683,7 +692,7 @@ function itemForm(old,reservation){
  title.addEventListener('compositionend',()=>{limitTitleValue();syncProgress()});
  for(const radio of form.querySelectorAll('input[name="priceMode"]'))radio.checked=radio.value===priceMode;
  function priceFeedback(candidate){
-  priceHint.textContent=/^[0-9]+$/.test(candidate)?'Enter up to three digits.':'Whole euros only.';
+  priceHint.textContent=/^[0-9]+$/.test(candidate)?'Enter up to four digits.':'Whole euros only.';
   priceHint.hidden=false;
  }
  function checkPriceInsertion(event,text){
@@ -915,7 +924,7 @@ function itemForm(old,reservation){
    return false;
   }
   price.required=priceMode==='paid';
-  price.setCustomValidity(price.required&&price.value&&(!priceDigits.test(price.value)||Number(price.value)<1)?'Enter a whole price from €1 to €999.':'');
+  price.setCustomValidity(price.required&&price.value&&(!priceDigits.test(price.value)||Number(price.value)<1||Number(price.value)>MAX_ASKING_PRICE)?`Enter a whole price from €1 to ${euroPrice.format(MAX_ASKING_PRICE)}.`:'');
   if(index===steps.length-1)contactPhone(report);
   return [...steps[index].querySelectorAll('input,select,textarea')].every(input=>{
    const hidden=input.closest('[hidden]');
