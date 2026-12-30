@@ -160,7 +160,7 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
 .reuse-thumb{width:52px;height:52px;object-fit:contain;border-radius:8px;background:var(--surface,#263649)}
 .wizard-step h3{margin:.5rem 0}
 .wizard-step > h3:focus{outline:none}
-.wizard-step[data-step]:not([data-step="0"]) > h3{text-align:center;margin-block:.6rem .8rem}
+.wizard-step[data-step] > h3{text-align:center;margin-block:.6rem .8rem}
 .wizard-visual{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
 .wizard-visual .wizard-choice{
   cursor:pointer;
@@ -465,8 +465,17 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
   padding: .3rem 14px .75rem;
 }
 #itemForm:has(.wizard-step:is([data-step="0"],[data-step="2"]):not([hidden])){display:flex;flex-direction:column}
-.wizard-step[data-step="0"]{width:min(100%,25rem);margin:0 auto;text-align:start}
-.wizard-step[data-step="0"] > h3{margin-block:.45rem .7rem}
+.wizard-step[data-step="0"]{
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  width:min(100%,25rem);
+  margin-inline:auto;
+  text-align:center;
+}
+.wizard-step[data-step="0"]::before,.wizard-step[data-step="0"]::after{content:""}
+.wizard-step[data-step="0"]::before{flex:2}
+.wizard-step[data-step="0"]::after{flex:3}
 .wizard-step[data-step="2"]{width:min(100%,21rem);margin:auto}
 .wizard-step[data-step="2"] .wizard-prices{justify-content:center}
 #listingPriceLabel{margin:1rem auto 0;width:min(100%,15rem)}

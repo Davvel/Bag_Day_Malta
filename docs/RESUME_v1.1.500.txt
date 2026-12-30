@@ -1,0 +1,4 @@
+Version: Bag Day Malta frontend v1.1.500
+Changed: Centred the Basics heading and title field in the upper-middle of the listing wizard, using the same heading alignment as the Image step.
+Passed: Ten frontend tests and mobile Chrome checks in both themes. The focused title field stayed visible with a simulated short viewport, and Next opened the Image step.
+Pending: Review and publish the frontend when ready. The reduced viewport was simulated in Chrome.
