@@ -68,14 +68,14 @@ test('late suggestions respect a seller choice, text edits and closed forms',asy
  const description=Object.assign(new EventTarget(),{value:''});
  const category=Object.assign(new EventTarget(),{value:''});
  const condition=Object.assign(new EventTarget(),{value:''});
- const categoryNotice={hidden:true},conditionNotice={hidden:true},lookups=[];
+ const lookups=[];
  let active=true;
- const bind=(inputs,field,notice)=>bindListingSuggestion({
-  inputs,field,notice,change:{},active:()=>active,accepts:id=>typeof id==='string',onUpdate:()=>{},
+ const bind=(inputs,field)=>bindListingSuggestion({
+  inputs,field,active:()=>active,accepts:id=>typeof id==='string',onUpdate:()=>{},
   lookup:(...inputs)=>new Promise(resolve=>lookups.push({inputs,resolve}))
  });
- const categorySuggestion=bind([title],category,categoryNotice);
- const conditionSuggestion=bind([title,description],condition,conditionNotice);
+ const categorySuggestion=bind([title],category);
+ const conditionSuggestion=bind([title,description],condition);
  const editText=(input,value)=>{
   input.value=value;input.dispatchEvent(new Event('input'));input.dispatchEvent(new Event('blur'));
  };
@@ -90,9 +90,7 @@ test('late suggestions respect a seller choice, text edits and closed forms',asy
  lookups[2].resolve('like_new');
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(category.value,'other');
- assert.equal(categoryNotice.hidden,true);
  assert.equal(condition.value,'like_new');
- assert.equal(conditionNotice.hidden,false);
  editText(description,'Only used once, now has scratches');
  await Promise.resolve();
  assert.equal(condition.value,'');
@@ -100,9 +98,8 @@ test('late suggestions respect a seller choice, text edits and closed forms',asy
  lookups[3].resolve('good');
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(condition.value,'fair');
- assert.equal(conditionNotice.hidden,true);
  const blank=Object.assign(new EventTarget(),{value:''});
- const late=bind([title],blank,{hidden:true});
+ const late=bind([title],blank);
  late.request();
  await Promise.resolve();
  active=false;late.stop();categorySuggestion.stop();conditionSuggestion.stop();
@@ -115,7 +112,7 @@ test('fields already saved by a seller do not ask for suggestions',()=>{
  const title=Object.assign(new EventTarget(),{value:'Brand new table'});
  const field=Object.assign(new EventTarget(),{value:'good'});
  const suggestion=bindListingSuggestion({
-  inputs:[title],field,notice:{hidden:true},change:{},active:()=>true,accepts:()=>true,
+  inputs:[title],field,active:()=>true,accepts:()=>true,
   lookup:()=>assert.fail('A saved value must be preserved'),onUpdate:()=>{}
  });
  suggestion.request();

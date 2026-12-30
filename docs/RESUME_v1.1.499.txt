@@ -1,0 +1,4 @@
+Version: Bag Day Malta frontend v1.1.499
+Changed: Removed suggestion labels, Change links, and condition help between the Details dropdowns so Collection and the other attributes sit higher.
+Passed: Ten frontend tests and mobile Chrome checks in dark and light themes across English, Maltese and Italian. Mock suggestions filled both dropdowns and manual changes persisted.
+Pending: Review and publish the frontend when ready.

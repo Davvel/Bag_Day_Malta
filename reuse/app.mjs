@@ -7,8 +7,8 @@ import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.496';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
-import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.496';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.496';
+import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.499';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.494';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -584,10 +584,7 @@ function classificationFields(){
  const options=catalog=>Object.keys(catalog).map(id=>`<option value="${id}">${esc(preferences.label(catalog,id))}</option>`).join('');
  return `<div class="listing-classification" lang="${preferences.language}">
   <label class="attribute-field attribute-single"><span class="listing-field-label">${esc(preferenceText.category)} <span aria-hidden="true">*</span></span><select name="category_id" required><option value="">${esc(preferenceText.chooseCategory)}</option>${options(CATEGORIES)}</select></label>
-  <div id="categorySuggestion" class="suggested-field" hidden><span role="status">${esc(preferenceText.suggested)}</span> · <button type="button" class="quiet">${esc(preferenceText.change)}</button></div>
-  <label class="attribute-field attribute-single"><span class="listing-field-label">${esc(preferenceText.condition)} <span aria-hidden="true">*</span></span><select name="item_condition" required aria-describedby="listingConditionHint"><option value="">${esc(preferenceText.chooseCondition)}</option>${options(CONDITIONS)}</select></label>
-  <div id="conditionSuggestion" class="suggested-field" hidden><span role="status">${esc(preferenceText.conditionSuggested)}</span> · <button type="button" class="quiet">${esc(preferenceText.change)}</button></div>
-  <p id="listingConditionHint" class="field-hint" hidden></p>
+  <label class="attribute-field attribute-single"><span class="listing-field-label">${esc(preferenceText.condition)} <span aria-hidden="true">*</span></span><select name="item_condition" required><option value="">${esc(preferenceText.chooseCondition)}</option>${options(CONDITIONS)}</select></label>
  </div>`;
 }
 function attributeFields(){
@@ -743,29 +740,21 @@ function itemForm(old,reservation){
  category.value=Object.hasOwn(CATEGORIES,old?.category_id)?old.category_id:'';
  condition.value=listingCondition(old||{})||'';
  let classificationReviewed=Boolean(category.value&&condition.value);
- const conditionHint=$('#listingConditionHint');
- const showConditionHint=()=>{
-  conditionHint.textContent=preferenceText.conditionHelp[condition.value]||'';
-  conditionHint.hidden=!conditionHint.textContent;
- };
- showConditionHint();
  const activeSuggestion=()=>form.isConnected&&itemDialog.open&&titleLength(title.value.trim())>=TITLE_MIN;
  function updateClassification(){
-  showConditionHint();
   if((category.value&&error.textContent===preferenceText.chooseCategory)||
      (condition.value&&error.textContent===preferenceText.requireCondition))showError('');
   syncProgress();
  }
- const categoryNotice=$('#categorySuggestion'),conditionNotice=$('#conditionSuggestion');
  const categorySuggestion=bindListingSuggestion({
-  inputs:[title],field:category,notice:categoryNotice,change:categoryNotice.querySelector('button'),
+  inputs:[title],field:category,
   active:activeSuggestion,
   lookup:value=>request('/reuse/categories/suggest',{method:'POST',body:{title:value},timeout:5000}).then(result=>result.category_id),
   accepts:id=>typeof id==='string'&&id!=='other'&&Object.hasOwn(CATEGORIES,id),
   onUpdate:updateClassification
  });
  const conditionSuggestion=bindListingSuggestion({
-  inputs:[title,description],field:condition,notice:conditionNotice,change:conditionNotice.querySelector('button'),
+  inputs:[title,description],field:condition,
   active:activeSuggestion,
   lookup:(name,text)=>request('/reuse/conditions/suggest',{method:'POST',body:{title:name,description:text},timeout:5000}).then(result=>result.item_condition),
   accepts:id=>typeof id==='string'&&Object.hasOwn(CONDITIONS,id),

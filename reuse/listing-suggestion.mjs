@@ -1,5 +1,5 @@
 // Keep model suggestions separate from the seller's saved or manual choice.
-export function bindListingSuggestion({inputs,field,notice,change,active,lookup,accepts,onUpdate}) {
+export function bindListingSuggestion({inputs,field,active,lookup,accepts,onUpdate}) {
  const read=()=>inputs.map(input=>input.value.trim());
  let values=read();
  let source=field.value?'seller':'';
@@ -16,7 +16,6 @@ export function bindListingSuggestion({inputs,field,notice,change,active,lookup,
   if(source==='ai'){
    field.value='';
    source='';
-   notice.hidden=true;
    onUpdate();
   }
   return true;
@@ -40,7 +39,6 @@ export function bindListingSuggestion({inputs,field,notice,change,active,lookup,
    if(source==='ai'&&field.value===id)return;
    field.value=id;
    source='ai';
-   notice.hidden=false;
    onUpdate();
   });
  }
@@ -59,9 +57,7 @@ export function bindListingSuggestion({inputs,field,notice,change,active,lookup,
   pendingTimer=undefined;
   generation++;
   source='seller';
-  notice.hidden=true;
   onUpdate();
  });
- change.onclick=()=>field.focus();
  return {request,stop(){clearTimeout(pendingTimer);generation++}};
 }
