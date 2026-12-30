@@ -728,3 +728,26 @@ body .top.bagday-section-header .section-title strong {
   max-height:var(--detail-max-height);
  }
 }
+
+.preference-results{margin-block:0 .7rem}
+.preference-result-bar{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.preference-result-bar #openPreferences{margin-inline-start:auto}
+.preference-result-bar .listing-result-count{margin:0}
+#activePreferences .active-criteria{margin:.25rem 0;color:var(--muted);overflow-wrap:anywhere}
+#preferencesDialog{width:min(28rem,calc(100% - 24px));padding:0;max-height:calc(var(--usable-height,100dvh) - 24px);overflow:hidden}
+#preferencesDialog[open]{display:flex;flex-direction:column}
+#preferencesDialog form{display:flex;flex-direction:column;min-height:0}
+.preference-fields{display:grid;gap:.7rem;overflow:auto;overscroll-behavior:contain}
+.preference-fields p,.preference-fields label{margin:0}
+.preference-fields fieldset{margin:0;padding:0;border:0;min-inline-size:0}
+.preference-fields summary{cursor:pointer;min-height:44px;padding:.65rem .65rem;background:var(--soft);border:1px solid var(--line);border-radius:8px}
+.preference-fields summary span{float:inline-end;color:var(--muted)}
+.preference-choices{display:grid;gap:.125rem;padding:.3rem .6rem}
+.preference-fields .preference-check{display:flex;align-items:center;gap:.5rem;min-height:44px}
+.preference-check input{width:1.15rem;height:1.15rem;margin:0;flex:none}
+.preferences-actions{padding:.65rem .85rem;margin:0;border-top:1px solid var(--line);flex:none}
+.preferences-actions button{flex:1 1 auto}
+.listing-classification{width:100%;margin-block-start:.85rem;text-align:start}
+.listing-classification select{width:100%}
+.suggested-category{font-size:.875rem;color:var(--muted);margin-block-start:-.3rem}
+.suggested-category button{color:var(--ink);border:0;background:transparent;text-decoration:underline;padding-inline:.35rem}

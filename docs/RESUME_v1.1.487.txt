@@ -1,0 +1,4 @@
+Version: Bag Day Malta v1.1.487 and Bag Day API v1.1.81
+Changed: Give or Sell now stores browser preferences, filters the catalogue and requires seller category and condition.
+Passed: 24 frontend checks, 63 Give or Sell API checks, and mobile Chrome with a mock catalogue in both themes.
+Pending: Follow the deployment order and live checks in Give-or-Sell-v1.1.487.md.

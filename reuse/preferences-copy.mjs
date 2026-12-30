@@ -1,0 +1,57 @@
+import {LISTING_LANGUAGES} from './listing-preference-options.mjs?v=1.1.487';
+
+export function preferencesLanguage(languages = navigator.languages || [navigator.language]) {
+  return languages.map(value => String(value).toLowerCase().split('-')[0])
+    .find(value => LISTING_LANGUAGES.includes(value)) || 'en';
+}
+
+export const preferencesCopy = {
+ en: {
+  preferences:'Preferences', close:'Close preferences', firstTitle:'What would you like to see?',
+  intro:'Choose which items appear when you open Give or Sell. We’ll remember your filters and sorting in this browser only. You can change them anytime under Preferences.',
+  keywords:'Words in title', offer:'Offer', category:'Category', condition:'Condition', sort:'Sort by',
+  any:'Any', all:'All', free:'Free only', sale:'For sale', newest:'Newest first', nearest:'Nearest first',
+  lowest:'Lowest price first', highest:'Highest price first', save:'Save preferences', skip:'Skip and browse everything',
+  cancel:'Cancel', reset:'Reset to defaults', showAll:'Show all', restore:'Restore my filters', allItems:'All items',
+  count:(matches,total)=>`Showing ${matches} of ${total} items`, zero:'Nothing matches your preferences.',
+  available:total=>total===1?'There is 1 other item available.':`There are ${total} other items available.`,
+  adjust:'Adjust preferences', empty:'No items available yet', emptyLocality:'No items available in this locality', loading:'Loading items…',
+  error:'Couldn’t load the listings.', retry:'Try again', newestFallback:'Location unavailable. Showing newest first.',
+  storage:'Preferences will only last for this visit.', chooseCategory:'Choose a category',
+  chooseCondition:'Choose the condition', requireCondition:'Choose the item’s condition',
+  conditionHelp:{brand_new:'Unused.',like_new:'Used, with no signs of wear.',good:'Minor signs of use.',fair:'Visible wear, still usable.',needs_repair:'Needs work before normal use.'},
+  suggested:'Suggested from title', change:'Change', near:'Showing approximate distances between locality centres.'
+ },
+ mt: {
+  preferences:'Preferenzi', close:'Agħlaq il-preferenzi', firstTitle:'X’tixtieq tara?',
+  intro:'Agħżel liema oġġetti jidhru meta tiftaħ Agħti jew Bigħ. Il-filtri u l-ordni jintrefgħu f’dan il-brawżer biss. Tista’ tibdilhom fi kwalunkwe ħin fil-Preferenzi.',
+  keywords:'Kliem fit-titlu', offer:'Offerta', category:'Kategorija', condition:'Kundizzjoni', sort:'Ordna skont',
+  any:'Kwalunkwe', all:'Kollha', free:'B’xejn biss', sale:'Għall-bejgħ', newest:'L-aktar ġodda l-ewwel', nearest:'L-eqreb l-ewwel',
+  lowest:'L-irħas l-ewwel', highest:'L-ogħla prezz l-ewwel', save:'Issejvja l-preferenzi', skip:'Aqbeż u ara kollox',
+  cancel:'Ikkanċella', reset:'Erġa’ lura għas-settings inizjali', showAll:'Uri kollox', restore:'Erġa’ applika l-filtri tiegħi', allItems:'L-oġġetti kollha',
+  count:(matches,total)=>`Qed jintwerew ${matches} minn ${total} oġġett`, zero:'L-ebda oġġett ma jaqbel mal-preferenzi tiegħek.',
+  available:total=>total===1?'Hemm oġġett ieħor disponibbli.':`Hemm ${total} oġġett ieħor disponibbli.`,
+  adjust:'Ibdel il-preferenzi', empty:'Għad m’hemmx oġġetti disponibbli', emptyLocality:'M’hemmx oġġetti disponibbli f’din il-lokalità', loading:'Qed jittellgħu l-oġġetti…',
+  error:'Ma stajniex intellgħu l-oġġetti.', retry:'Erġa’ pprova', newestFallback:'Il-lokalità mhix disponibbli. L-aktar ġodda qed jintwerew l-ewwel.',
+  storage:'Il-preferenzi jdumu għal din iż-żjara biss.', chooseCategory:'Agħżel kategorija',
+  chooseCondition:'Agħżel il-kundizzjoni', requireCondition:'Agħżel il-kundizzjoni tal-oġġett',
+  conditionHelp:{brand_new:'Qatt ma ntuża.',like_new:'Intuża, mingħajr sinjali ta’ użu.',good:'Ftit sinjali ta’ użu.',fair:'Sinjali ċari ta’ użu, iżda għadu tajjeb biex jintuża.',needs_repair:'Jeħtieġ tiswija qabel jintuża.'},
+  suggested:'Issuġġerita mit-titlu', change:'Ibdel', near:'Id-distanzi huma approssimattivi bejn iċ-ċentri tal-lokalitajiet.'
+ },
+ it: {
+  preferences:'Preferenze', close:'Chiudi preferenze', firstTitle:'Cosa vorresti vedere?',
+  intro:'Scegli quali oggetti vedere quando apri Regala o Vendi. Filtri e ordinamento saranno salvati solo in questo browser. Puoi cambiarli in qualsiasi momento nelle Preferenze.',
+  keywords:'Parole nel titolo', offer:'Offerta', category:'Categoria', condition:'Condizioni', sort:'Ordina per',
+  any:'Qualsiasi', all:'Tutti', free:'Solo gratuiti', sale:'In vendita', newest:'Più recenti prima', nearest:'Più vicini prima',
+  lowest:'Prezzo più basso prima', highest:'Prezzo più alto prima', save:'Salva preferenze', skip:'Salta e mostra tutto',
+  cancel:'Annulla', reset:'Ripristina impostazioni predefinite', showAll:'Mostra tutto', restore:'Ripristina i miei filtri', allItems:'Tutti gli oggetti',
+  count:(matches,total)=>`Visualizzati ${matches} di ${total} oggetti`, zero:'Nessun oggetto corrisponde alle tue preferenze.',
+  available:total=>total===1?'È disponibile un altro oggetto.':`Sono disponibili altri ${total} oggetti.`,
+  adjust:'Modifica preferenze', empty:'Non ci sono ancora oggetti disponibili', emptyLocality:'Nessun oggetto disponibile in questa località', loading:'Caricamento degli oggetti…',
+  error:'Impossibile caricare gli annunci.', retry:'Riprova', newestFallback:'Località non disponibile. Vengono mostrati prima i più recenti.',
+  storage:'Le preferenze saranno valide solo per questa visita.', chooseCategory:'Scegli una categoria',
+  chooseCondition:'Scegli le condizioni', requireCondition:'Indica le condizioni dell’oggetto',
+  conditionHelp:{brand_new:'Mai usato.',like_new:'Usato, senza segni di usura.',good:'Lievi segni di utilizzo.',fair:'Usura visibile, ancora utilizzabile.',needs_repair:'Da riparare prima del normale utilizzo.'},
+  suggested:'Suggerita dal titolo', change:'Modifica', near:'Le distanze tra i centri delle località sono approssimative.'
+ }
+};

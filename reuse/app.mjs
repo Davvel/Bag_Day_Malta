@@ -4,7 +4,13 @@ import {compressListingPhoto} from './listing-photo.mjs?v=1.1.427';
 import {TITLE_MIN,TITLE_MAX,titleLength,titleSlice} from './title-text.mjs?v=1.1.462';
 import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.252';
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
-import {request,esc} from './client.mjs?v=1.1.484';
+import {request,esc} from './client.mjs?v=1.1.487';
+import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
+import {CATEGORIES, CONDITIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.487';
+import {bindCategorySuggestion} from './category-suggestion.mjs?v=1.1.487';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.487';
+import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.487';
+import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
 import {listingEmojiPicker} from './listing-emoji-picker.mjs?v=1.1.485';
 import {listingEmojiMatches,listingTitleIcon} from './item-dictionary.mjs?v=1.1.485';
@@ -13,9 +19,12 @@ import {titleIcons} from './title-icons.mjs?v=1.1.252';
 import {detectLocality,matchLocality} from './location.mjs?v=1.1.252';
 import {createNextStepHint} from './next-step-hint.mjs?v=1.1.486';
 const $=s=>document.querySelector(s),content=$('#content'),browseControls=$('#browseControls'),loginDialog=$('#signinDialog'),itemDialog=$('#itemDialog'),detailsDialog=$('#detailsDialog');
-let localities=[],me=null,view='browse',locality='',preferredLocality='',allLocalities=true,gpsLocality='',useGpsLocality=true,page=0,loading=false,afterLogin=null,feedRequest=0,locationHint='',searchQuery='',searchTimer=null;
+let localities=[],me=null,view='browse',locality='',preferredLocality='',allLocalities=true,gpsLocality='',useGpsLocality=true,page=0,loading=false,afterLogin=null,feedRequest=0,locationHint='';
 let sponsorKey='';
-let freeOnly=false, homeListingLocality='';
+let bypassFilters=false, catalogueReady=false, homeListingLocality='';
+const preferencesDialog=$('#preferencesDialog');
+const preferences=createPreferences(preferencesDialog,()=>{bypassFilters=false;reloadFeed()});
+const preferenceText=preferences.copy;
 let lastFeedRenderKey='';
 let closeListingHelp=()=>{};
 const itemTitle=item=>item.title||titleSlice(String(item.description||''))||'Free item';
@@ -60,18 +69,39 @@ async function signIn(next,reason='Use your Google account to continue.'){track(
 }
 async function needLogin(next,reason){if(!me)return signIn(next,reason);return next()}
 function showLocationHint(){const hint=$('#locationHint');if(hint){hint.textContent=locationHint;hint.hidden=allLocalities||!locationHint}}
-function reloadFeed(){page=0;$('#prev').hidden=true;$('#next').hidden=true;feed().catch(e=>message(e.message))}
-async function browse(){clearTimeout(searchTimer);closeListingHelp();view='browse';tabs();browseControls.hidden=false;browseControls.innerHTML=`<div class="locality-filters"><label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label><label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label><button id="give" type="button"><span aria-hidden="true">+</span> List an item</button></div><form id="searchForm" class="item-search" role="search"><label class="visually-hidden" for="itemSearch">Search items</label><input id="itemSearch" type="search" maxlength="80" placeholder="Search items…" value="${esc(searchQuery)}" autocomplete="off"><label class="check free-filter"><span>Free<br>only</span><input id="freeOnly" type="checkbox" aria-label="Show only free items" ${freeOnly?'checked':''}></label><button type="submit" class="quiet" aria-label="Search items">Search</button></form><p id="locationHint" class="locality-context" role="status" hidden></p>`;
- content.innerHTML=`<p id="resultCount" class="listing-result-count" hidden></p><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" ${page?'':'hidden'}>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
- $('#freeOnly').onchange=e=>{freeOnly=e.target.checked;reloadFeed()};
+function reloadFeed(){page=0;void(catalogueReady?feed():start())}
+function showFirstPreferences(){
+ if(view==='browse'&&!preferences.saved.promptSeen&&!detailsDialog.open&&!loginDialog.open&&!itemDialog.open)
+  preferences.open({first:true});
+}
+async function browse({prompt=true,load=true}={}){
+ closeListingHelp();
+ if(view!=='browse'){bypassFilters=false;page=0}
+ view='browse';tabs();browseControls.hidden=false;
+ browseControls.innerHTML=`<div class="locality-filters"><label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label><label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label><button id="give" type="button"><span aria-hidden="true">+</span> List an item</button></div><p id="locationHint" class="locality-context" role="status" hidden></p>`;
+ content.innerHTML=`<div class="preference-results" lang="${preferences.language}"><div class="preference-result-bar"><p id="resultCount" class="listing-result-count" hidden></p><button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> ${esc(preferenceText.preferences)}</button></div><div id="activePreferences"></div></div><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
+ $('#openPreferences').onclick=()=>preferences.open();
  $('#give').onclick=()=>give('give_button');
- const search=$('#itemSearch');
- search.oninput=()=>{searchQuery=search.value;page=0;feedRequest++;$('#prev').hidden=true;$('#next').hidden=true;clearTimeout(searchTimer);searchTimer=setTimeout(()=>{if(view==='browse')reloadFeed()},300)};
- $('#searchForm').onsubmit=e=>{e.preventDefault();clearTimeout(searchTimer);searchQuery=search.value;reloadFeed()};
+ $('#browseLocality').onchange=e=>{
+  track('reuse_filter_changed',{search_scope:'locality'});useGpsLocality=false;locality=e.target.value;allLocalities=false;
+  $('#allLocalities').checked=false;locationHint='';renderSponsors();showLocationHint();reloadFeed();
+ };
+ $('#allLocalities').onchange=e=>{
+  track('reuse_filter_changed',{search_scope:e.target.checked?'all':'locality'});
+  allLocalities=e.target.checked;
+  if(!allLocalities){
+   locality ||= gpsLocality||preferredLocality;
+   $('#browseLocality').value=locality;
+   if(!locality&&useGpsLocality){useGpsLocality=false;void defaultToGps()}
+  }
+  $('#localityChoice').hidden=allLocalities;showLocationHint();reloadFeed();
+ };
+ for(const [id,direction] of [['prev',-1],['next',1]])$('#'+id).onclick=()=>{
+  page=Math.max(0,page+direction);void feed();$('#reuseScroll').scrollTop=0;
+ };
  showLocationHint();
- $('#browseLocality').onchange=e=>{track('reuse_filter_changed',{search_scope:'locality'});useGpsLocality=false;locality=e.target.value;allLocalities=false;$('#allLocalities').checked=false;locationHint='';renderSponsors();showLocationHint();reloadFeed()};
- $('#allLocalities').onchange=e=>{track('reuse_filter_changed',{search_scope:e.target.checked?'all':'locality'});allLocalities=e.target.checked;if(!allLocalities){if(!locality)locality=gpsLocality||preferredLocality;$('#browseLocality').value=locality;if(useGpsLocality&&gpsLocality)locationHint=''}$('#localityChoice').hidden=allLocalities;showLocationHint();reloadFeed()};
- $('#prev').onclick=()=>run(async()=>{page=Math.max(0,page-1);await browse();$('#reuseScroll').scrollTop=0});$('#next').onclick=()=>run(async()=>{page++;await browse();$('#reuseScroll').scrollTop=0});await feed();
+ if(prompt)showFirstPreferences();
+ if(load)await feed();
 }
 function renderSponsors(){
  const chosen=localities.find(l=>l.locality_id===(locality||preferredLocality));if(!chosen||!window.BAG_DAY_SPONSORS)return;
@@ -81,38 +111,84 @@ function renderSponsors(){
 }
 async function defaultToGps(){
  const detected=await detectLocality(localities,window.WASTE_DATA?.localities||[]);
- if(detected){gpsLocality=detected.locality_id;preferredLocality=gpsLocality}
- if(!useGpsLocality){renderSponsors();return}
- locationHint=detected?'':locality?'GPS unavailable. Using your Home locality.':'GPS unavailable. Choose a locality or tick All localities.';
- if(detected&&locality!==gpsLocality){
-  locality=gpsLocality;
-  if(view==='browse'&&!allLocalities){page=0;await browse()}
-  else if(view==='browse'){$('#browseLocality').value=locality;showLocationHint()}
- }else if(view==='browse')showLocationHint();
- renderSponsors();
+ if(!detected||allLocalities||locality||view!=='browse')return;
+ locality=gpsLocality=detected.locality_id;
+ locationHint='';renderSponsors();await browse();
 }
-
+function preferenceSummary(data,criteria){
+ const count=$('#resultCount'), summary=$('#activePreferences');
+ count.textContent=preferenceText.count(data.total,data.eligibleTotal);count.hidden=false;
+ const labels=[
+  criteria.offer!=='all'?preferenceText[criteria.offer]:'',
+  ...criteria.categoryIds.map(id=>preferences.label(CATEGORIES,id)),
+  ...criteria.conditionIds.map(id=>preferences.label(CONDITIONS,id)),
+  criteria.keywords?`“${criteria.keywords}”`:'',
+  preferenceText[data.sort]
+ ].filter(Boolean);
+ const action=bypassFilters?preferenceText.restore:preferenceText.showAll;
+ const storage=preferences.storageUnavailable?`<p class="field-hint" role="status">${esc(preferenceText.storage)}</p>`:'';
+ const nearest=criteria.sort==='nearest'?(data.sort==='newest'?preferenceText.newestFallback:preferenceText.near):'';
+ summary.innerHTML=`<p class="active-criteria">${esc([...(bypassFilters?[preferenceText.allItems]:[]),...labels].join(' · '))}</p>
+  ${hasFilters(preferences.saved)?`<button id="toggleFilters" class="quiet" type="button">${esc(action)}</button>`:''}
+  ${nearest?`<p class="field-hint">${esc(nearest)}</p>`:''}${storage}`;
+ const toggle=$('#toggleFilters');if(toggle)toggle.onclick=togglePreferenceFilters;
+}
+function togglePreferenceFilters(){bypassFilters=!bypassFilters;reloadFeed()}
+const pageSize=20;
 async function feed({quiet=false}={}){
- const target=$('#feed'),count=$('#resultCount'),requestNumber=++feedRequest,selected=allLocalities?'':locality,pageNumber=page;
- const term=searchQuery.trim();
- if(!quiet||!localities.length||(!allLocalities&&!selected))count.hidden=true;
- if(!localities.length){target.innerHTML='<p class="empty">No localities are available yet.</p>';return}
- if(!allLocalities&&!selected){target.innerHTML='<p class="empty">Choose a collection locality or tick All localities to see items.</p>';$('#next').hidden=true;return}
- if(!quiet){target.innerHTML='<p class="muted">Looking for a second life…</p>';$('#next').hidden=true;}
- const query=new URLSearchParams({limit:'20',offset:String(pageNumber*20)});if(selected)query.set('locality_id',selected);if(freeOnly)query.set('free_only','1');if(term)query.set('q',term);
- const data=await request('/public/reuse/items?'+query);if(view!=='browse'||requestNumber!==feedRequest||!target.isConnected)return;
- if(term||freeOnly||selected){
-  const label=`${data.total} matching ${data.total===1?'item':'items'}`;
-  if(count.textContent!==label)count.textContent=label;
-  count.hidden=false;
+ const target=$('#feed'),count=$('#resultCount'),requestNumber=++feedRequest;
+ const selected=allLocalities?'':locality;
+ if(!quiet){
+  count.hidden=true;
+  $('#prev').hidden=true;$('#next').hidden=true;
+  target.innerHTML=`<p class="muted" lang="${preferences.language}">${esc(preferenceText.loading)}</p>`;
  }
- const items=newestFirst(data.items.filter(i=>Date.parse(i.delete_at)>Date.now()));
- const renderKey=JSON.stringify([data.revision,selected,searchQuery,freeOnly,pageNumber,items.map(i=>i.item_id)]);if(quiet&&lastFeedRenderKey===renderKey)return;lastFeedRenderKey=renderKey;const feedScroll=$('#reuseScroll'),previousScroll=feedScroll?.scrollTop||0;
- track('reuse_search',{has_search:searchQuery.trim()?1:0,search_scope:selected?'locality':'all',result_count:items.length,page_index:pageNumber});
- target.innerHTML=items.map(i=>itemRow(i,!!me?.items?.some(own=>own.item_id===i.item_id))).join('')||(searchQuery.trim()?'<div class="empty"><h3>No matching items</h3><p>Try another word or change the locality filter.</p></div>':'<div class="empty"><span class="empty-reuse" aria-hidden="true">♻</span><h3>Room for another useful life</h3><p>No items here yet. Have something to pass on?</p><button id="emptyGive">List an item</button></div>');
- if(quiet&&feedScroll)feedScroll.scrollTop=previousScroll;
- for(const row of target.querySelectorAll('.item-row')){const item=items.find(i=>i.item_id===row.dataset.itemId);row.onclick=()=>run(async()=>openDetails(item));bindContacts(row.closest('.reuse-list-card'),item);window.BAG_DAY_ANALYTICS?.observe(row,'reuse_item_impression',{has_phone:hasPhone(item)?1:0,has_url:publicURL(item.external_url)?1:0},'reuse:'+item.item_id)}
- if($('#emptyGive'))$('#emptyGive').onclick=()=>give('empty_state');$('#next').hidden=data.items.length<20;
+ if(catalogueReady&&!allLocalities&&!selected){
+  target.innerHTML='<p class="empty">Choose a collection locality or tick All localities to see items.</p>';
+  $('#activePreferences').replaceChildren();return;
+ }
+ try{
+  const snapshot=await loadPublicFeed();
+  if(view!=='browse'||requestNumber!==feedRequest||!target.isConnected)return;
+  const criteria=bypassFilters?{...defaults(),sort:preferences.saved.sort}:preferences.saved;
+  const distances=criteria.sort==='nearest'?localityDistances(localities,localityCentres,selected||gpsLocality||preferredLocality):new Map();
+  const options={locality_id:selected,q:criteria.keywords,offer:criteria.offer,categoryIds:criteria.categoryIds,
+   conditionIds:criteria.conditionIds,sort:criteria.sort,distances,limit:pageSize,offset:page*pageSize};
+  let data=selectPreferredItems(snapshot,options);
+  if(page&&data.offset>=data.total){
+   page=Math.max(0,Math.ceil(data.total/pageSize)-1);
+   data=selectPreferredItems(snapshot,{...options,offset:page*pageSize});
+  }
+  const renderKey=JSON.stringify([data.revision,criteria,selected,bypassFilters,data.sort,data.total,data.eligibleTotal,page,data.items.map(i=>i.item_id)]);
+  if(quiet&&lastFeedRenderKey===renderKey)return;
+  lastFeedRenderKey=renderKey;preferenceSummary(data,criteria);
+  const items=data.items,feedScroll=$('#reuseScroll'),previousScroll=feedScroll.scrollTop;
+  track('reuse_search',{has_search:criteria.keywords?1:0,search_scope:selected?'locality':'all',result_count:items.length,page_index:page});
+  if(!items.length){
+   const localityEmpty=selected&&snapshot.items.some(item=>Date.parse(item.delete_at)>Date.now());
+   const emptyTitle=localityEmpty?preferenceText.emptyLocality:preferenceText.empty;
+   target.innerHTML=`<div class="empty" lang="${preferences.language}"><h3>${esc(data.eligibleTotal?preferenceText.zero:emptyTitle)}</h3>
+    ${data.eligibleTotal?`<p>${esc(preferenceText.available(data.eligibleTotal))}</p><div class="form-actions"><button id="adjustPreferences" class="quiet" type="button">${esc(preferenceText.adjust)}</button><button id="zeroShowAll" type="button">${esc(preferenceText.showAll)}</button></div>`:''}</div>`;
+   if(data.eligibleTotal){
+    $('#adjustPreferences').onclick=()=>preferences.open();
+    $('#zeroShowAll').onclick=togglePreferenceFilters;
+   }
+  }else{
+   target.innerHTML=items.map(i=>itemRow(i,!!me?.items?.some(own=>own.item_id===i.item_id))).join('');
+  }
+  if(quiet)feedScroll.scrollTop=previousScroll;
+  for(const row of target.querySelectorAll('.item-row')){
+   const item=items.find(i=>i.item_id===row.dataset.itemId);
+   row.onclick=()=>run(async()=>openDetails(item));bindContacts(row.closest('.reuse-list-card'),item);
+   window.BAG_DAY_ANALYTICS?.observe(row,'reuse_item_impression',{has_phone:hasPhone(item)?1:0,has_url:publicURL(item.external_url)?1:0},'reuse:'+item.item_id);
+  }
+  $('#prev').hidden=!page;$('#next').hidden=data.offset+items.length>=data.total;
+ }catch{
+  if(view!=='browse'||requestNumber!==feedRequest||!target.isConnected)return;
+  lastFeedRenderKey='';count.hidden=true;$('#activePreferences').replaceChildren();$('#prev').hidden=true;$('#next').hidden=true;
+  target.innerHTML=`<div class="empty" lang="${preferences.language}"><h3>${esc(preferenceText.error)}</h3><button id="retryFeed" type="button">${esc(preferenceText.retry)}</button></div>`;
+  $('#retryFeed').onclick=()=>{void feed()};
+ }
 }
 function ownerName(item,owned=false){
  const value=owned?me?.contributor?.display_name:item.owner_name;
@@ -133,7 +209,7 @@ function titleText(item,title=itemTitle(item)){return esc(title)}
 function itemMetadata(item,owned=false,detail=false){
  const place=item.locality_name||localities.find(l=>l.locality_id===item.locality_id)?.name||'Locality unavailable';
  const owner=ownerName(item,owned);
- return `${!owned||detail?`<span class="item-owner">${owner?'By '+esc(owner):'Owner unavailable'}</span>`:''}<span class="item-place"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M15.5 8c0 4-5.5 9-5.5 9S4.5 12 4.5 8a5.5 5.5 0 1 1 11 0Z"/><circle cx="10" cy="8" r="1.8"/></svg>${esc(place)}</span>${!detail&&item.item_condition?`<span class="item-condition">${esc(ATTRIBUTES[0].options.find(o=>o[0]===item.item_condition)?.[1]||'')}</span>`:''}`;
+ return `${!owned||detail?`<span class="item-owner">${owner?'By '+esc(owner):'Owner unavailable'}</span>`:''}<span class="item-place"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M15.5 8c0 4-5.5 9-5.5 9S4.5 12 4.5 8a5.5 5.5 0 1 1 11 0Z"/><circle cx="10" cy="8" r="1.8"/></svg>${esc(place)}</span>${!detail&&listingCondition(item)?`<span class="item-condition" lang="${preferences.language}">${esc(preferences.label(CONDITIONS,listingCondition(item)))}</span>`:''}`;
 }
 function approvalLabel(item){
  if(item.report_hidden)return '<span class="approval-label">Hidden after reports</span>';
@@ -281,14 +357,31 @@ function enrolment(old){track('reuse_enrolment_start');const name=old?.display_n
  content.innerHTML=`<section class="panel"><span class="eyebrow">JOIN THE REUSE COMMUNITY</span><h2>A few details. A useful difference.</h2><p class="muted">Tell us a little about you before your first contribution.</p>${old?.decision_note?`<p class="notice">${esc(old.decision_note)}</p>`:''}<form id="enrolForm"><label>Your name<input name="display_name" autocomplete="name" value="${esc(name)}" maxlength="100" required></label><label>Google account email<input value="${esc(me.user.email||'')}" type="email" readonly><span class="field-hint">Already supplied by Google.</span></label><div class="field-row"><label>Home locality<select name="locality_id" required>${choices(chosen)}</select></label><label>Contact number<input name="contact_phone" type="tel" autocomplete="tel" value="${esc(old?.contact_phone||'')}" placeholder="9912 3456 or +356 9912 3456" maxlength="32" required></label></div><label class="reflection">Why does giving something a second life matter to you?<textarea id="why" name="why_reuse" maxlength="240" rows="3" required placeholder="A few words in your own way are enough.">${esc(old?.why_reuse||'')}</textarea><span id="whyCount" class="counter">0 / 240</span><span class="field-hint">Your answer stays between you and the administrator.</span></label><p class="muted small">Your number is used for items you choose to list by phone. Those numbers are shown only to signed-in users. Your first name appears with the items you list. Your email and reflection stay private.</p><div id="enrolError" class="notice" hidden role="alert"></div><button>Request to join</button></form></section>`;
  markRequiredFields($('#enrolForm')); const enrolPhone=$('#enrolForm [name=contact_phone]');enrolPhone.oninput=()=>{const digits=enrolPhone.value.replace(/[\s().-]/g,'');enrolPhone.setCustomValidity(digits&&!/^(?:\+?356)?[0-9]{8}$/.test(digits)?'Enter 8 digits, optionally starting with 356 or +356.':'')};enrolPhone.oninput();const count=()=>$('#whyCount').textContent=$('#why').value.length+' / 240';$('#why').oninput=count;count();$('#enrolForm').onsubmit=async e=>{e.preventDefault();if(loading)return;loading=true;e.submitter.disabled=true;try{const b=Object.fromEntries(new FormData(e.target));track('reuse_enrolment_submit');const result=await request('/reuse/enrolment',{method:'POST',body:b});if(!result.already_submitted)track('reuse_enrolment_success');await mine()}catch(err){failed('enrolment',err);$('#enrolError').textContent=err.message;$('#enrolError').hidden=false}finally{loading=false;if(e.submitter?.isConnected)e.submitter.disabled=false}};
 }
-function attributeDetails(item){const entries=attributeSummary(item);return entries.length?'<dl class="item-attributes">'+entries.map(a=>`<div><dt>${esc(a.label)}</dt><dd>${esc(a.values.join(', '))}</dd></div>`).join('')+'</dl>':''}
+const optionalAttributes=ATTRIBUTES.filter(attribute=>attribute.key!=='item_condition');
+function attributeDetails(item){
+ const entries=attributeSummary({...item,item_condition:null});
+ const classification=[
+  [preferenceText.category,preferences.label(CATEGORIES,item.category_id)],
+  [preferenceText.condition,preferences.label(CONDITIONS,listingCondition(item))]
+ ].filter(([,label])=>label).map(([label,value])=>`<div lang="${preferences.language}"><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`);
+ const optional=entries.map(a=>`<div><dt>${esc(a.label)}</dt><dd>${esc(a.values.join(', '))}</dd></div>`);
+ return classification.length||optional.length?`<dl class="item-attributes">${classification.join('')}${optional.join('')}</dl>`:'';
+}
+function classificationFields(){
+ const options=catalog=>Object.keys(catalog).map(id=>`<option value="${id}">${esc(preferences.label(catalog,id))}</option>`).join('');
+ return `<div class="listing-classification" lang="${preferences.language}">
+  <label>${esc(preferenceText.category)} <span aria-hidden="true">*</span><select name="category_id" required><option value="">${esc(preferenceText.chooseCategory)}</option>${options(CATEGORIES)}</select></label>
+  <div id="categorySuggestion" class="suggested-category" hidden><span role="status">${esc(preferenceText.suggested)}</span> · <button type="button" class="quiet">${esc(preferenceText.change)}</button></div>
+  <label>${esc(preferenceText.condition)} <span aria-hidden="true">*</span><select name="item_condition" required aria-describedby="listingConditionHint"><option value="">${esc(preferenceText.chooseCondition)}</option>${options(CONDITIONS)}</select></label><p id="listingConditionHint" class="field-hint" hidden></p>
+ </div>`;
+}
 function attributeFields(){
- const fields=[...ATTRIBUTES.filter(a=>!a.multiple),...ATTRIBUTES.filter(a=>a.multiple)];
+ const fields=[...optionalAttributes.filter(a=>!a.multiple),...optionalAttributes.filter(a=>a.multiple)];
  return `<div class="attribute-fields">${fields.map(a=>`<label class="attribute-field attribute-single" data-attribute="${a.key}"><span>${esc(a.label)}</span><select aria-label="${esc(a.label)}"><option value="">Not specified</option>${a.options.map(([value,label])=>`<option value="${value}">${esc(value==='heavy_needs_two_people'?'Heavy / 2 people':label)}</option>`).join('')}</select></label>`).join('')}</div>`;
 }
 function bindAttributes(old){
- const selected=decodeAttributes(old||{});
- for(const a of ATTRIBUTES){
+ const selected=decodeAttributes({...old,item_condition:null});
+ for(const a of optionalAttributes){
   const field=itemDialog.querySelector(`[data-attribute="${a.key}"]`);
   const select=field.querySelector('select');
   const savedValues=a.multiple?[...selected[a.key]]:[];
@@ -304,7 +397,7 @@ function bindAttributes(old){
     :select.value||null;
   };
  }
- return ()=>Object.fromEntries(ATTRIBUTES.map(a=>[a.key,a.multiple?a.options.filter(o=>selected[a.key].includes(o[0])).map(o=>o[0]):selected[a.key]]));
+ return ()=>Object.fromEntries(optionalAttributes.map(a=>[a.key,a.multiple?a.options.filter(o=>selected[a.key].includes(o[0])).map(o=>o[0]):selected[a.key]]));
 }
 function itemForm(old,reservation){
  track('reuse_item_form_open',{operation:old?'edit':'create'});
@@ -324,7 +417,7 @@ function itemForm(old,reservation){
   return titleLookups.get(value);
  }
  const panels=[
-  `<label><span class="visually-hidden">Short item name</span><input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"></label><p class="field-hint">Second-hand items only.</p>`,
+  `<label><span class="visually-hidden">Short item name</span><input name="title" id="listingTitle" required placeholder="Small wooden bookcase" value="${esc(old?itemTitle(old):'')}"></label>${classificationFields()}`,
   `<div class="wizard-image-preview"><div id="listingVisual" class="wizard-preview"></div><p id="listingImageHelp" class="wizard-image-help" role="status" hidden>Want a different image? Pick another icon or use a photo.</p></div><button id="useListingImage" type="button"><span id="useListingImageLabel">Use this icon</span> <span aria-hidden="true">→</span></button><div class="wizard-visual"><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-controls="listingIconPicker" aria-expanded="false"><span>Change icon</span></button><label class="wizard-camera wizard-choice"><span class="wizard-choice-symbol" aria-hidden="true">📷</span><span id="listingPhotoLabel">Use a photo instead</span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label></div>`,
   `<div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" autocomplete="off" required> Free</label><label><input type="radio" name="priceMode" value="paid" autocomplete="off" required> Set a price</label></div><label id="listingPriceLabel" ${savedPaid?'':'hidden'}>Asking price (€)<input type="text" id="listingPrice" inputmode="numeric" autocomplete="off" aria-describedby="listingPriceHint" value="${savedPaid?savedPrice:''}"><span id="listingPriceHint" class="field-hint" role="status" hidden></span></label>`,
   `<label class="wizard-description">Description<textarea name="description" rows="3" maxlength="500">${esc(old?.description||'')}</textarea></label>${attributeFields()}`,
@@ -431,6 +524,27 @@ function itemForm(old,reservation){
   priceHint.hidden=true;
  });
  const collectAttributes=bindAttributes(old);
+ const category=form.elements.category_id,condition=form.elements.item_condition;
+ category.value=Object.hasOwn(CATEGORIES,old?.category_id)?old.category_id:'';
+ condition.value=listingCondition(old||{})||'';
+ const conditionHint=$('#listingConditionHint');
+ const showConditionHint=()=>{
+  conditionHint.textContent=preferenceText.conditionHelp[condition.value]||'';
+  conditionHint.hidden=!conditionHint.textContent;
+ };
+ condition.addEventListener('change',showConditionHint);
+ showConditionHint();
+ const categoryNotice=$('#categorySuggestion');
+ const stopCategorySuggestion=bindCategorySuggestion({
+  title,category,notice:categoryNotice,change:categoryNotice.querySelector('button'),
+  active:()=>form.isConnected&&itemDialog.open,
+  lookup:value=>request('/reuse/categories/suggest',{method:'POST',body:{title:value},timeout:5000}).then(result=>result.category_id),
+  onUpdate:()=>{
+   if([preferenceText.chooseCategory,preferenceText.requireCondition].includes(error.textContent))showError('');
+   syncProgress();
+  }
+ });
+ itemDialog.addEventListener('close',stopCategorySuggestion,{once:true});
  const showError=text=>{
   error.textContent=text;error.hidden=!text;
   if(text)error.scrollIntoView({block:'nearest'});
@@ -546,6 +660,7 @@ function itemForm(old,reservation){
  form.addEventListener('input',event=>{
   syncProgress();
   if(event.target===title&&title.validity.valid)showError('');
+  if(event.target===condition&&condition.value&&error.textContent===preferenceText.requireCondition)showError('');
  });
  form.addEventListener('focusin',()=>requestAnimationFrame(keepWizardFieldVisible));
  $('#closeItemWizard').onclick=()=>itemDialog.close();
@@ -590,7 +705,10 @@ function itemForm(old,reservation){
      });
     }else{showError(feedback);title.focus()}
    }
-   return !feedback;
+   if(feedback)return false;
+   const missing=!category.value?category:!condition.value?condition:null;
+   if(report&&missing){showError(missing===category?preferenceText.chooseCategory:preferenceText.requireCondition);missing.focus()}
+   return !missing;
   }
   if(index===1&&!photo&&!icon){if(report)showError('Choose a photo or an icon.');return false}
   if(index===2&&!priceMode){
@@ -623,7 +741,7 @@ function itemForm(old,reservation){
   const submitLabel=$('#wizardNextLabel'),previousLabel=submitLabel.textContent;
   submitLabel.textContent='Saving…';
   const values=Object.fromEntries(new FormData(form));
-  const body={title:values.title,description:values.description,locality_id:values.locality_id,contact_phone:contactPhone(),asking_price:priceMode==='free'?0:Number(price.value),item_emojis:icon,photo_jpeg:photo,...collectAttributes(),...(old?{revision:old.revision,external_url:old.external_url||undefined}:{item_id:reservation.item_id,reservation:reservation.reservation})};
+  const body={title:values.title,category_id:values.category_id,item_condition:values.item_condition,description:values.description,locality_id:values.locality_id,contact_phone:contactPhone(),asking_price:priceMode==='free'?0:Number(price.value),item_emojis:icon,photo_jpeg:photo,...collectAttributes(),...(old?{revision:old.revision,external_url:old.external_url||undefined}:{item_id:reservation.item_id,reservation:reservation.reservation})};
   if(withoutPhoto){
    body.publish_without_photo=true;
    body.photo_jpeg=null;
@@ -655,18 +773,26 @@ function itemForm(old,reservation){
 }
 loginDialog.addEventListener('cancel',()=>{track('reuse_signin_cancel');afterLogin=null});
 $('#signin').onclick=()=>signIn(()=>view==='mine'?mine():browse());$('#signout').onclick=()=>run(async()=>{detailsDialog.close();itemDialog.close();await request('/auth/public/logout',{method:'POST',body:{}});try{localStorage.setItem('bag-day-account-refresh',String(Date.now()))}catch{}track('reuse_signout');me=null;account();message('');await browse()});$('#closeSignin').onclick=()=>{track('reuse_signin_cancel');afterLogin=null;loginDialog.close()};$('#mineTab').onclick=()=>{track('reuse_my_items_open');run(mine)};$('#browseTab').onclick=()=>run(browse);
-async function start(){try{
+async function start(){
+ const linked=new URLSearchParams(location.search).get('item');
+ const accountLink=location.hash==='#mine'||location.hash==='#join';
+ try{
  const [ls]=await Promise.all([request('/public/reuse/localities'),refreshMe()]);
+ catalogueReady=true;
  localities=ls.items.sort((a,b)=>a.name.localeCompare(b.name,'en'));
  let saved='';try{saved=localStorage.getItem('bag-day-locality-v1')||''}catch{}
  preferredLocality=matchLocality(saved,localities,window.WASTE_DATA?.localities||[])?.locality_id||localities.find(l=>l.locality_id===me?.contributor?.locality_id)?.locality_id||'';
  homeListingLocality=preferredLocality;
- locality=preferredLocality;allLocalities=true;gpsLocality='';useGpsLocality=true;page=0;locationHint='Finding your GPS locality…';renderSponsors();
- const initialBrowse=browse();defaultToGps().catch(e=>message(e.message));await initialBrowse;
- const linked=new URLSearchParams(location.search).get('item');
- if(linked){const {items}=await request('/public/reuse/items?'+new URLSearchParams({item_id:linked,limit:'1'}));if(items[0])openDetails(items[0]);else message('This listing is no longer available.')}
+ locality=preferredLocality;allLocalities=true;gpsLocality='';useGpsLocality=true;page=0;locationHint='';renderSponsors();
+ await browse({prompt:!linked&&!accountLink});
+ if(linked){const {items}=await request('/public/reuse/items?'+new URLSearchParams({item_id:linked,limit:'1'}));if(items[0])openDetails(items[0]);else{message('This listing is no longer available.');showFirstPreferences()}}
  if(location.hash==='#mine'||location.hash==='#join')await needLogin(mine);
- }catch(e){content.innerHTML='<div class="empty"><h3>REUSE is taking a moment.</h3><p>We couldn’t connect. Please try again shortly.</p><button id="retry">Try again</button></div>';$('#retry').onclick=start;message(e.message)}}
+ }catch{
+  if(!$('#feed'))await browse({prompt:!linked&&!accountLink,load:false});
+  $('#feed').innerHTML=`<div class="empty" lang="${preferences.language}"><h3>${esc(preferenceText.error)}</h3><button id="retry" type="button">${esc(preferenceText.retry)}</button></div>`;
+  $('#retry').onclick=start;
+ }
+}
 const sponsorDock=$('#sponsorDock'),sponsorPanel=$('#sponsorPanel');
 function sizeDock(){sponsorDock.hidden=sponsorPanel.hidden;document.documentElement.style.setProperty('--sponsor-dock-height',sponsorDock.hidden?'0px':sponsorDock.getBoundingClientRect().height+'px')}
 new MutationObserver(sizeDock).observe(sponsorPanel,{attributes:true,attributeFilter:['hidden'],childList:true});
@@ -683,11 +809,12 @@ function keepWizardFieldVisible(){
 }
 function fitViewport(){const root=document.documentElement,layout=window.BAG_DAY_VIEWPORT?.layout()||{height:window.innerHeight,width:window.innerWidth,top:0,left:0};root.classList.toggle('short-viewport',layout.height<=450);root.style.setProperty('--usable-height',layout.height+'px');root.style.setProperty('--usable-width',layout.width+'px');root.style.setProperty('--viewport-top',layout.top+'px');root.style.setProperty('--viewport-left',layout.left+'px');sizeDock();requestAnimationFrame(keepWizardFieldVisible)}
 window.addEventListener('resize',fitViewport);if(viewport){viewport.addEventListener('resize',fitViewport);viewport.addEventListener('scroll',fitViewport)}fitViewport();
-function refreshVisibleState(){renderSponsors();refreshDeletionCountdowns();if(!document.hidden&&view==='browse'&&$('#feed')&&!detailsDialog.open&&!itemDialog.open&&!loginDialog.open&&!window.BAG_DAY_VIEWPORT?.gesturesBlocked()&&!document.activeElement?.matches('input,textarea,select'))run(()=>feed({quiet:true}))}window.addEventListener('pageshow',refreshVisibleState);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisibleState()});setInterval(refreshVisibleState,60000);
+function refreshVisibleState(){renderSponsors();refreshDeletionCountdowns();if(!document.hidden&&view==='browse'&&$('#feed')&&!detailsDialog.open&&!itemDialog.open&&!loginDialog.open&&!preferencesDialog.open&&!window.BAG_DAY_VIEWPORT?.gesturesBlocked()&&!document.activeElement?.matches('input,textarea,select'))run(()=>feed({quiet:true}))}window.addEventListener('pageshow',event=>{if(event.persisted&&bypassFilters){bypassFilters=false;reloadFeed();return}refreshVisibleState()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisibleState()});setInterval(refreshVisibleState,60000);
 itemDialog.addEventListener('cancel',event=>{
  event.preventDefault();
  itemDialog.querySelector('.wizard-pane:not([hidden]) .bag-close')?.click();
 });
+detailsDialog.addEventListener('close',()=>{if(!itemDialog.open&&new URLSearchParams(location.search).has('item'))showFirstPreferences()});
 $('#closeListingVisual').onclick=()=>$('#listingVisualDialog').close();
 for(const dialog of [detailsDialog,loginDialog])dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()});
 start();
