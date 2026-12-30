@@ -1,0 +1,4 @@
+Version: Bag Day Malta frontend v1.1.495
+Changed: Moved the yellow FREE badge to the price position and replaced the listings footer with a filtered-items notice and Keep filter / Show all prompt.
+Passed: Nine frontend tests and local mobile Chrome checks in both themes and three languages for the notice, prompt, sort retention, and badge alignment.
+Pending: Review and publish the frontend when ready. Browser checks used a local mock API.

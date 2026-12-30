@@ -8,7 +8,7 @@ import {request,esc} from './client.mjs?v=1.1.487';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindCategorySuggestion} from './category-suggestion.mjs?v=1.1.494';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.494';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.495';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.494';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -21,7 +21,7 @@ const $=s=>document.querySelector(s),content=$('#content'),browseControls=$('#br
 let localities=[],me=null,locality='',preferredLocality='',allLocalities=true,gpsLocality='',useGpsLocality=true,page=0,loading=false,afterLogin=null,feedRequest=0,locationHint='';
 let sponsorKey='';
 let bypassFilters=false, catalogueReady=false, homeListingLocality='';
-const preferencesDialog=$('#preferencesDialog');
+const preferencesDialog=$('#preferencesDialog'),filteredItemsDialog=$('#filteredItemsDialog');
 const preferences=createPreferences(preferencesDialog,()=>{bypassFilters=false;reloadFeed()});
 const preferenceText=preferences.copy;
 let lastFeedRenderKey='', offeredRecoveryFor='';
@@ -145,6 +145,7 @@ async function browse({prompt=true,load=true}={}){
  $('#openPreferences').onclick=openFilterPreference;
  $('#showResultsInfo').onclick=()=>{setSortMenu(false);setResultsInfo($('#listingResultsInfo').hidden)};
  $('#showAllItems').onclick=showAllItems;
+ bindFilteredItemsPrompt();
  $('#openSort').onclick=()=>{setResultsInfo(false);setSortMenu($('#listingSortOptions').hidden)};
  const sortOptions=$('#listingSortOptions');
  sortOptions.onclick=event=>{
@@ -228,6 +229,28 @@ function setSortMenu(open,restoreFocus=false){
  else if(restoreFocus)button.focus();
 }
 
+function bindFilteredItemsPrompt(){
+ const note=$('#filteredItemsNote');
+ const button=$('#openFilteredItems');
+ note.lang=filteredItemsDialog.lang=preferences.language;
+ button.textContent=preferenceText.otherItemsFiltered;
+ $('#filteredItemsTitle').textContent=preferenceText.otherItemsFiltered;
+ filteredItemsDialog.querySelector('.bag-close').setAttribute('aria-label',preferenceText.closeFilteredItems);
+ $('#keepListingFilters').textContent=preferenceText.keepFilter;
+ $('#showAllFromNotice').textContent=preferenceText.showAll;
+ button.onclick=()=>{
+  setResultsInfo(false);
+  setSortMenu(false);
+  filteredItemsDialog.showModal();
+ };
+ filteredItemsDialog.querySelector('.bag-close').onclick=()=>filteredItemsDialog.close();
+ $('#keepListingFilters').onclick=()=>filteredItemsDialog.close();
+ $('#showAllFromNotice').onclick=()=>{
+  filteredItemsDialog.close();
+  showAllItems();
+ };
+}
+
 function showAllItems(){
  setResultsInfo(false);
  titleQuery='';
@@ -271,6 +294,7 @@ function preferenceSummary(data,total,{criteria,selected,filtered}){
  const narrowed=Boolean(titleQuery||!allLocalities||onlyMine||filtered);
  $('#resultCount').textContent=narrowed?preferenceText.count(data.total,total):preferenceText.countAll(data.total);
  $('#resultsSummary').hidden=false;
+ $('#filteredItemsNote').hidden=!(narrowed&&data.total<total);
  $('#preferencesStorageNotice').hidden=!preferences.storageUnavailable;
  const labels=[
   titleQuery?`“${titleQuery}”`:'',
@@ -311,7 +335,7 @@ async function feed({quiet=false}={}){
  const target=$('#feed'),summary=$('#resultsSummary'),requestNumber=++feedRequest;
  const selected=allLocalities?'':locality;
  if(!quiet){
-  summary.hidden=true;setResultsInfo(false);
+  summary.hidden=true;$('#filteredItemsNote').hidden=true;setResultsInfo(false);
   $('#prev').hidden=true;$('#next').hidden=true;
   target.innerHTML=`<p class="muted" lang="${preferences.language}">${esc(preferenceText.loading)}</p>`;
  }
@@ -354,7 +378,7 @@ async function feed({quiet=false}={}){
   $('#prev').hidden=!page;$('#next').hidden=data.offset+items.length>=data.total;
  }catch{
   if(requestNumber!==feedRequest||!target.isConnected)return;
-  lastFeedRenderKey='';summary.hidden=true;setResultsInfo(false);$('#prev').hidden=true;$('#next').hidden=true;
+  lastFeedRenderKey='';summary.hidden=true;$('#filteredItemsNote').hidden=true;setResultsInfo(false);$('#prev').hidden=true;$('#next').hidden=true;
   target.innerHTML=`<div class="empty" lang="${preferences.language}"><h3>${esc(preferenceText.error)}</h3><button id="retryFeed" type="button">${esc(preferenceText.retry)}</button></div>`;
   $('#retryFeed').onclick=()=>{void feed()};
  }
@@ -390,7 +414,7 @@ function deletionLabel(value,today){return 'Remaining Days: '+(daysUntilDeletion
 function deletionCountdown(item,className=''){
  return `<span class="remaining-days${className?' '+className:''}" data-delete-at="${esc(item.delete_at)}">${deletionLabel(item.delete_at)}</span>`;
 }
-function itemRow(item,owned=false){return `<article class="reuse-list-card"><button type="button" class="item-row" data-item-id="${esc(item.item_id)}" aria-haspopup="dialog">${symbolMark(item)}<span class="item-copy"><span class="item-description listing-title-line" title="${titleText(item)}">${item.asking_price?'':priceBadge(item)+'<wbr>'}${titleText(item)}</span><span class="item-meta">${itemMetadata(item,owned)}${deletionCountdown(item)}${owned?approvalLabel(item):''}</span></span>${item.asking_price?`<span class="item-card-price">${priceBadge(item)}</span>`:''}<span class="item-chevron" aria-hidden="true">›</span></button>${!owned&&hasPhone(item)?contactButtons():''}</article>`}
+function itemRow(item,owned=false){return `<article class="reuse-list-card"><button type="button" class="item-row" data-item-id="${esc(item.item_id)}" aria-haspopup="dialog">${symbolMark(item)}<span class="item-copy"><span class="item-description listing-title-line" title="${titleText(item)}">${titleText(item)}</span><span class="item-meta">${itemMetadata(item,owned)}${deletionCountdown(item)}${owned?approvalLabel(item):''}</span></span><span class="item-card-price">${priceBadge(item)}</span><span class="item-chevron" aria-hidden="true">›</span></button>${!owned&&hasPhone(item)?contactButtons():''}</article>`}
 function refreshDeletionCountdowns(){
  const today=maltaDate();
  for(const label of document.querySelectorAll('.remaining-days[data-delete-at]'))label.textContent=deletionLabel(label.dataset.deleteAt,today);
@@ -418,7 +442,7 @@ function openDetails(item){
  const owned=!!ownItem;if(owned)item=ownItem;
  const link=null;
  const state=owned?(item.report_hidden?'HIDDEN AFTER REPORTS':item.status==='LIVE'?'':item.status==='PENDING'?'AWAITING APPROVAL':item.status):'';
- detailsDialog.innerHTML=`<header class="bagday-dialog-header"><h2 id="detailTitle" title="${titleText(item)}">${item.asking_price?'':priceBadge(item)+'<wbr>'}${titleText(item)}</h2>${item.asking_price?`<span class="detail-header-price">${priceBadge(item)}</span>`:''}<button type="button" id="closeDetails" class="bag-close" aria-label="Close item details"></button></header><div class="reuse-dialog-body">${state?`<div class="detail-status"><span class="pill ${owned&&item.status==='PENDING'?'pending':owned&&item.status==='REJECTED'?'rejected':''}">${esc(state)}</span></div>`:''}<div class="listing-detail-visual${hasListingPhoto(item)?' has-photo':''}"><button type="button" class="quiet listing-visual-button" id="openListingVisual" aria-label="Enlarge item image">${symbolMark(item,true)}</button></div><div class="listing-detail-meta"><div class="detail-location item-meta">${itemMetadata(item,owned,true)}</div><div class="listing-detail-reference">${item.item_ref?`<span class="listing-reference">Item ref: ${esc(item.item_ref)}</span>`:''}${deletionCountdown(item,'detail-expiry')}</div></div><p class="detail-description">${esc(item.description||'')}</p>${attributeDetails(item)}<p id="detailError" class="notice" role="alert" hidden></p>${owned&&item.decision_note?`<p class="notice small">${esc(item.decision_note)}</p>`:''}${!owned?`<div class="listing-report"><button type="button" id="openListingReport" class="quiet" aria-controls="listingReport">Report a fake or inappropriate listing</button><form id="listingReport" hidden><label>What’s wrong with this listing?<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button>Send report</button></form></div>`:''}</div><footer class="detail-footer">${!owned&&(hasPhone(item)||item.contact_phone)?`<div class="detail-contact" data-contact-id="${esc(item.item_id)}">${contactButtons()}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="detail-link" id="detailAdvert">Open original advert ↗</a>`:''}${owned?`<div class="detail-actions"><div class="item-actions">${['LIVE','PENDING','REJECTED'].includes(item.status)?'<button type="button" class="quiet" id="editDetail">Edit</button>':''}${['LIVE','PENDING'].includes(item.status)?`<button type="button" id="takeDetail">Mark as ${listingEndWord(item)}</button><button type="button" class="quiet" id="withdrawDetail">Withdraw</button>`:''}</div></div>`:''}</footer>`;
+ detailsDialog.innerHTML=`<header class="bagday-dialog-header"><h2 id="detailTitle" title="${titleText(item)}">${titleText(item)}</h2>${item.asking_price?`<span class="detail-header-price">${priceBadge(item)}</span>`:''}<button type="button" id="closeDetails" class="bag-close" aria-label="Close item details"></button></header><div class="reuse-dialog-body">${state?`<div class="detail-status"><span class="pill ${owned&&item.status==='PENDING'?'pending':owned&&item.status==='REJECTED'?'rejected':''}">${esc(state)}</span></div>`:''}<div class="listing-detail-visual${hasListingPhoto(item)?' has-photo':''}"><button type="button" class="quiet listing-visual-button" id="openListingVisual" aria-label="Enlarge item image">${symbolMark(item,true)}</button></div><div class="listing-detail-meta"><div class="detail-location item-meta">${itemMetadata(item,owned,true)}</div><div class="listing-detail-reference">${item.item_ref?`<span class="listing-reference">Item ref: ${esc(item.item_ref)}</span>`:''}${deletionCountdown(item,'detail-expiry')}</div></div><p class="detail-description">${esc(item.description||'')}</p>${attributeDetails(item)}<p id="detailError" class="notice" role="alert" hidden></p>${owned&&item.decision_note?`<p class="notice small">${esc(item.decision_note)}</p>`:''}${!owned?`<div class="listing-report"><button type="button" id="openListingReport" class="quiet" aria-controls="listingReport">Report a fake or inappropriate listing</button><form id="listingReport" hidden><label>What’s wrong with this listing?<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button>Send report</button></form></div>`:''}</div><footer class="detail-footer">${!owned&&(hasPhone(item)||item.contact_phone)?`<div class="detail-contact" data-contact-id="${esc(item.item_id)}">${contactButtons()}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="detail-link" id="detailAdvert">Open original advert ↗</a>`:''}${owned?`<div class="detail-actions"><div class="item-actions">${['LIVE','PENDING','REJECTED'].includes(item.status)?'<button type="button" class="quiet" id="editDetail">Edit</button>':''}${['LIVE','PENDING'].includes(item.status)?`<button type="button" id="takeDetail">Mark as ${listingEndWord(item)}</button><button type="button" class="quiet" id="withdrawDetail">Withdraw</button>`:''}</div></div>`:''}</footer>`;
  $('#closeDetails').onclick=()=>detailsDialog.close();
  $('#openListingVisual').onclick=()=>{
   $('#expandedListingVisual').innerHTML=symbolMark(item,true);
@@ -1029,7 +1053,7 @@ function keepWizardFieldVisible(){
 }
 function fitViewport(){const root=document.documentElement,layout=window.BAG_DAY_VIEWPORT?.layout()||{height:window.innerHeight,width:window.innerWidth,top:0,left:0};root.classList.toggle('short-viewport',layout.height<=450);root.style.setProperty('--usable-height',layout.height+'px');root.style.setProperty('--usable-width',layout.width+'px');root.style.setProperty('--viewport-top',layout.top+'px');root.style.setProperty('--viewport-left',layout.left+'px');sizeDock();requestAnimationFrame(keepWizardFieldVisible)}
 window.addEventListener('resize',fitViewport);if(viewport){viewport.addEventListener('resize',fitViewport);viewport.addEventListener('scroll',fitViewport)}fitViewport();
-function refreshVisibleState(){renderSponsors();refreshDeletionCountdowns();if(!document.hidden&&$('#feed')&&!detailsDialog.open&&!itemDialog.open&&!loginDialog.open&&!preferencesDialog.open&&!window.BAG_DAY_VIEWPORT?.gesturesBlocked()&&!document.activeElement?.matches('input,textarea,select'))run(()=>feed({quiet:true}))}window.addEventListener('pageshow',event=>{
+function refreshVisibleState(){renderSponsors();refreshDeletionCountdowns();if(!document.hidden&&$('#feed')&&!detailsDialog.open&&!itemDialog.open&&!loginDialog.open&&!preferencesDialog.open&&!filteredItemsDialog.open&&!window.BAG_DAY_VIEWPORT?.gesturesBlocked()&&!document.activeElement?.matches('input,textarea,select'))run(()=>feed({quiet:true}))}window.addEventListener('pageshow',event=>{
  if(event.persisted){
   const search=$('#listingTitleQuery');
   if(search)search.value='';
