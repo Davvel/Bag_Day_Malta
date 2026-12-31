@@ -673,7 +673,7 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
 #browseControls{
   display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));
-  grid-template-areas:"add search" "locality filters" "results filters";
+  grid-template-areas:"search actions" "filters account" "filters results";
   grid-template-rows:auto auto 1fr;
   align-items:start;
   gap:.35rem;
@@ -793,12 +793,7 @@ body .top.bagday-section-header .section-title strong {
  }
 }
 
-.listing-filter-column{
- grid-area:filters;
- display:grid;
- gap:.24rem;
- min-width:0;
-}
+.preference-results{grid-area:filters;min-width:0}
 #listingSearch{grid-area:search;position:relative;margin:0;min-width:0}
 #listingSearch input{
  min-height:44px;margin:0;padding-inline:.55rem 44px;
@@ -828,6 +823,7 @@ body .top.bagday-section-header .section-title strong {
  background:var(--panel);
 }
 .listing-preference-actions {
+ position:relative;
  display:grid;
  grid-template-columns:minmax(0,1fr) auto;
  gap:.25rem;
@@ -856,7 +852,6 @@ body .top.bagday-section-header .section-title strong {
  border-color:#6b99ae;
  background:linear-gradient(#e7f2fc,#c6deef);
 }
-.listing-sort{position:relative}
 #openSort {
  display:grid;
  place-items:center;
@@ -871,10 +866,10 @@ body .top.bagday-section-header .section-title strong {
  position:absolute;
  z-index:6;
  inset-block-start:calc(100% + .3rem);
- inset-inline-end:0;
+ inset-inline-start:0;
  width:max-content;
  min-width:10rem;
- max-width:calc(100vw - 24px);
+ max-width:calc(100vw - 42px);
  max-height:min(65dvh,15rem);
  overflow:auto;
  padding:.25rem;
@@ -942,22 +937,23 @@ body .top.bagday-section-header .section-title strong {
  .saved-filters-track,.saved-filters-track::before{transition:none}
 }
 .results-summary{
- grid-area:results;align-self:end;position:relative;display:flex;
- align-items:center;gap:.12rem;min-height:44px;min-width:0;
+ grid-area:results;position:relative;display:flex;
+ align-items:center;gap:.12rem;min-height:24px;min-width:0;
 }
-.results-summary .listing-result-count{margin:0}
+.results-summary .listing-result-count{margin:0;line-height:1.15}
 .preference-results #preferencesStorageNotice{margin:0}
 .results-info-button.quiet{
- display:grid;place-items:center;flex:none;min-width:44px;min-height:44px;padding:0;
+ position:relative;display:grid;place-items:center;flex:none;min-width:44px;min-height:24px;padding:0;
  border:0;background:transparent;color:var(--muted);
 }
+.results-info-button::after{content:"";position:absolute;inset:0 0 -20px}
 .results-info-button span{
  display:grid;place-items:center;width:18px;height:18px;border:1px solid currentColor;border-radius:50%;
  font:700 .75rem/1 system-ui;
 }
 .results-info-button[aria-expanded="true"] span{color:var(--accent)}
 .results-info-bubble{
- position:absolute;z-index:5;inset-block-start:100%;inset-inline-start:0;width:min(calc(100vw - 28px),19rem);
+ position:absolute;z-index:6;inset-block-start:100%;inset-inline-start:0;width:min(calc(100vw - 28px),19rem);
  border:1px solid var(--row-border);border-radius:11px;padding:.7rem;
  background:var(--panel);color:var(--ink);box-shadow:0 10px 24px #0005;font-size:.8rem;line-height:1.4;
  overflow-wrap:anywhere;
@@ -968,9 +964,8 @@ body .top.bagday-section-header .section-title strong {
  border-top:1px solid var(--row-border);border-left:1px solid var(--row-border);
 }
 .results-info-bubble p,.results-info-bubble ul{margin:0}
-#listingResultsInfo{width:min(calc(100vw - 42px),19rem)}
-.seller-saved-filters-prompt{inset-inline-start:auto;inset-inline-end:0}
-.seller-saved-filters-prompt::before{inset-inline-start:auto;inset-inline-end:1.55rem}
+#listingResultsInfo,.seller-saved-filters-prompt{width:min(calc(100vw - 42px),19rem)}
+#listingResultsInfo{inset-inline-start:auto;inset-inline-end:0}
 .seller-saved-filters-actions{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.6rem}
 .seller-saved-filters-actions button{flex:1 1 7rem;min-height:44px;padding:.4rem;font-size:.8rem}
 .results-info-bubble ul{margin-block-start:.4rem;padding-inline-start:1.05rem}
@@ -1059,22 +1054,30 @@ body .top.bagday-section-header .section-title strong {
  color:var(--on-accent);
  font-size:.88rem;
 }
-#listingScopeFilters{grid-area:locality;border:0;margin:0;padding:0;min-width:0}
+.listing-top-actions{
+ grid-area:actions;display:grid;
+ grid-template-columns:minmax(44px,.7fr) minmax(0,1.3fr);
+ gap:.2rem;align-items:start;min-width:0;
+}
+#listingScopeFilters{border:0;margin:0;padding:0;min-width:0}
+#locationHint{grid-column:1/-1}
 #listingScopeFilters .listing-scope{display:grid;min-width:0}
 #listingScopeFilters .all-localities{
- min-height:44px;justify-self:start;padding:.25rem .55rem;
- font-size:.75rem;cursor:pointer;white-space:nowrap;
+ min-height:44px;min-width:0;padding:.25rem .25rem;gap:.25rem;
+ font-size:.75rem;cursor:pointer;
 }
+#listingScopeFilters .all-localities span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #give{
- grid-area:add;min-height:44px;padding:.3rem;
+ display:flex;align-items:center;justify-content:center;gap:.18rem;
+ min-height:44px;padding:.15rem .1rem;line-height:1.15;
  color:#fff5f4;background:linear-gradient(#a0454a,#7b3038);
  border:1px solid #cb8083;box-shadow:inset 0 1px 0 #ffffff20;
  font-size:.85rem;
 }
 #give:hover{filter:brightness(1.12)}
-#give>span{font-size:1.05em;margin-inline-end:.1em}
+#give>span{font-size:1.05em}
 .listing-account-actions{
- display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);
+ grid-area:account;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);
  gap:.2rem;
 }
 .listing-account-actions .own-listings,#shareMyItems{
@@ -1091,11 +1094,15 @@ body .top.bagday-section-header .section-title strong {
  width:.875rem;height:.875rem;min-height:.875rem;margin:0;flex:none;
 }
 #localityChoice{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
-#localityChoice select{min-width:0;margin:0}
+#localityChoice select{
+ appearance:none;min-width:0;min-height:44px;margin:0;padding:.25rem .15rem;
+ font-size:.75rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
 #shareMyItems{color:var(--ink);background:var(--soft)}
 #shareMyItems.share-signed-out{background:#606970;border-color:#8b949b;color:#fff}
 @media(max-width:360px){
  .filter-preference-label > span{display:none}
+ #give{font-size:.8rem}
 }
 #listingScopeFilters:disabled,#listingSearch[inert],.own-listings:has(input:disabled),.ordinary-preference-fields[inert]{opacity:.64}
 .ordinary-preference-fields{display:grid;gap:.55rem}

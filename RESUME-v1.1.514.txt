@@ -1,0 +1,4 @@
+v1.1.514 frontend
+Search and filters sit on the left. Add Item and the locality control share one row on the right, with long localities shortened.
+My items and Share QR sit above the compact result count on the right.
+Resume with the normal frontend publication.

@@ -221,24 +221,21 @@ function showFirstPreferences(){
 }
 async function browse({prompt=true,load=true}={}){
  $('#browseControlsPanel').hidden=false;
- browseControls.innerHTML=`<button id="give" type="button"><span aria-hidden="true">+</span> Add Item</button>
-  <form id="listingSearch" class="item-search" role="search" lang="${preferences.language}" autocomplete="off">
+ browseControls.innerHTML=`<form id="listingSearch" class="item-search" role="search" lang="${preferences.language}" autocomplete="off">
    <label class="visually-hidden" for="listingTitleQuery">${esc(preferenceText.titleSearch)}</label>
    <input id="listingTitleQuery" type="search" value="${esc(titleQuery)}" maxlength="80" placeholder="${esc(preferenceText.titleSearch)}">
    <button class="quiet" type="submit" aria-label="${esc(preferenceText.search)}"><span class="title-search-icon" aria-hidden="true"></span></button>
   </form>
-  <fieldset id="listingScopeFilters" class="locality-filters"><legend class="visually-hidden">Listing scope</legend>
-   <div class="listing-scope">
-    <label class="check all-localities" ${allLocalities?'':'hidden'}><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities</span></label>
-    <div id="localityChoice" ${allLocalities?'hidden':''}><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select><button id="clearBrowseLocality" class="bag-close" type="button" aria-label="Show all localities" title="Show all localities"></button></div>
-    <p id="locationHint" class="locality-context" role="status" hidden></p>
-   </div>
-  </fieldset>
-  <div class="listing-filter-column">
-   <div class="listing-account-actions">
-    <label class="check own-listings" lang="${preferences.language}"><span>${esc(preferenceText.onlyMine)}</span><input id="onlyMyItems" type="checkbox" ${onlyMine?'checked':''}></label>
-    <button id="shareMyItems" type="button" class="quiet" aria-haspopup="dialog"><span class="share-label">Share QR</span></button>
-   </div>
+  <div class="listing-top-actions">
+   <button id="give" type="button"><span aria-hidden="true">+</span> Add Item</button>
+   <fieldset id="listingScopeFilters" class="locality-filters"><legend class="visually-hidden">Listing scope</legend>
+    <div class="listing-scope">
+     <label class="check all-localities" ${allLocalities?'':'hidden'}><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities</span></label>
+     <div id="localityChoice" ${allLocalities?'hidden':''}><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select><button id="clearBrowseLocality" class="bag-close" type="button" aria-label="Show all localities" title="Show all localities"></button></div>
+    </div>
+   </fieldset>
+   <p id="locationHint" class="locality-context" role="status" hidden></p>
+  </div>
   <div class="preference-results" lang="${preferences.language}">
    <div class="preference-results-controls">
     <div class="listing-preference-actions">
@@ -268,7 +265,10 @@ async function browse({prompt=true,load=true}={}){
     </div>
    </div>
    <p id="preferencesStorageNotice" class="field-hint" hidden>${esc(preferenceText.storage)}</p>
-   </div>
+  </div>
+  <div class="listing-account-actions">
+   <label class="check own-listings" lang="${preferences.language}"><span>${esc(preferenceText.onlyMine)}</span><input id="onlyMyItems" type="checkbox" ${onlyMine?'checked':''}></label>
+   <button id="shareMyItems" type="button" class="quiet" aria-haspopup="dialog"><span class="share-label">Share QR</span></button>
   </div>
   <div id="resultsSummary" class="results-summary" lang="${preferences.language}" hidden>
    <p id="resultCount" class="listing-result-count" role="status" aria-atomic="true"></p>
@@ -489,10 +489,11 @@ function setResultsInfo(open){
  const button=$('#showResultsInfo');
  bubble.hidden=!open;
  button.setAttribute('aria-expanded',String(open));
- if(open){
-  const anchor=button.getBoundingClientRect();
-  bubble.style.setProperty('--bubble-pointer',`${anchor.left+anchor.width/2-bubble.getBoundingClientRect().left}px`);
- }
+ if(open)pointResultsBubble(bubble,button);
+}
+function pointResultsBubble(bubble,control){
+ const anchor=control.getBoundingClientRect();
+ bubble.style.setProperty('--bubble-pointer',`${anchor.left+anchor.width/2-bubble.getBoundingClientRect().left}px`);
 }
 function setSavedFiltersPrompt(open,{restoreFocus=false}={}){
  const bubble=$('#sellerSavedFiltersPrompt');
@@ -501,6 +502,7 @@ function setSavedFiltersPrompt(open,{restoreFocus=false}={}){
  if(open){
   setResultsInfo(false);
   setSortMenu(false);
+  pointResultsBubble(bubble,$('#savedFiltersControl .saved-filters-track'));
   $('#keepSellerViewing').focus({preventScroll:true});
  }else if(restoreFocus)$('#useSavedFilters').focus({preventScroll:true});
 }
