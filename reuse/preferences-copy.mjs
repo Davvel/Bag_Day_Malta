@@ -7,6 +7,7 @@ export function preferencesLanguage(languages = navigator.languages || [navigato
 
 export const preferencesCopy = {
  en: {
+  clearOffer:'Clear offer', clearCategory:'Clear category', clearCondition:'Clear condition',
   otherItemsFiltered:'Other Items exist which are filtered out.', keepFilter:'Keep filter', showAll:'Show all', closeFilteredItems:'Close filter prompt',
   filters:'Filters', filterPreference:'Filter Preference', panelTitle:'Give or Sell Preferences', close:'Close preferences', firstTitle:'What would you like to see?',
   intro:'We’ll save your choices in this browser. You can change them anytime under Filter Preference.',
@@ -27,6 +28,7 @@ export const preferencesCopy = {
   near:'Showing approximate distances between locality centres.'
  },
  mt: {
+  clearOffer:'Neħħi l-filtru tal-offerta', clearCategory:'Neħħi l-filtru tal-kategorija', clearCondition:'Neħħi l-filtru tal-kundizzjoni',
   otherItemsFiltered:'Hemm oġġetti oħra barra mill-filtri.', keepFilter:'Żomm il-filtru', showAll:'Uri kollox', closeFilteredItems:'Agħlaq il-messaġġ dwar il-filtru',
   filters:'Filtri', filterPreference:'Preferenza tal-filtri', panelTitle:'Preferenzi ta’ Agħti jew Bigħ', close:'Agħlaq il-preferenzi', firstTitle:'X’tixtieq tara?',
   intro:'L-għażliet jinżammu f’dan il-brawżer. Tista’ tibdilhom fi kwalunkwe ħin fil-Preferenza tal-filtri.',
@@ -47,6 +49,7 @@ export const preferencesCopy = {
   near:'Id-distanzi huma approssimattivi bejn iċ-ċentri tal-lokalitajiet.'
  },
  it: {
+  clearOffer:'Rimuovi il filtro offerta', clearCategory:'Rimuovi il filtro categoria', clearCondition:'Rimuovi il filtro condizioni',
   otherItemsFiltered:'Altri oggetti sono esclusi dai filtri.', keepFilter:'Mantieni filtro', showAll:'Mostra tutto', closeFilteredItems:'Chiudi il messaggio sui filtri',
   filters:'Filtri', filterPreference:'Preferenza filtri', panelTitle:'Preferenze di Regala o Vendi', close:'Chiudi preferenze', firstTitle:'Cosa vorresti vedere?',
   intro:'Le tue scelte vengono salvate in questo browser. Puoi modificarle in qualsiasi momento in Preferenza filtri.',

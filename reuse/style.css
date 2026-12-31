@@ -1127,6 +1127,10 @@ body .top.bagday-section-header .section-title strong {
 }
 #listingScopeFilters:disabled,#listingSearch[inert],.own-listings:has(input:disabled),.ordinary-preference-fields[inert]{opacity:.64}
 .ordinary-preference-fields{display:grid;gap:.55rem}
+.preference-field-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.preference-offer-row{align-items:end}
+.preference-field-row .bag-close::before{inline-size:26px;block-size:26px}
+.preference-field-row .bag-close::after{inline-size:12px;block-size:12px}
 .seller-filter-divider{display:flex;align-items:center;gap:.55rem;color:var(--ink);font-size:.67rem;font-weight:750;margin:.25rem 0}
 .seller-filter-divider::before,.seller-filter-divider::after{content:'';flex:1;background:#fff;height:1px}
 [data-theme="light"] .seller-filter-divider::before,[data-theme="light"] .seller-filter-divider::after{box-shadow:0 0 0 1px var(--row-border)}

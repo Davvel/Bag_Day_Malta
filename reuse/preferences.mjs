@@ -1,6 +1,6 @@
 import {esc} from './client.mjs?v=1.1.496';
 import {CATEGORIES, CONDITIONS, LISTING_LANGUAGES, SORT_OPTIONS} from './listing-preference-options.mjs?v=1.1.494';
-import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.517';
+import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.525';
 
 export const PREFERENCE_KEY = 'bagday.giveOrSell.preferences.v1';
 export const SORT_KEY = 'bagday.giveOrSell.sort.v1';
@@ -66,15 +66,22 @@ export function createPreferences(dialog, onSave, seller, onApply = () => {}) {
   for (const field of form.querySelectorAll('input[type="checkbox"]')) {
    field.checked = values[field.name].includes(field.value);
   }
-  for (const fieldset of form.querySelectorAll('.preference-disclosure')) {
-   const update = () => {
-    const checked = [...fieldset.querySelectorAll('input:checked')];
-    fieldset.querySelector('.preference-selection').textContent = checked.length ? String(checked.length) : copy.any;
-   };
-   fieldset.onchange = update;
-   update();
+  syncClearButtons(form);
+ }
+ function syncClearButtons(form) {
+  for (const row of form.querySelectorAll('.preference-field-row')) {
+   const button = row.querySelector('button');
+   const selection = row.querySelector('.preference-selection');
+   if (selection) {
+    const count = row.querySelectorAll('input:checked').length;
+    selection.textContent = count ? String(count) : copy.any;
+    button.hidden = count === 0;
+   } else {
+    button.hidden = form.elements.offer.value === 'all';
+   }
   }
  }
+ const clearButton = label => `<button type="button" class="bag-close" aria-label="${esc(label)}" title="${esc(label)}" hidden></button>`;
  function close() { dialog.close(); }
  function open({first = false} = {}) {
   if(dialog.open) return;
@@ -87,11 +94,11 @@ export function createPreferences(dialog, onSave, seller, onApply = () => {}) {
    <div class="reuse-dialog-body preference-fields">
     ${first?`<p>${esc(copy.intro)}</p>`:''}
     <fieldset id="ordinaryPreferenceFields" class="ordinary-preference-fields"><legend class="visually-hidden">${esc(copy.panelTitle)}</legend>
-    <label>${esc(copy.offer)}<select name="offer"><option value="all">${esc(copy.offerAll)}</option><option value="free">${esc(copy.offerFree)}</option></select></label>
-    <fieldset class="preference-disclosure"><legend class="visually-hidden">${esc(copy.category)}</legend><details><summary>${esc(copy.category)} <span class="preference-selection"></span><span class="preference-chevron" aria-hidden="true"></span></summary>
-     <div class="preference-choices">${checkedOptions('categoryIds',CATEGORIES)}</div></details></fieldset>
-    <fieldset class="preference-disclosure"><legend class="visually-hidden">${esc(copy.condition)}</legend><details><summary>${esc(copy.condition)} <span class="preference-selection"></span><span class="preference-chevron" aria-hidden="true"></span></summary>
-     <div class="preference-choices">${checkedOptions('conditionIds',CONDITIONS)}</div></details></fieldset>
+    <div class="preference-field-row preference-offer-row"><label>${esc(copy.offer)}<select name="offer"><option value="all">${esc(copy.offerAll)}</option><option value="free">${esc(copy.offerFree)}</option></select></label>${clearButton(copy.clearOffer)}</div>
+    <div class="preference-field-row"><fieldset class="preference-disclosure"><legend class="visually-hidden">${esc(copy.category)}</legend><details><summary>${esc(copy.category)} <span class="preference-selection"></span><span class="preference-chevron" aria-hidden="true"></span></summary>
+     <div class="preference-choices">${checkedOptions('categoryIds',CATEGORIES)}</div></details></fieldset>${clearButton(copy.clearCategory)}</div>
+    <div class="preference-field-row"><fieldset class="preference-disclosure"><legend class="visually-hidden">${esc(copy.condition)}</legend><details><summary>${esc(copy.condition)} <span class="preference-selection"></span><span class="preference-chevron" aria-hidden="true"></span></summary>
+     <div class="preference-choices">${checkedOptions('conditionIds',CONDITIONS)}</div></details></fieldset>${clearButton(copy.clearCondition)}</div>
     </fieldset>
     ${seller?`<div class="seller-filter-divider" aria-hidden="true">OR</div>
      <label for="sellerQuery">Seller</label><div class="seller-search-field">
@@ -106,6 +113,16 @@ export function createPreferences(dialog, onSave, seller, onApply = () => {}) {
    </footer></form>`;
   const form = dialog.querySelector('form');
   fill(form, saved);
+  form.onchange = () => syncClearButtons(form);
+  for (const row of form.querySelectorAll('.preference-field-row')) {
+   const select = row.querySelector('select');
+   row.querySelector('button').onclick = () => {
+    if (select) select.value = 'all';
+    else for (const field of row.querySelectorAll('input:checked')) field.checked = false;
+    syncClearButtons(form);
+    (select || row.querySelector('summary')).focus({preventScroll:true});
+   };
+  }
   dialog.querySelector('.bagday-dialog-header .bag-close').onclick = close;
   form.querySelector('[data-dismiss]').onclick = close;
   const reset = form.querySelector('[data-reset]');

@@ -1,0 +1,4 @@
+v1.1.525 frontend
+Active Offer, Category and Condition fields each have a circled clear button.
+Each button resets its own draft field. Save and apply commits the choices.
+Resume with normal frontend publication.
