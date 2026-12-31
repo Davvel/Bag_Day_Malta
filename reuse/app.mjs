@@ -9,7 +9,7 @@ import {sellerSharing} from './seller-sharing.mjs?v=1.1.524';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.525';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.527';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.494';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -241,21 +241,13 @@ async function browse({prompt=true,load=true}={}){
  $('#browseExtra').innerHTML=`<div class="preference-results" lang="${preferences.language}">
    <div class="preference-results-controls">
     <div class="listing-preference-actions">
-     <button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span class="filter-preference-label"><span aria-hidden="true">⚙</span> ${esc(preferenceText.filterPreference)}</span><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 3 5 5-5 5"/></svg></button>
-     <div id="listingSort" class="listing-sort">
-      <button id="openSort" class="quiet" type="button" aria-label="${esc(preferenceText.sort)}" aria-controls="listingSortOptions" aria-expanded="false">
-       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19V5m-4 4 4-4 4 4m6-4v14m-4-4 4 4 4-4"/></svg>
-      </button>
-      <div id="listingSortOptions" class="listing-sort-options" role="group" aria-label="${esc(preferenceText.sort)}" hidden>
-       ${SORT_OPTIONS.map(sort=>`<button type="button" data-sort="${sort}" aria-pressed="${sort===preferences.sort}"><span>${esc(preferenceText[sort])}</span><span class="sort-check" aria-hidden="true">✓</span></button>`).join('')}
-      </div>
-     </div>
+     <button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span class="filter-preference-label"><span aria-hidden="true">⚙</span> ${esc(preferenceText.filterPreference)}<span id="preferenceCount"></span></span><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 3 5 5-5 5"/></svg></button>
     </div>
     <div id="savedFiltersControl" class="saved-filters-popover">
      <label class="saved-filters-control" for="useSavedFilters">
       <span>${esc(preferenceText.useSavedFilters)}</span>
       <input class="visually-hidden" type="checkbox" role="switch" id="useSavedFilters" aria-controls="sellerSavedFiltersPrompt">
-      <span class="saved-filters-track" aria-hidden="true"></span>
+      <span class="saved-filters-track" aria-hidden="true"><span>${esc(preferenceText.no)}</span><span>${esc(preferenceText.yes)}</span></span>
      </label>
      <div id="sellerSavedFiltersPrompt" class="results-info-bubble seller-saved-filters-prompt" role="dialog" aria-labelledby="sellerSavedFiltersQuestion" hidden>
       <p id="sellerSavedFiltersQuestion">${esc(preferenceText.clearSellerQuestion)}</p>
@@ -280,6 +272,14 @@ async function browse({prompt=true,load=true}={}){
     <div id="resultsInfoDetails"></div>
     <button id="showAllItems" type="button" hidden>${esc(preferenceText.showAllResults)}</button>
    </div>
+  </div>`;
+ $('#listingSort').lang=preferences.language;
+ $('#listingSort').innerHTML=`
+  <button id="openSort" class="quiet" type="button" aria-label="${esc(preferenceText.sort)}" aria-controls="listingSortOptions" aria-expanded="false">
+   ${esc(preferenceText.sortShort)} <span aria-hidden="true">⌃</span>
+  </button>
+  <div id="listingSortOptions" class="listing-sort-options" role="group" aria-label="${esc(preferenceText.sort)}" hidden>
+   ${SORT_OPTIONS.map(sort=>`<button type="button" data-sort="${sort}" aria-pressed="${sort===preferences.sort}"><span>${esc(preferenceText[sort])}</span><span class="sort-check" aria-hidden="true">✓</span></button>`).join('')}
   </div>`;
  content.innerHTML=`<div id="myListingsStatus" hidden></div>
   <div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
@@ -570,7 +570,9 @@ function syncResultsMode(){
   saved.offer!=='all',saved.categoryIds.length>0,saved.conditionIds.length>0
  ].filter(Boolean).length:0;
  const count=sellerSelection?1:Number(Boolean(titleQuery))+Number(!allLocalities)+Number(onlyMine)+criteriaCount;
- browseRibbonToggle.querySelector('.browse-ribbon-label').textContent=count?`${preferenceText.filters} (${count})`:preferenceText.filters;
+ const countLabel=count?` (${count})`:'';
+ browseRibbonToggle.querySelector('.browse-ribbon-label').textContent=preferenceText.filters+countLabel;
+ $('#preferenceCount').textContent=countLabel;
 }
 const pageSize=20;
 function renderFeedItems(items,owned,emptyHtml,{quiet,offset,total}){

@@ -1,0 +1,4 @@
+v1.1.527 frontend
+Saved Filter Active has a left-aligned No/Yes slider. Filter Preference shows the active count.
+Sort sits below the panel, Show all items is centered, and checkboxes keep keyboard focus feedback.
+Resume with normal frontend publication.

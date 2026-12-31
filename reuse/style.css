@@ -843,7 +843,7 @@ body .top.bagday-section-header .section-title strong {
 .listing-preference-actions {
  position:relative;
  display:grid;
- grid-template-columns:minmax(0,1fr) auto;
+ grid-template-columns:minmax(0,1fr);
  gap:.25rem;
  align-items:start;
 }
@@ -870,21 +870,18 @@ body .top.bagday-section-header .section-title strong {
  border-color:#6b99ae;
  background:linear-gradient(#e7f2fc,#c6deef);
 }
-#openSort {
- display:grid;
- place-items:center;
- width:44px;
- min-height:44px;
- padding:0;
- border-color:var(--row-border);
+.listing-sort{position:absolute;z-index:6;inset:auto 7px -26px auto}
+#openSort{
+ position:relative;min-height:24px;padding:0 .6rem;border-color:var(--row-border);
+ border-radius:5px;font-size:.73rem;line-height:1;
 }
-#openSort svg{width:20px;height:20px}
+#openSort::after{content:"";position:absolute;inset:-8px 0}
 #openSort[aria-expanded="true"]{background:var(--soft);border-color:var(--accent)}
 .listing-sort-options {
  position:absolute;
  z-index:6;
  inset-block-start:calc(100% + .3rem);
- inset-inline-start:0;
+ inset-inline-end:0;
  width:max-content;
  min-width:10rem;
  max-width:calc(100vw - 42px);
@@ -915,7 +912,7 @@ body .top.bagday-section-header .section-title strong {
 .saved-filters-control {
  display:flex;
  align-items:center;
- justify-content:space-between;
+ justify-content:flex-start;
  gap:.35rem;
  min-height:44px;
  margin:0;
@@ -927,27 +924,29 @@ body .top.bagday-section-header .section-title strong {
 }
 .saved-filters-track {
  position:relative;
- width:3.1rem;
+ display:grid;grid-template-columns:repeat(2,1.65rem);place-items:center;
+ padding:.15rem;
  height:1.75rem;
  flex:none;
  border-radius:999px;
  background:#36536a;
- transition:background-color .18s ease-out;
+ color:#fff;font-size:.65rem;
 }
 [data-theme=light] .saved-filters-track{background:#657e93}
 .saved-filters-track::before {
  content:"";
  position:absolute;
- inset:.1875rem auto auto .1875rem;
- width:1.48rem;
- height:1.375rem;
+ inset:.15rem auto .15rem .15rem;
+ width:1.65rem;
  border-radius:999px;
  background:#fff;
  box-shadow:0 1px 3px #0004;
  transition:translate .18s ease-out;
 }
-.saved-filters-control input:checked + .saved-filters-track{background:#89d8a4}
-.saved-filters-control input:checked + .saved-filters-track::before{translate:1.245rem}
+.saved-filters-track span{position:relative}
+.saved-filters-track span:first-child,.saved-filters-control input:checked + .saved-filters-track span:last-child{color:#102b3d}
+.saved-filters-control input:checked + .saved-filters-track span:first-child{color:#fff}
+.saved-filters-control input:checked + .saved-filters-track::before{translate:1.65rem;background:#89d8a4}
 .saved-filters-control input:focus-visible + .saved-filters-track{outline:2px solid #78b4ff;outline-offset:3px}
 .saved-filters-control input[aria-haspopup="dialog"] + .saved-filters-track{opacity:.64}
 .saved-filters-popover{position:relative}
@@ -999,7 +998,7 @@ body .top.bagday-section-header .section-title strong {
  text-align:start;
  text-decoration:underline;
 }
-#showAllItems{margin-block-start:.55rem;min-height:44px;font-size:.81rem}
+#showAllItems{display:block;margin:.55rem auto 0;min-height:44px;font-size:.81rem}
 .filtered-items-note{text-align:center;margin-block:.6rem 1rem}
 .filtered-items-note button{
  min-height:44px;
@@ -1035,6 +1034,7 @@ body .top.bagday-section-header .section-title strong {
 .preference-choices{display:grid;gap:.125rem;padding:.3rem .6rem}
 .preference-fields .preference-check{display:flex;align-items:center;gap:.5rem;min-height:44px}
 .preference-check input{width:1.15rem;height:1.15rem;margin:0;flex:none}
+.preference-check input:focus:not(:focus-visible){outline:none}
 .preferences-actions{padding:.65rem .85rem;margin:0;border-top:1px solid var(--line);flex:none}
 .preferences-actions button{flex:1 1 auto}
 .listing-classification{
@@ -1122,7 +1122,7 @@ body .top.bagday-section-header .section-title strong {
 #shareMyItems{color:var(--ink);background:var(--soft)}
 #shareMyItems.share-signed-out{background:#606970;border-color:#8b949b;color:#fff}
 @media(max-width:360px){
- .filter-preference-label > span{display:none}
+ .filter-preference-label > span[aria-hidden]{display:none}
  #give{font-size:.8rem}
 }
 #listingScopeFilters:disabled,#listingSearch[inert],.own-listings:has(input:disabled),.ordinary-preference-fields[inert]{opacity:.64}

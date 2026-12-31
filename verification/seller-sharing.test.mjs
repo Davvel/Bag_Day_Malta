@@ -368,7 +368,7 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} sa
  const sellerHeader=page.locator('#sellerFrameHeader');
  await page.locator('#feed .item-row').nth(9).waitFor();
  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
- const saved=page.getByRole('switch',{name:'Use saved filters'});
+ const saved=page.getByRole('switch',{name:'Saved Filter Active'});
  const label=page.locator('label[for="useSavedFilters"]');
  const bubble=page.getByRole('dialog',{name:'You’re viewing one seller. Clear seller view?'});
  const keep=bubble.getByRole('button',{name:'Keep viewing'});
@@ -570,6 +570,11 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
  await expandFilters(page);
  assert.equal(await panel.evaluate(el=>getComputedStyle(el).borderTop),border);
  assert.ok((await panel.boundingBox()).height>foldedPanel.height);
+ assert.equal(await page.locator('#preferenceCount').textContent(),' (1)');
+ const sortControl=await page.locator('#openSort').boundingBox();
+ const expandedPanel=await panel.boundingBox();
+ assert.ok(sortControl.y>=expandedPanel.y+expandedPanel.height);
+ assert.equal(sortControl.height,24);
  assert.deepEqual(await page.locator('#browsePrimary').boundingBox(),firstRow);
  assert.equal(await all.isChecked(),true);
  assert.equal(await locality.isVisible(),false);
@@ -640,6 +645,7 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
  assert.equal(await page.locator('header .section-title').isVisible(),true);
  assert.equal(await page.getByText('General feed item',{exact:true}).isVisible(),true);
  assert.deepEqual(await panel.boundingBox(),foldedPanel);
+ assert.equal(await page.locator('#openSort').isVisible(),true);
  assert.deepEqual(await page.locator('#browsePrimary').boundingBox(),firstRow);
  const showFilters=toggle.getByText('Filters (2)',{exact:true});
  const labelBox=await showFilters.boundingBox();
