@@ -1,0 +1,4 @@
+v1.1.510 frontend
+Give or Sell puts the search button inside the field and the listing and sharing actions on one row.
+My items sits under the search field. The results count shares the locality row.
+Resume with the normal frontend publication.

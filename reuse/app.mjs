@@ -9,7 +9,7 @@ import {sellerSharing} from './seller-sharing.mjs?v=1.1.504';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.508';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.510';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.494';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -174,24 +174,14 @@ function showFirstPreferences(){
 }
 async function browse({prompt=true,load=true}={}){
  $('#browseControlsPanel').hidden=false;
- browseControls.innerHTML=`<div class="locality-filters"><fieldset id="listingScopeFilters"><legend class="visually-hidden">Listing scope</legend>
+ browseControls.innerHTML=`<div class="listing-actions"><button id="give" type="button"><span aria-hidden="true">+</span> List an item</button>
+   <button id="shareMyItems" type="button" class="quiet" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 12H3v9h18v-9h-5M12 16V3m-5 5 5-5 5 5"/></svg><span class="share-label">Share my items</span></button></div>
+  <div class="locality-filters"><fieldset id="listingScopeFilters"><legend class="visually-hidden">Listing scope</legend>
   <div class="listing-scope">
    <label class="check all-localities" ${allLocalities?'':'hidden'}><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label>
    <div id="localityChoice" ${allLocalities?'hidden':''}><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select><button id="clearBrowseLocality" class="bag-close" type="button" aria-label="Show all localities" title="Show all localities"></button></div>
-   <label class="check own-listings" lang="${preferences.language}"><input id="onlyMyItems" type="checkbox" ${onlyMine?'checked':''}><span>${esc(preferenceText.onlyMine)}</span></label>
   </div></fieldset>
-  <div class="listing-actions"><button id="give" type="button"><span aria-hidden="true">+</span> List an item</button>
-   <button id="shareMyItems" type="button" class="quiet" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 12H3v9h18v-9h-5M12 16V3m-5 5 5-5 5 5"/></svg><span class="share-label">Share my items</span></button></div>
-  </div><p id="locationHint" class="locality-context" role="status" hidden></p>
-  <div class="preference-results" lang="${preferences.language}">
-  <div class="listing-query-controls">
-   <div class="listing-search-column">
-   <form id="listingSearch" class="item-search" role="search" autocomplete="off">
-    <label class="visually-hidden" for="listingTitleQuery">${esc(preferenceText.titleSearch)}</label>
-    <input id="listingTitleQuery" type="search" value="${esc(titleQuery)}" maxlength="80" placeholder="${esc(preferenceText.titleSearch)}">
-    <button class="quiet" type="submit" aria-label="${esc(preferenceText.search)}"><span class="title-search-icon" aria-hidden="true"></span></button>
-   </form>
-   <div id="resultsSummary" class="results-summary" hidden>
+   <div id="resultsSummary" class="results-summary" lang="${preferences.language}" hidden>
     <p id="resultCount" class="listing-result-count" role="status" aria-atomic="true"></p>
     <button id="showResultsInfo" class="quiet results-info-button" type="button" aria-label="${esc(preferenceText.resultsInfo)}" aria-controls="listingResultsInfo" aria-expanded="false"><span aria-hidden="true">i</span></button>
     <div id="listingResultsInfo" class="results-info-bubble" hidden>
@@ -201,6 +191,16 @@ async function browse({prompt=true,load=true}={}){
      <button id="showAllItems" type="button" hidden>${esc(preferenceText.showAllResults)}</button>
     </div>
    </div>
+  </div><p id="locationHint" class="locality-context" role="status" hidden></p>
+  <div class="preference-results" lang="${preferences.language}">
+  <div class="listing-query-controls">
+   <div class="listing-search-column">
+    <form id="listingSearch" class="item-search" role="search" autocomplete="off">
+     <label class="visually-hidden" for="listingTitleQuery">${esc(preferenceText.titleSearch)}</label>
+     <input id="listingTitleQuery" type="search" value="${esc(titleQuery)}" maxlength="80" placeholder="${esc(preferenceText.titleSearch)}">
+     <button class="quiet" type="submit" aria-label="${esc(preferenceText.search)}"><span class="title-search-icon" aria-hidden="true"></span></button>
+    </form>
+    <label class="check own-listings"><span>${esc(preferenceText.onlyMine)}</span><input id="onlyMyItems" type="checkbox" ${onlyMine?'checked':''}></label>
    </div>
    <div class="preference-results-controls">
     <div class="listing-preference-actions">
@@ -329,6 +329,7 @@ function renderSponsors(){
 function syncSellerControls(){
  const active=!!sellerSelection;
  $('#listingScopeFilters').disabled=active;
+ $('#onlyMyItems').disabled=active;
  $('#openSort').disabled=active;
  const toggle=$('#useSavedFilters');
  if(active)toggle.setAttribute('aria-haspopup','dialog');
@@ -440,7 +441,10 @@ function setResultsInfo(open){
  const button=$('#showResultsInfo');
  bubble.hidden=!open;
  button.setAttribute('aria-expanded',String(open));
- if(open)bubble.style.setProperty('--bubble-pointer',`${button.offsetLeft+button.offsetWidth/2}px`);
+ if(open){
+  const anchor=button.getBoundingClientRect();
+  bubble.style.setProperty('--bubble-pointer',`${anchor.left+anchor.width/2-bubble.getBoundingClientRect().left}px`);
+ }
 }
 function setSavedFiltersPrompt(open,{restoreFocus=false}={}){
  const bubble=$('#sellerSavedFiltersPrompt');
