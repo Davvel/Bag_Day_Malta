@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0b1928">
   <meta name="color-scheme" content="dark light">
   <title>Find a Mass · Bag Day Malta</title>
+  <link rel="stylesheet" href="../css/filter-ribbon.css?v=1.1.509">
   <style>
     :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark;--page:#0b1928;--panel:#102e44;--edge:#456076;--ink:#f1f7fc;--muted:#c0d0dc;--mint:#9be2d1;--accent:#37b7c8;--rec:#174a4d;--rec-edge:#5bc6b2}
     :root[data-theme=light]{color-scheme:light;--page:#edf3f9;--panel:#fff;--edge:#a8c0d0;--ink:#17334a;--muted:#526c80;--mint:#146b59;--accent:#278c99;--rec:#e2f5ee;--rec-edge:#4aa88d}
@@ -21,8 +22,6 @@
     .search-criteria{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:0 6px;margin:0 0 22px;padding:4px 7px 0;border:1px solid var(--accent);border-radius:8px;background:var(--panel)}
     .search-criteria.has-custom-filters{border-color:var(--filter-amber,#a66b19)}
     .ribbon-toggle{grid-column:1/-1;min-width:0;overflow-wrap:anywhere;line-height:1.4;min-height:44px;padding:4px 3px 11px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:inherit;text-align:start;cursor:pointer}
-    .ribbon-handle{position:absolute;left:50%;z-index:1;bottom:-12px;translate:-50% 0;display:grid;place-items:center;width:56px;height:20px;border:1px solid var(--accent);border-radius:12px;background:var(--panel)}
-    .ribbon-handle::after{content:"";position:absolute;inset:-12px 0}
     .has-custom-filters .ribbon-handle{border-color:var(--filter-amber,#a66b19)}
     @media(prefers-reduced-motion:no-preference){
       .search-criteria:has(.peeking)::before{content:"";position:absolute;inset:auto -1px -1px;height:12px;background:var(--panel);border:inherit;border-top:0;border-radius:0 0 8px 8px;animation:ribbon-edge 800ms ease-in-out}
@@ -33,16 +32,11 @@
       40%{transform:translateY(9px);background:color-mix(in srgb,var(--mint) 17%,var(--panel));box-shadow:0 0 7px color-mix(in srgb,var(--mint) 30%,transparent)}
       78%{transform:translateY(-1px)}
     }
-    .ribbon-toggle svg{width:20px;height:20px;flex:none;color:var(--mint);transition:transform 300ms ease}
-    .ribbon-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
     .ribbon-toggle:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
     :root[data-theme=dark]{--filter-amber:#c99442;--filter-amber-text:#f2bd6d}
-    .search-ribbon{grid-column:1/-1;min-width:0;display:grid;grid-template-rows:1fr;transition:grid-template-rows 300ms ease;overflow-anchor:none}
-    .search-ribbon[data-folded]{grid-template-rows:0fr}
-    .search-ribbon-content{min-height:0;min-width:0;overflow:clip}
+    .search-ribbon{grid-column:1/-1}
     .search-ribbon-content::before{content:"";display:block;border-top:1px solid var(--edge)}
     .search-ribbon-content::after{content:"";display:block;height:10px}
-    @media(prefers-reduced-motion:reduce){.search-ribbon,.ribbon-toggle svg{transition:none}}
     #nearbyQuestion{width:100%;text-align:center;overflow-wrap:anywhere}
     #nearbyQuestion span{display:block}
     #locationSwitch{--progress:0;--handle:32px;--rest:calc(100% - var(--handle) - max(82px,26%));--small:22%;--split:calc(var(--rest) - (var(--rest) - var(--small))*var(--progress));position:relative;grid-column:1/-1;display:grid;grid-template-columns:var(--split) var(--handle) minmax(0,1fr);grid-template-rows:1fr;height:calc(46px + 8px * var(--progress));isolation:isolate;border:1px solid var(--edge);border-radius:11px;background:var(--page);touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none}

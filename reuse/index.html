@@ -1,13 +1,21 @@
 <!doctype html>
 <html data-screen="reuse" lang="en" data-theme="dark">
-<head><script src="../app-config.js?v=1.1.508"></script>
+<head><script src="../app-config.js?v=1.1.509"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#0b1421"><meta name="color-scheme" content="dark light"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Give or Sell · Bag Day Malta</title>
-<link rel="icon" href="../icons/favicon-32.png"><link rel="stylesheet" href="style.css?v=1.1.508">
+<link rel="icon" href="../icons/favicon-32.png"><link rel="stylesheet" href="../css/filter-ribbon.css?v=1.1.509"><link rel="stylesheet" href="style.css?v=1.1.509">
 <script>(()=>{try{if(localStorage.getItem('bag-day-appearance-v1')==='light'){document.documentElement.dataset.theme='light';document.querySelector('meta[name="theme-color"]').content='#edf3f0';}}catch{}})();</script>
 <link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.252"><script src="../js/zoom-awareness.js?v=1.1.252"></script><link rel="stylesheet" href="../css/zoom-awareness.css?v=1.1.252"><link rel="stylesheet" href="../css/brand.css?v=1.1.252"><script defer src="../js/home-link.js?v=1.1.252"></script><link rel="stylesheet" href="../css/public-layout.css?v=1.1.252"><link rel="stylesheet" href="/css/section-header.css?v=1.1.252"><link rel="stylesheet" href="/css/close-button.css?v=1.1.307"><link rel="stylesheet" href="../css/dialog-header.css?v=1.1.430"></head>
 <body>
 <header class="top bagday-section-header"><a class="quick-home" data-home-link href="../" aria-label="Home" title="Home"><img src="../icons/bagday-home.svg" width="26" height="26" alt=""></a><div class="section-title"><strong>Give or Sell</strong><span>Find a new home for unused items</span></div><div class="header-actions"><button id="signin" type="button" class="quiet">Sign in</button><button id="signout" type="button" class="quiet" hidden>Sign Out</button></div></header>
-<section id="browseControls" aria-label="Listing filters" hidden></section>
+<div id="browseControlsPanel" hidden>
+  <div id="browseRibbon" class="search-ribbon">
+    <div class="search-ribbon-content"><section id="browseControls" aria-label="Listing filters"></section></div>
+  </div>
+  <button id="browseRibbonToggle" type="button" aria-label="Hide filters" aria-expanded="true" aria-controls="browseRibbon">
+    <span class="ribbon-handle" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 6 5 5 5-5"/></svg></span>
+    <span class="browse-ribbon-label" aria-hidden="true">Show filters</span>
+  </button>
+</div>
 <main id="reuseScroll"><div id="message" class="notice" role="status" hidden></div><section id="content" aria-live="polite"><p class="muted">Opening Give or Sell…</p></section><div id="filteredItemsNote" class="filtered-items-note" hidden><button id="openFilteredItems" type="button" class="quiet" aria-haspopup="dialog"></button></div></main>
 <footer id="sponsorDock" class="sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer>
 <dialog id="detailsDialog" class="item-details" aria-labelledby="detailTitle"></dialog>
@@ -39,5 +47,5 @@
  <header class="bagday-dialog-header"><h2 id="listingVisualTitle">Item preview</h2><button id="closeListingVisual" type="button" class="bag-close" aria-label="Close item preview" autofocus></button></header>
  <div id="expandedListingVisual" class="reuse-dialog-body"></div>
 </dialog>
-<script src="../js/local-preview-data.js?v=1.1.252"></script><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.503"></script><script src="../js/sponsors.js?v=1.1.505"></script><script src="vendor/libphonenumber-min.js?v=1.13.19"></script><script src="../js/help-preferences.js?v=1.1.307"></script><script type="module" src="app.mjs?v=1.1.508"></script>
+<script src="../js/local-preview-data.js?v=1.1.252"></script><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.503"></script><script src="../js/sponsors.js?v=1.1.505"></script><script src="vendor/libphonenumber-min.js?v=1.13.19"></script><script src="../js/help-preferences.js?v=1.1.307"></script><script type="module" src="app.mjs?v=1.1.509"></script>
 </body></html>

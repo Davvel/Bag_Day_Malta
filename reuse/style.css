@@ -661,16 +661,54 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
   #listingEmojiTray .emoji-tile, #listingEmojiTray .emoji-tile[aria-pressed="true"] {animation: none}
 }
 
-#browseControls{
+#browseControlsPanel{
   position:relative;
   z-index:4;
   flex:none;
   width:min(calc(100% - 24px),calc(var(--shell-width) - 24px));
-  margin:0 auto;
-  padding:.45rem 0 .5rem;
-  border-bottom:2px solid #fff;
+  margin:8px auto 16px;
+  border:1px solid #37b7c8;
+  border-radius:8px;
+  background:#102e44;
 }
-[data-theme="light"] #browseControls{box-shadow:0 1px 0 var(--line)}
+[data-theme=light] #browseControlsPanel{border-color:#278c99;background:#fff}
+#browseControls{padding:.35rem 7px .75rem}
+#browseRibbon:not([data-folded],[data-sliding]) > .search-ribbon-content{overflow:visible}
+#browseRibbonToggle{
+  position:absolute;
+  z-index:5;
+  left:50%;
+  bottom:-23px;
+  translate:-50% 0;
+  width:56px;
+  min-height:44px;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:12px;
+  background:transparent;
+  box-shadow:none;
+  touch-action:none;
+  user-select:none;
+  cursor:pointer;
+}
+#browseRibbonToggle .ribbon-handle{bottom:11px}
+#browseRibbonToggle:focus-visible .ribbon-handle{
+  outline:2px solid var(--ribbon-chevron,#9be2d1);
+  outline-offset:2px;
+}
+.browse-ribbon-label{
+  position:absolute;
+  inset:calc(50% + 1px) auto auto 100%;
+  padding-inline:6px;
+  color:#9be2d1;
+  font-size:.75rem;
+  font-weight:750;
+  line-height:1.2;
+  white-space:nowrap;
+}
+[data-theme=light] .browse-ribbon-label{color:#146b59}
+#browseRibbonToggle[aria-expanded=true] .browse-ribbon-label{display:none}
 #browseControls .item-search{display:grid;grid-template-columns:minmax(0,1fr) auto}
 #browseControls .free-filter{align-items:center;gap:.25rem;min-height:44px;white-space:nowrap;margin:0;font-size:.8rem;line-height:1.05}
 #browseControls .free-filter input{width:18px;height:18px;padding:0;margin:0}
@@ -710,11 +748,18 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
     box-shadow: 0 0 7px #ffe08a80;
   }
 }
+body .top.bagday-section-header{
+  --section-header-height:72px;
+  padding:6px clamp(8px,2.5vw,18px) !important;
+}
 body .top.bagday-section-header .section-title {container-type: inline-size}
 body .top.bagday-section-header .section-title strong {
-  font-size: clamp(12px, 4vw, 30px) !important;
-  font-size: min(30px,15cqi) !important;
+  font-size: clamp(12px, 4vw, 24px) !important;
+  font-size: min(24px,13cqi) !important;
   white-space: nowrap !important;
+}
+@media(max-width:520px){
+  body .top.bagday-section-header{--section-header-height:66px}
 }
 
 /* Keep listing actions outside the scrolling content. */
@@ -779,18 +824,28 @@ body .top.bagday-section-header .section-title strong {
  align-items:start;
 }
 .listing-preference-actions #openPreferences {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) auto;
+ align-items:center;
+ gap:.2rem;
  min-width:0;
  min-height:44px;
  padding:.25rem .4rem;
- border:1px solid var(--row-border);
- background:var(--soft);
+ border:1px solid #588699;
+ background:linear-gradient(#25536d,#174057);
+ box-shadow:inset 0 1px #ffffff20;
  color:var(--ink);
  font-size:.82rem;
  line-height:1.15;
  text-align:start;
 }
-.listing-preference-actions #openPreferences:hover{border-color:var(--accent)}
+.listing-preference-actions #openPreferences svg{width:.85rem;height:.85rem}
+.listing-preference-actions #openPreferences:hover{border-color:var(--accent);filter:brightness(1.12)}
 .listing-preference-actions #openPreferences:active{background:var(--bg)}
+[data-theme=light] .listing-preference-actions #openPreferences{
+ border-color:#6b99ae;
+ background:linear-gradient(#e7f2fc,#c6deef);
+}
 .listing-sort{position:relative}
 #openSort {
  display:grid;
@@ -998,6 +1053,8 @@ body .top.bagday-section-header .section-title strong {
 #listingScopeFilters .listing-scope,.listing-actions{display:grid;gap:.3rem;min-width:0}
 #listingScopeFilters .listing-scope{margin-top:.3rem}
 #listingScopeFilters .listing-scope label{min-width:0;white-space:normal}
+#localityChoice{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#localityChoice select{min-width:0;margin:0}
 .listing-actions button,.locality-filters .listing-actions #give{margin:0;width:100%;min-height:44px;padding:.3rem;font-size:.81rem;white-space:normal}
 #shareMyItems{display:flex;align-items:center;justify-content:center;gap:.3rem;color:var(--ink);background:var(--soft);border-color:var(--row-border)}
 #shareMyItems svg{flex:none;width:1rem;height:1rem}

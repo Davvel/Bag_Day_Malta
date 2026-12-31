@@ -19,6 +19,7 @@ import {titleIcons} from './title-icons.mjs?v=1.1.252';
 import {detectLocality,matchLocality} from './location.mjs?v=1.1.252';
 import {createNextStepHint} from './next-step-hint.mjs?v=1.1.486';
 const $=s=>document.querySelector(s),content=$('#content'),browseControls=$('#browseControls'),loginDialog=$('#signinDialog'),itemDialog=$('#itemDialog'),detailsDialog=$('#detailsDialog');
+const browseRibbon=$('#browseRibbon'),browseRibbonToggle=$('#browseRibbonToggle');
 let localities=[],me=null,locality='',preferredLocality='',allLocalities=true,gpsLocality='',useGpsLocality=true,page=0,loading=false,afterLogin=null,feedRequest=0,locationHint='';
 let sponsorKey='';
 let bypassFilters=false, catalogueReady=false, homeListingLocality='';
@@ -106,6 +107,65 @@ async function signIn(next,reason='Use your Google account to continue.'){setRes
 }
 async function needLogin(next,reason){if(!me)return signIn(next,reason);return next()}
 function showLocationHint(){const hint=$('#locationHint');if(hint){hint.textContent=locationHint;hint.hidden=allLocalities||!locationHint}}
+function syncLocalityControls(){
+ const checkbox=$('#allLocalities');
+ checkbox.checked=allLocalities;
+ checkbox.closest('label').hidden=!allLocalities;
+ $('#localityChoice').hidden=allLocalities;
+ showLocationHint();
+}
+function setAllLocalities(enabled){
+ track('reuse_filter_changed',{search_scope:enabled?'all':'locality'});
+ allLocalities=enabled;
+ if(!allLocalities){
+  locality ||= gpsLocality||preferredLocality;
+  $('#browseLocality').value=locality;
+  if(!locality&&useGpsLocality){useGpsLocality=false;void defaultToGps()}
+ }
+ syncLocalityControls();
+ $(enabled?'#allLocalities':'#browseLocality').focus({preventScroll:true});
+ reloadFeed();
+}
+
+function focusBrowsePreferences(){
+ (browseRibbon.inert?browseRibbonToggle:$('#openPreferences'))?.focus({preventScroll:true});
+}
+async function setBrowseRibbonFolded(folded){
+ if(folded===browseRibbon.inert)return;
+ if(folded){
+  setSortMenu(false);
+  setResultsInfo(false);
+  setSavedFiltersPrompt(false);
+ }
+ browseRibbon.inert=folded;
+ browseRibbonToggle.setAttribute('aria-expanded',String(!folded));
+ browseRibbonToggle.setAttribute('aria-label',folded?'Show filters':'Hide filters');
+ browseRibbon.setAttribute('data-sliding','');
+ browseRibbon.toggleAttribute('data-folded',folded);
+ const transitions=browseRibbon.getAnimations();
+ await Promise.allSettled(transitions.map(transition=>transition.finished));
+ if(browseRibbon.hasAttribute('data-folded')===folded)browseRibbon.removeAttribute('data-sliding');
+}
+let ribbonPointer=null,swipedRibbon=false;
+browseRibbonToggle.addEventListener('pointerdown',event=>{
+ if(!event.isPrimary||event.button!==0)return;
+ swipedRibbon=false;
+ ribbonPointer={id:event.pointerId,y:event.clientY};
+ browseRibbonToggle.setPointerCapture(event.pointerId);
+});
+browseRibbonToggle.addEventListener('pointerup',event=>{
+ if(ribbonPointer?.id!==event.pointerId)return;
+ const distance=event.clientY-ribbonPointer.y;
+ ribbonPointer=null;
+ if(Math.abs(distance)<28)return;
+ swipedRibbon=true;
+ void setBrowseRibbonFolded(distance<0);
+});
+browseRibbonToggle.addEventListener('lostpointercapture',()=>{ribbonPointer=null});
+browseRibbonToggle.addEventListener('click',event=>{
+ if(swipedRibbon&&event.detail!==0){swipedRibbon=false;return}
+ void setBrowseRibbonFolded(!browseRibbon.inert);
+});
 function reloadFeed(){page=0;syncResultsMode();void(catalogueReady?feed():start())}
 function showFirstPreferences(){
  if(!sellerSelection&&!preferences.saved.promptSeen&&!detailsDialog.open&&!loginDialog.open&&!itemDialog.open){
@@ -113,11 +173,11 @@ function showFirstPreferences(){
  }
 }
 async function browse({prompt=true,load=true}={}){
- browseControls.hidden=false;
+ $('#browseControlsPanel').hidden=false;
  browseControls.innerHTML=`<div class="locality-filters"><fieldset id="listingScopeFilters"><legend class="visually-hidden">Listing scope</legend>
- <label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label>
   <div class="listing-scope">
-   <label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label>
+   <label class="check all-localities" ${allLocalities?'':'hidden'}><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label>
+   <div id="localityChoice" ${allLocalities?'hidden':''}><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select><button id="clearBrowseLocality" class="bag-close" type="button" aria-label="Show all localities" title="Show all localities"></button></div>
    <label class="check own-listings" lang="${preferences.language}"><input id="onlyMyItems" type="checkbox" ${onlyMine?'checked':''}><span>${esc(preferenceText.onlyMine)}</span></label>
   </div></fieldset>
   <div class="listing-actions"><button id="give" type="button"><span aria-hidden="true">+</span> List an item</button>
@@ -144,7 +204,7 @@ async function browse({prompt=true,load=true}={}){
    </div>
    <div class="preference-results-controls">
     <div class="listing-preference-actions">
-     <button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> ${esc(preferenceText.filterPreference)}</button>
+     <button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span class="filter-preference-label"><span aria-hidden="true">⚙</span> ${esc(preferenceText.filterPreference)}</span><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 3 5 5-5 5"/></svg></button>
      <div id="listingSort" class="listing-sort">
       <button id="openSort" class="quiet" type="button" aria-label="${esc(preferenceText.sort)}" aria-controls="listingSortOptions" aria-expanded="false">
        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 19V5m-4 4 4-4 4 4m6-4v14m-4-4 4 4 4-4"/></svg>
@@ -249,18 +309,10 @@ async function browse({prompt=true,load=true}={}){
  $('#give').onclick=()=>give('give_button');
  $('#browseLocality').onchange=e=>{
   track('reuse_filter_changed',{search_scope:'locality'});useGpsLocality=false;locality=e.target.value;allLocalities=false;
-  $('#allLocalities').checked=false;locationHint='';renderSponsors();showLocationHint();reloadFeed();
+  locationHint='';renderSponsors();syncLocalityControls();reloadFeed();
  };
- $('#allLocalities').onchange=e=>{
-  track('reuse_filter_changed',{search_scope:e.target.checked?'all':'locality'});
-  allLocalities=e.target.checked;
-  if(!allLocalities){
-   locality ||= gpsLocality||preferredLocality;
-   $('#browseLocality').value=locality;
-   if(!locality&&useGpsLocality){useGpsLocality=false;void defaultToGps()}
-  }
-  $('#localityChoice').hidden=allLocalities;showLocationHint();reloadFeed();
- };
+ $('#allLocalities').onchange=e=>setAllLocalities(e.target.checked);
+ $('#clearBrowseLocality').onclick=()=>setAllLocalities(true);
  for(const [id,direction] of [['prev',-1],['next',1]])$('#'+id).onclick=()=>{
   page=Math.max(0,page+direction);void feed();$('#reuseScroll').scrollTop=0;
  };
@@ -320,7 +372,7 @@ function clearSeller({focus=true}={}){
  clearOnVisible=false;
  applySeller('');
  $('#reuseScroll').scrollTop=0;
- if(focus)$('#openPreferences')?.focus({preventScroll:true});
+ if(focus)focusBrowsePreferences();
 }
 async function defaultToGps(){
  const detected=await detectLocality(localities,window.WASTE_DATA?.localities||[]);
@@ -375,13 +427,11 @@ function showAllItems(){
  onlyMine=false;
  $('#onlyMyItems').checked=false;
  allLocalities=true;
- $('#allLocalities').checked=true;
- $('#localityChoice').hidden=true;
- showLocationHint();
+ syncLocalityControls();
  renderAccountStatus();
  bypassFilters=true;
  reloadFeed();
- $('#openPreferences').focus({preventScroll:true});
+ focusBrowsePreferences();
 }
 
 function setResultsInfo(open){
@@ -626,7 +676,7 @@ async function showListingSeller(row,item,owned){
    detailsDialog.close();
    applySeller(seller.username,{sellerKey:seller.key});
    $('#reuseScroll').scrollTop=0;
-   $('#openPreferences').focus({preventScroll:true});
+   focusBrowsePreferences();
   };
   row.hidden=false;
  }catch{

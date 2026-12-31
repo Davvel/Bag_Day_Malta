@@ -1,0 +1,4 @@
+v1.1.509 frontend
+Give or Sell has a compact header, a clearer Filter Preference button and an X to restore All localities.
+The browsing controls share the Find a Mass handle and animation. Tap it or pull down on it to reopen the controls.
+Resume with the normal frontend publication. The seller frame and its clear button stay available when the controls fold away.
