@@ -416,7 +416,7 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
  const all=page.locator('#allLocalities');
  const search=page.locator('#listingTitleQuery');
  const searchButton=page.locator('#listingSearch').getByRole('button',{name:'Search',exact:true});
- const mine=page.getByRole('checkbox',{name:'My items',exact:true});
+ const mine=page.getByRole('checkbox',{name:'My Items',exact:true});
  const toggle=page.locator('#browseRibbonToggle');
  const settled=()=>page.waitForFunction(()=>!document.querySelector('#browseRibbon').hasAttribute('data-sliding'));
  assert.equal(await all.isChecked(),true);
@@ -426,23 +426,26 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
  const addBox=await page.getByRole('button',{name:'Add Item',exact:true}).boundingBox();
  const shareBox=await page.getByRole('button',{name:'Share QR',exact:true}).boundingBox();
  const mineBox=await mine.boundingBox();
- const mineText=await page.getByText('My items',{exact:true}).boundingBox();
+ const mineText=await page.locator('.own-listings-text').boundingBox();
  const scopeBox=await page.locator('.all-localities').boundingBox();
  const filtersBox=await page.locator('.preference-results-controls').boundingBox();
  const resultsBox=await page.locator('#resultsSummary').boundingBox();
+ const countBox=await page.locator('#resultCount').boundingBox();
+ const infoButtonBox=await page.locator('#showResultsInfo').boundingBox();
  assert.equal(addBox.y,searchBox.y);
- assert.ok(searchBox.x+searchBox.width<=addBox.x);
+ assert.ok(searchBox.x+searchBox.width<=scopeBox.x);
  assert.equal(addBox.y,scopeBox.y);
- assert.ok(addBox.x+addBox.width<=scopeBox.x);
- assert.ok(mineBox.y>=searchBox.y+searchBox.height&&mineBox.x>mineText.x);
+ assert.ok(scopeBox.x+scopeBox.width<=addBox.x&&addBox.x-scopeBox.x-scopeBox.width<6);
+ assert.equal(addBox.x+addBox.width,shareBox.x+shareBox.width);
+ assert.ok(mineBox.y>=searchBox.y+searchBox.height&&mineBox.x-mineText.x-mineText.width>=4);
  assert.ok(mineBox.x+mineBox.width<=shareBox.x&&mineBox.y>=shareBox.y&&mineBox.y<shareBox.y+shareBox.height);
  assert.ok(scopeBox.height>=44&&shareBox.height>=44);
  assert.equal(filtersBox.x,searchBox.x);
  assert.ok(filtersBox.y>=searchBox.y+searchBox.height&&filtersBox.y-(searchBox.y+searchBox.height)<8);
- assert.equal(resultsBox.x,addBox.x);
- assert.ok(resultsBox.y>=shareBox.y+shareBox.height&&resultsBox.y-(shareBox.y+shareBox.height)<8);
- assert.ok(resultsBox.height<scopeBox.height);
- if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,`listing-all-localities-${theme}-v1.1.514.png`)});
+ assert.equal(resultsBox.x,scopeBox.x);
+ assert.ok(Math.abs((countBox.x+infoButtonBox.x+infoButtonBox.width)/2-resultsBox.x-resultsBox.width/2)<1);
+ assert.ok(Math.abs(countBox.y+countBox.height/2-(shareBox.y+shareBox.height+filtersBox.y+filtersBox.height)/2)<1);
+ if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,`listing-all-localities-${theme}-v1.1.515.png`)});
  await page.locator('#openSort').click();
  const sortBox=await page.locator('#listingSortOptions').boundingBox();
  assert.ok(sortBox.x>=0&&sortBox.x+sortBox.width<=width);
@@ -464,9 +467,10 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
  assert.equal(localityBox.y,addBox.y);
  assert.equal(clearBox.y,addBox.y);
  assert.equal(clearBox.width,44);
- assert.ok(localityBox.x>=addBox.x+addBox.width&&clearBox.x+clearBox.width<=width);
+ assert.equal(localityBox.x,scopeBox.x);
+ assert.ok(clearBox.x+clearBox.width<=addBox.x);
  assert.equal(await locality.evaluate(select=>getComputedStyle(select).textOverflow),'ellipsis');
- if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,`listing-controls-${theme}-v1.1.514.png`)});
+ if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,`listing-controls-${theme}-v1.1.515.png`)});
  await page.getByRole('button',{name:'Show all localities'}).click();
  assert.equal(await all.isChecked(),true);
  assert.equal(await locality.isVisible(),false);
@@ -485,7 +489,7 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
  const pillBox=await toggle.locator('.ribbon-handle').boundingBox();
  assert.ok(labelBox.y>=pillBox.y+pillBox.height);
  assert.ok(Math.abs(labelBox.x+labelBox.width/2-pillBox.x-pillBox.width/2)<1);
- if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,`listing-collapsed-${theme}-v1.1.514.png`)});
+ if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,`listing-collapsed-${theme}-v1.1.515.png`)});
  await showFilters.click();
  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
  await settled();
@@ -517,6 +521,13 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
  assert.equal(await seller.isVisible(),false);
  assert.equal(await page.evaluate(()=>document.activeElement.id),'browseRibbonToggle');
  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+ if(theme==='dark'){
+  await page.setViewportSize({width:768,height:760});
+  await toggle.press('Enter');
+  await settled();
+  await page.getByRole('checkbox',{name:'Show My Items',exact:true}).waitFor();
+  if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,'listing-wide-v1.1.515.png')});
+ }
  assert.deepEqual(errors,[]);
 });
 

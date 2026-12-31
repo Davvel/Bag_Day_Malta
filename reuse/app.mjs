@@ -227,13 +227,13 @@ async function browse({prompt=true,load=true}={}){
    <button class="quiet" type="submit" aria-label="${esc(preferenceText.search)}"><span class="title-search-icon" aria-hidden="true"></span></button>
   </form>
   <div class="listing-top-actions">
-   <button id="give" type="button"><span aria-hidden="true">+</span> Add Item</button>
    <fieldset id="listingScopeFilters" class="locality-filters"><legend class="visually-hidden">Listing scope</legend>
     <div class="listing-scope">
      <label class="check all-localities" ${allLocalities?'':'hidden'}><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities</span></label>
      <div id="localityChoice" ${allLocalities?'hidden':''}><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select><button id="clearBrowseLocality" class="bag-close" type="button" aria-label="Show all localities" title="Show all localities"></button></div>
     </div>
    </fieldset>
+   <button id="give" type="button"><span aria-hidden="true">+</span> Add Item</button>
    <p id="locationHint" class="locality-context" role="status" hidden></p>
   </div>
   <div class="preference-results" lang="${preferences.language}">
@@ -267,7 +267,7 @@ async function browse({prompt=true,load=true}={}){
    <p id="preferencesStorageNotice" class="field-hint" hidden>${esc(preferenceText.storage)}</p>
   </div>
   <div class="listing-account-actions">
-   <label class="check own-listings" lang="${preferences.language}"><span>${esc(preferenceText.onlyMine)}</span><input id="onlyMyItems" type="checkbox" ${onlyMine?'checked':''}></label>
+   <label class="check own-listings" lang="${preferences.language}"><span class="own-listings-text">${preferences.language==='en'?'<span class="own-listings-prefix">Show </span>My Items':esc(preferenceText.onlyMine)}</span><input id="onlyMyItems" type="checkbox" ${onlyMine?'checked':''}></label>
    <button id="shareMyItems" type="button" class="quiet" aria-haspopup="dialog"><span class="share-label">Share QR</span></button>
   </div>
   <div id="resultsSummary" class="results-summary" lang="${preferences.language}" hidden>

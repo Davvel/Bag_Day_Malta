@@ -1,0 +1,4 @@
+v1.1.515 frontend
+Add Item sits at the far right. The locality control stretches between it and search.
+The results count is centered below My Items and Share QR. Show My Items appears when its longer label fits.
+Resume with the normal frontend publication.
