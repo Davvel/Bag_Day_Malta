@@ -1,0 +1,4 @@
+v1.1.508 frontend
+Use saved filters asks before clearing a seller. Confirming returns to normal browsing with saved filters switched off.
+Mobile browser coverage checks both choices, keyboard access, and turning saved filters back on.
+Resume with the normal frontend publication. The two seller clear buttons still restore the prior filter setting.

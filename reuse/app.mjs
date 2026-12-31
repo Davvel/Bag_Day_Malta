@@ -9,7 +9,7 @@ import {sellerSharing} from './seller-sharing.mjs?v=1.1.504';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.507';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.508';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.494';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -154,11 +154,20 @@ async function browse({prompt=true,load=true}={}){
       </div>
      </div>
     </div>
-    <label class="saved-filters-control" for="useSavedFilters">
-     <span>${esc(preferenceText.useSavedFilters)}</span>
-     <input class="visually-hidden" type="checkbox" role="switch" id="useSavedFilters">
-     <span class="saved-filters-track" aria-hidden="true"></span>
-    </label>
+    <div id="savedFiltersControl" class="saved-filters-popover">
+     <label class="saved-filters-control" for="useSavedFilters">
+      <span>${esc(preferenceText.useSavedFilters)}</span>
+      <input class="visually-hidden" type="checkbox" role="switch" id="useSavedFilters" aria-controls="sellerSavedFiltersPrompt">
+      <span class="saved-filters-track" aria-hidden="true"></span>
+     </label>
+     <div id="sellerSavedFiltersPrompt" class="results-info-bubble seller-saved-filters-prompt" role="dialog" aria-labelledby="sellerSavedFiltersQuestion" hidden>
+      <p id="sellerSavedFiltersQuestion">${esc(preferenceText.clearSellerQuestion)}</p>
+      <div class="seller-saved-filters-actions">
+       <button id="confirmSavedFiltersClear" type="button">${esc(preferenceText.clearSeller)}</button>
+       <button id="keepSellerViewing" type="button" class="quiet">${esc(preferenceText.keepViewingSeller)}</button>
+      </div>
+     </div>
+    </div>
    </div>
   </div>
   <p id="preferencesStorageNotice" class="field-hint" hidden>${esc(preferenceText.storage)}</p>
@@ -209,7 +218,14 @@ async function browse({prompt=true,load=true}={}){
   const next={ArrowDown:(current+1)%buttons.length,ArrowUp:(current+buttons.length-1)%buttons.length,Home:0,End:buttons.length-1}[event.key];
   if(next!==undefined){event.preventDefault();buttons[next].focus()}
  };
- $('#useSavedFilters').onchange=event=>{
+ const savedFiltersSwitch=$('#useSavedFilters');
+ savedFiltersSwitch.onclick=event=>{
+  if(!sellerSelection)return;
+  event.preventDefault();
+  const open=$('#sellerSavedFiltersPrompt').hidden;
+  setSavedFiltersPrompt(open,{restoreFocus:!open});
+ };
+ savedFiltersSwitch.onchange=event=>{
   if(event.target.checked&&!hasFilters(preferences.saved)){
    syncResultsMode();
    openFilterPreference();
@@ -217,6 +233,15 @@ async function browse({prompt=true,load=true}={}){
   }
   bypassFilters=!event.target.checked;
   reloadFeed();
+ };
+ $('#keepSellerViewing').onclick=()=>setSavedFiltersPrompt(false,{restoreFocus:true});
+ $('#confirmSavedFiltersClear').onclick=()=>{
+  bypassFilters=true;
+  clearSeller({focus:false});
+  savedFiltersSwitch.focus({preventScroll:true});
+ };
+ $('#savedFiltersControl').onfocusout=event=>{
+  if(!event.currentTarget.contains(event.relatedTarget))setSavedFiltersPrompt(false);
  };
  syncResultsMode();
  $('#onlyMyItems').onchange=event=>{void setOnlyMine(event.target.checked)};
@@ -253,7 +278,10 @@ function syncSellerControls(){
  const active=!!sellerSelection;
  $('#listingScopeFilters').disabled=active;
  $('#openSort').disabled=active;
- $('#useSavedFilters').disabled=active;
+ const toggle=$('#useSavedFilters');
+ if(active)toggle.setAttribute('aria-haspopup','dialog');
+ else toggle.removeAttribute('aria-haspopup');
+ if(!active)setSavedFiltersPrompt(false);
  $('#listingSearch').inert=active;
  $('#listingFrame').classList.toggle('seller-view',active);
  $('#sellerFrameHeader').hidden=!active;
@@ -364,13 +392,26 @@ function setResultsInfo(open){
  button.setAttribute('aria-expanded',String(open));
  if(open)bubble.style.setProperty('--bubble-pointer',`${button.offsetLeft+button.offsetWidth/2}px`);
 }
+function setSavedFiltersPrompt(open,{restoreFocus=false}={}){
+ const bubble=$('#sellerSavedFiltersPrompt');
+ if(!bubble||bubble.hidden===!open)return;
+ bubble.hidden=!open;
+ if(open){
+  setResultsInfo(false);
+  setSortMenu(false);
+  $('#keepSellerViewing').focus({preventScroll:true});
+ }else if(restoreFocus)$('#useSavedFilters').focus({preventScroll:true});
+}
 document.addEventListener('pointerdown',event=>{
  if(!event.target.closest('#showResultsInfo,#listingResultsInfo'))setResultsInfo(false);
  if(!event.target.closest('#listingSort'))setSortMenu(false);
+ if(!event.target.closest('#savedFiltersControl'))setSavedFiltersPrompt(false);
 });
 document.addEventListener('keydown',event=>{
  if(event.key!=='Escape')return;
- if($('#listingSortOptions')?.hidden===false){
+ if($('#sellerSavedFiltersPrompt')?.hidden===false){
+  setSavedFiltersPrompt(false,{restoreFocus:true});
+ }else if($('#listingSortOptions')?.hidden===false){
   setSortMenu(false,true);
  }else if($('#listingResultsInfo')?.hidden===false){
   setResultsInfo(false);

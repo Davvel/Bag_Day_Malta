@@ -871,6 +871,8 @@ body .top.bagday-section-header .section-title strong {
 .saved-filters-control input:checked + .saved-filters-track{background:#89d8a4}
 .saved-filters-control input:checked + .saved-filters-track::before{translate:1.245rem}
 .saved-filters-control input:focus-visible + .saved-filters-track{outline:2px solid #78b4ff;outline-offset:3px}
+.saved-filters-control input[aria-haspopup="dialog"] + .saved-filters-track{opacity:.64}
+.saved-filters-popover{position:relative}
 @media (prefers-reduced-motion: reduce) {
  .saved-filters-track,.saved-filters-track::before{transition:none}
 }
@@ -898,6 +900,10 @@ body .top.bagday-section-header .section-title strong {
  border-top:1px solid var(--row-border);border-left:1px solid var(--row-border);
 }
 .results-info-bubble p,.results-info-bubble ul{margin:0}
+.seller-saved-filters-prompt{inset-inline-start:auto;inset-inline-end:0}
+.seller-saved-filters-prompt::before{inset-inline-start:auto;inset-inline-end:1.55rem}
+.seller-saved-filters-actions{display:flex;flex-wrap:wrap;gap:.35rem;margin-top:.6rem}
+.seller-saved-filters-actions button{flex:1 1 7rem;min-height:44px;padding:.4rem;font-size:.8rem}
 .results-info-bubble ul{margin-block-start:.4rem;padding-inline-start:1.05rem}
 .results-info-bubble p + p,.results-info-bubble ul + p{margin-block-start:.4rem}
 #noFilterMatches{font-weight:750;margin-block-end:.35rem}
@@ -996,8 +1002,7 @@ body .top.bagday-section-header .section-title strong {
 #shareMyItems{display:flex;align-items:center;justify-content:center;gap:.3rem;color:var(--ink);background:var(--soft);border-color:var(--row-border)}
 #shareMyItems svg{flex:none;width:1rem;height:1rem}
 #shareMyItems.share-signed-out{background:#606970;border-color:#8b949b;color:#fff}
-#listingScopeFilters:disabled,#listingSearch[inert],.saved-filters-control:has(#useSavedFilters:disabled),.ordinary-preference-fields[inert]{opacity:.64}
-.saved-filters-control:has(#useSavedFilters:disabled){cursor:default}
+#listingScopeFilters:disabled,#listingSearch[inert],.ordinary-preference-fields[inert]{opacity:.64}
 .ordinary-preference-fields{display:grid;gap:.55rem}
 .seller-filter-divider{display:flex;align-items:center;gap:.55rem;color:var(--ink);font-size:.67rem;font-weight:750;margin:.25rem 0}
 .seller-filter-divider::before,.seller-filter-divider::after{content:'';flex:1;background:#fff;height:1px}

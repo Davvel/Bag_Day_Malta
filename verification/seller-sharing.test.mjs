@@ -22,7 +22,7 @@ before(async()=>{browser=await chromium.launch({headless:true,
  ...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:process.platform==='win32'?{channel:'msedge'}:{})})});
 after(()=>browser?.close());
 
-async function setup(t,{signed=true,theme='dark',width=390,now=new Date(),matches={A:matchId}}={}){
+async function setup(t,{signed=true,theme='dark',width=390,now=new Date(),matches={A:matchId},extraMarketplace=false}={}){
  const context=await browser.newContext({viewport:{width,height:760},serviceWorkers:'block',reducedMotion:'reduce'});
  t.after(()=>context.close());
  const state={owner:signed?'owner':null,available:true,shareChecks:0,lookups:[],delay:0,shareError:false,
@@ -62,7 +62,8 @@ async function setup(t,{signed=true,theme='dark',width=390,now=new Date(),matche
   const json=(data,status=200)=>route.fulfill({status,headers,json:data});
   if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
   if(path==='/reuse/me')return state.owner?json({user:{user_id:state.owner},contributor:{display_name:'David',status:'APPROVED'},items:[{...marketplace,status:'LIVE',revision:1}],listing_limit:3}):json({},401);
-  if(path==='/public/reuse/feed-preferences.json')return json({format_version:1,feature:'reuse-public-json-v1',revision:1,items:[marketplace],localities});
+  if(path==='/public/reuse/feed-preferences.json')return json({format_version:1,feature:'reuse-public-json-v1',revision:1,
+   items:extraMarketplace?[marketplace,makeItem('paid-market','Paid marketplace item','Z',5)]:[marketplace],localities});
   if(/^\/(?:public\/)?reuse\/items\/[^/]+\/seller$/.test(path))return json({seller:state.itemSeller});
   if(path==='/public/community-adverts')return json({format_version:1,locality_targeting:true,maximum_sponsor_positions:3,items:[]});
   if(path==='/public/reuse/seller-items'){
@@ -298,6 +299,54 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} se
  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
  await header.getByRole('button',{name:'Clear seller'}).click();
  await page.getByText('General feed item',{exact:true}).waitFor();
+ assert.deepEqual(errors,[]);
+});
+
+for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} saved filters switch confirms leaving seller view`,async t=>{
+ const {page,errors}=await setup(t,{theme,width,extraMarketplace:true});
+ await page.goto(site+'/reuse/?seller='+sellerKey);
+ const sellerHeader=page.locator('#sellerFrameHeader');
+ await page.locator('#feed .item-row').nth(9).waitFor();
+ await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ const saved=page.getByRole('switch',{name:'Use saved filters'});
+ const label=page.locator('label[for="useSavedFilters"]');
+ const bubble=page.getByRole('dialog',{name:'You’re viewing one seller. Clear seller view?'});
+ const keep=bubble.getByRole('button',{name:'Keep viewing'});
+ const clear=bubble.getByRole('button',{name:'Clear seller'});
+
+ assert.equal(await saved.isChecked(),true);
+ assert.equal(await saved.isEnabled(),true);
+ if(theme==='dark')await label.click();
+ else {await saved.focus();await saved.press('Space')}
+ await bubble.waitFor();
+ assert.equal(await saved.isChecked(),true);
+ assert.equal(await keep.evaluate(el=>document.activeElement===el),true);
+ const box=await bubble.boundingBox();
+ assert.ok(box.x>=0&&box.x+box.width<=width);
+ if(process.env.BAGDAY_QA_OUTPUT)await page.screenshot({path:resolve(process.env.BAGDAY_QA_OUTPUT,`saved-filters-confirm-${theme}-v1.1.508.png`)});
+ await keep.click();
+ await bubble.waitFor({state:'hidden'});
+ assert.equal(await sellerHeader.isVisible(),true);
+ assert.equal(await saved.isChecked(),true);
+
+ await label.click();
+ await keep.press('Escape');
+ await bubble.waitFor({state:'hidden'});
+ assert.equal(await saved.evaluate(el=>document.activeElement===el),true);
+ await label.click();
+ await clear.click();
+ await bubble.waitFor({state:'hidden'});
+ await sellerHeader.waitFor({state:'hidden'});
+ const paid=page.getByText('Paid marketplace item',{exact:true});
+ await paid.waitFor();
+ assert.equal(await saved.isChecked(),false);
+ assert.equal(await saved.evaluate(el=>document.activeElement===el),true);
+
+ await label.click();
+ await paid.waitFor({state:'hidden'});
+ assert.equal(await saved.isChecked(),true);
+ assert.equal(await sellerHeader.isVisible(),false);
+ assert.equal(await bubble.isVisible(),false);
  assert.deepEqual(errors,[]);
 });
 
