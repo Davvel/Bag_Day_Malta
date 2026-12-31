@@ -280,10 +280,8 @@ async function browse({prompt=true,load=true}={}){
     <button id="showAllItems" type="button" hidden>${esc(preferenceText.showAllResults)}</button>
    </div>
   </div>`;
- content.innerHTML=`<div id="myListingsStatus" hidden></div><div id="listingFrame" class="listing-frame">
-  <div id="sellerFrameHeader" class="seller-frame-header" hidden><div class="seller-frame-label"><h2 id="sellerFrameTitle">Seller</h2>
-   <button id="clearSellerFrame" type="button" class="bag-close" aria-label="Clear seller" title="Clear seller"></button></div></div>
-  <div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div></div>`;
+ content.innerHTML=`<div id="myListingsStatus" hidden></div>
+  <div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
  sharing.bind($('#shareMyItems'));
  $('#clearSellerFrame').onclick=()=>clearSeller();
  syncSellerControls();

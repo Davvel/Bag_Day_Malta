@@ -247,6 +247,7 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} se
  const {page,errors}=await setup(t,{theme,width});
  const qr=site+'/reuse/?seller='+sellerKey+'&other=kept';
  const frame=page.locator('#listingFrame'),header=frame.locator('#sellerFrameHeader');
+ const scroll=page.locator('#reuseScroll'),firstCard=page.locator('#feed .reuse-list-card').first();
  const ready=async()=>{
   await header.getByRole('heading',{name:'Seller: davvel'}).waitFor();
   await page.locator('#feed .item-row').nth(9).waitFor();
@@ -255,15 +256,29 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} se
  await ready();
  assert.equal(new URL(page.url()).search,'?other=kept');
  assert.equal(await frame.evaluate(el=>getComputedStyle(el).borderTopStyle),'double');
- if(process.env.BAGDAY_QA_OUTPUT)await page.screenshot({path:resolve(process.env.BAGDAY_QA_OUTPUT,`seller-frame-${theme}-v1.1.507.png`)});
- await page.locator('#reuseScroll').evaluate(el=>{el.scrollTop=270});
- assert.ok(await page.locator('#reuseScroll').evaluate(el=>el.scrollTop>0));
  const headerBox=await header.boundingBox(),scrollBox=await page.locator('#reuseScroll').boundingBox();
- assert.ok(headerBox.y>=scrollBox.y-1&&headerBox.y<scrollBox.y+24);
+ assert.ok(headerBox.y+headerBox.height<=scrollBox.y);
+ assert.ok((await firstCard.boundingBox()).y>=scrollBox.y);
+ if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,`seller-frame-${theme}-v1.1.516.png`)});
+ await scroll.evaluate(el=>{el.scrollTop=35});
+ assert.equal(await scroll.evaluate(el=>el.scrollTop),35);
+ assert.ok((await firstCard.boundingBox()).y<scrollBox.y);
+ assert.equal(await page.evaluate(({x,y})=>Boolean(document.elementFromPoint(x,y)?.closest('#feed')),
+  {x:scrollBox.x+scrollBox.width/2,y:scrollBox.y-1}),false);
+ assert.deepEqual(await header.boundingBox(),headerBox);
+ await scroll.evaluate(el=>{el.scrollTop=270});
+ assert.ok(await scroll.evaluate(el=>el.scrollTop>0));
+ assert.deepEqual(await header.boundingBox(),headerBox);
  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ await page.getByRole('button',{name:'Hide filters'}).click();
+ const foldedHeader=await header.boundingBox(),foldedScroll=await scroll.boundingBox();
+ assert.ok(foldedHeader.y+foldedHeader.height<=foldedScroll.y);
+ assert.ok(foldedScroll.height>scrollBox.height);
+ if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,`seller-frame-folded-${theme}-v1.1.516.png`)});
  await header.getByRole('button',{name:'Clear seller'}).click();
  await header.waitFor({state:'hidden'});
  await page.getByText('General feed item',{exact:true}).waitFor();
+ assert.equal(await scroll.evaluate(el=>el.scrollTop),0);
  assert.equal(await page.locator('#useSavedFilters').isChecked(),true);
 
  await page.goto(qr);

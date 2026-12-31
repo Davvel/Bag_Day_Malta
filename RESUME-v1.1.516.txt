@@ -1,0 +1,4 @@
+v1.1.516 frontend
+The seller badge has its own row above the item scroll viewport.
+The centered badge and clear button stay visible with the filters open or folded.
+Resume with the normal frontend publication.

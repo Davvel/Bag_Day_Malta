@@ -1120,22 +1120,29 @@ body .top.bagday-section-header .section-title strong {
 #sellerQuery{width:100%;font-size:16px;min-height:44px;padding-inline-end:45px}
 #sellerQuery:placeholder-shown{padding-inline-end:.65rem}
 #clearSeller{position:absolute;inset:0 0 0 auto}
+.listing-frame{
+ display:flex;
+ flex:1;
+ flex-direction:column;
+ min-height:0;
+ min-width:0;
+}
 .listing-frame.seller-view{
  --seller-frame-line:color-mix(in srgb,var(--accent) 75%,var(--line));
+ width:min(calc(100% - 24px),calc(var(--shell-width) - 24px));
  border:4px double var(--seller-frame-line);
  border-radius:1rem;
- margin-block:1.5rem .5rem;
+ margin:1.75rem auto .5rem;
  padding:0 .45rem .45rem;
 }
+.seller-view #reuseScroll{padding:0}
+.seller-view #content{padding-top:0}
 .seller-frame-header{
- position:sticky;
- z-index:2;
- top:0;
  display:flex;
+ flex:none;
  justify-content:center;
- margin:-1.5rem -.45rem .45rem;
+ margin:-1.4rem 0 .4rem;
  padding:0 .4rem;
- background:linear-gradient(transparent 50%,var(--bg) 50%);
 }
 .seller-frame-label{
  display:flex;
