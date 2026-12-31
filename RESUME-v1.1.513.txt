@@ -1,0 +1,4 @@
+v1.1.513 frontend
+Give or Sell places Add Item and search at the top, with a compact All localities control and the result count on the left.
+My items and Share QR sit together above the filter box on the right. Share QR opens the existing sticker preview and download.
+Resume with the normal frontend publication.

@@ -5,7 +5,7 @@ import {TITLE_MIN,TITLE_MAX,titleLength,titleSlice} from './title-text.mjs?v=1.1
 import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.252';
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.503';
-import {sellerSharing} from './seller-sharing.mjs?v=1.1.504';
+import {sellerSharing} from './seller-sharing.mjs?v=1.1.513';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
@@ -221,34 +221,25 @@ function showFirstPreferences(){
 }
 async function browse({prompt=true,load=true}={}){
  $('#browseControlsPanel').hidden=false;
- browseControls.innerHTML=`<div class="listing-actions"><button id="give" type="button"><span aria-hidden="true">+</span> List an item</button>
-   <button id="shareMyItems" type="button" class="quiet" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 12H3v9h18v-9h-5M12 16V3m-5 5 5-5 5 5"/></svg><span class="share-label">Share my items</span></button></div>
-  <div class="locality-filters"><fieldset id="listingScopeFilters"><legend class="visually-hidden">Listing scope</legend>
-  <div class="listing-scope">
-   <label class="check all-localities" ${allLocalities?'':'hidden'}><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label>
-   <div id="localityChoice" ${allLocalities?'hidden':''}><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select><button id="clearBrowseLocality" class="bag-close" type="button" aria-label="Show all localities" title="Show all localities"></button></div>
-  </div></fieldset>
-   <div id="resultsSummary" class="results-summary" lang="${preferences.language}" hidden>
-    <p id="resultCount" class="listing-result-count" role="status" aria-atomic="true"></p>
-    <button id="showResultsInfo" class="quiet results-info-button" type="button" aria-label="${esc(preferenceText.resultsInfo)}" aria-controls="listingResultsInfo" aria-expanded="false"><span aria-hidden="true">i</span></button>
-    <div id="listingResultsInfo" class="results-info-bubble" hidden>
-     <p id="noFilterMatches" role="status" hidden>${esc(preferenceText.noFilterMatches)}</p>
-     <div id="resultsInfoDetails"></div>
-     <button id="disableSavedFromInfo" class="results-filter-link" type="button" hidden>${esc(preferenceText.disableSaved)}</button>
-     <button id="showAllItems" type="button" hidden>${esc(preferenceText.showAllResults)}</button>
-    </div>
+ browseControls.innerHTML=`<button id="give" type="button"><span aria-hidden="true">+</span> Add Item</button>
+  <form id="listingSearch" class="item-search" role="search" lang="${preferences.language}" autocomplete="off">
+   <label class="visually-hidden" for="listingTitleQuery">${esc(preferenceText.titleSearch)}</label>
+   <input id="listingTitleQuery" type="search" value="${esc(titleQuery)}" maxlength="80" placeholder="${esc(preferenceText.titleSearch)}">
+   <button class="quiet" type="submit" aria-label="${esc(preferenceText.search)}"><span class="title-search-icon" aria-hidden="true"></span></button>
+  </form>
+  <fieldset id="listingScopeFilters" class="locality-filters"><legend class="visually-hidden">Listing scope</legend>
+   <div class="listing-scope">
+    <label class="check all-localities" ${allLocalities?'':'hidden'}><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities</span></label>
+    <div id="localityChoice" ${allLocalities?'hidden':''}><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select><button id="clearBrowseLocality" class="bag-close" type="button" aria-label="Show all localities" title="Show all localities"></button></div>
+    <p id="locationHint" class="locality-context" role="status" hidden></p>
    </div>
-  </div><p id="locationHint" class="locality-context" role="status" hidden></p>
+  </fieldset>
+  <div class="listing-filter-column">
+   <div class="listing-account-actions">
+    <label class="check own-listings" lang="${preferences.language}"><span>${esc(preferenceText.onlyMine)}</span><input id="onlyMyItems" type="checkbox" ${onlyMine?'checked':''}></label>
+    <button id="shareMyItems" type="button" class="quiet" aria-haspopup="dialog"><span class="share-label">Share QR</span></button>
+   </div>
   <div class="preference-results" lang="${preferences.language}">
-  <div class="listing-query-controls">
-   <div class="listing-search-column">
-    <form id="listingSearch" class="item-search" role="search" autocomplete="off">
-     <label class="visually-hidden" for="listingTitleQuery">${esc(preferenceText.titleSearch)}</label>
-     <input id="listingTitleQuery" type="search" value="${esc(titleQuery)}" maxlength="80" placeholder="${esc(preferenceText.titleSearch)}">
-     <button class="quiet" type="submit" aria-label="${esc(preferenceText.search)}"><span class="title-search-icon" aria-hidden="true"></span></button>
-    </form>
-    <label class="check own-listings"><span>${esc(preferenceText.onlyMine)}</span><input id="onlyMyItems" type="checkbox" ${onlyMine?'checked':''}></label>
-   </div>
    <div class="preference-results-controls">
     <div class="listing-preference-actions">
      <button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span class="filter-preference-label"><span aria-hidden="true">⚙</span> ${esc(preferenceText.filterPreference)}</span><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 3 5 5-5 5"/></svg></button>
@@ -276,9 +267,19 @@ async function browse({prompt=true,load=true}={}){
      </div>
     </div>
    </div>
+   <p id="preferencesStorageNotice" class="field-hint" hidden>${esc(preferenceText.storage)}</p>
+   </div>
   </div>
-  <p id="preferencesStorageNotice" class="field-hint" hidden>${esc(preferenceText.storage)}</p>
- </div>`;
+  <div id="resultsSummary" class="results-summary" lang="${preferences.language}" hidden>
+   <p id="resultCount" class="listing-result-count" role="status" aria-atomic="true"></p>
+   <button id="showResultsInfo" class="quiet results-info-button" type="button" aria-label="${esc(preferenceText.resultsInfo)}" aria-controls="listingResultsInfo" aria-expanded="false"><span aria-hidden="true">i</span></button>
+   <div id="listingResultsInfo" class="results-info-bubble" hidden>
+    <p id="noFilterMatches" role="status" hidden>${esc(preferenceText.noFilterMatches)}</p>
+    <div id="resultsInfoDetails"></div>
+    <button id="disableSavedFromInfo" class="results-filter-link" type="button" hidden>${esc(preferenceText.disableSaved)}</button>
+    <button id="showAllItems" type="button" hidden>${esc(preferenceText.showAllResults)}</button>
+   </div>
+  </div>`;
  content.innerHTML=`<div id="myListingsStatus" hidden></div><div id="listingFrame" class="listing-frame">
   <div id="sellerFrameHeader" class="seller-frame-header" hidden><div class="seller-frame-label"><h2 id="sellerFrameTitle">Seller</h2>
    <button id="clearSellerFrame" type="button" class="bag-close" aria-label="Clear seller" title="Clear seller"></button></div></div>

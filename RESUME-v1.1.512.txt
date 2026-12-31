@@ -1,0 +1,4 @@
+v1.1.512 frontend
+Show filters sits centered below the folded Give or Sell arrow and moves with it during the hint.
+The label and arrow are both part of the same button.
+Resume with the normal frontend publication.

@@ -46,9 +46,9 @@ export function sellerSharing({dialog,request,signIn,notice}){
  function updateButton(){
   if(!button)return;
   button.classList.toggle('share-signed-out',!owner);
-  button.setAttribute('aria-label',owner?'Share my items':'Share my items. Sign in to share your items');
+  button.setAttribute('aria-label',owner?'Share QR':'Share QR. Sign in to share your items');
   button.setAttribute('aria-busy',String(!!pending));
-  button.querySelector('.share-label').textContent=pending?'Checking items…':'Share my items';
+  button.querySelector('.share-label').textContent=pending?'Checking…':'Share QR';
  }
 
  function close(){
