@@ -20,6 +20,7 @@ import {detectLocality,matchLocality} from './location.mjs?v=1.1.252';
 import {createNextStepHint} from './next-step-hint.mjs?v=1.1.486';
 const $=s=>document.querySelector(s),content=$('#content'),loginDialog=$('#signinDialog'),itemDialog=$('#itemDialog'),detailsDialog=$('#detailsDialog');
 const browseRibbon=$('#browseRibbon'),browseRibbonToggle=$('#browseRibbonToggle');
+const browseControlsPanel=$('#browseControlsPanel');
 let localities=[],me=null,locality='',preferredLocality='',allLocalities=true,gpsLocality='',useGpsLocality=true,page=0,loading=false,afterLogin=null,feedRequest=0,locationHint='';
 let sponsorKey='';
 let bypassFilters=false, catalogueReady=false, homeListingLocality='';
@@ -144,16 +145,16 @@ function scheduleRibbonHint(){
  if(!browseRibbon.inert||browseRibbonToggle.closest('[hidden]')||document.hidden||ribbonReducedMotion.matches)return;
  if(ribbonEntryHintPending&&!document.querySelector('dialog[open]')){
   ribbonEntryHintPending=false;
-  browseRibbonToggle.classList.add('peeking');
+  browseControlsPanel.classList.add('ribbon-peeking');
  }
  ribbonHintTimer=setTimeout(()=>{
   scheduleRibbonHint();
   if(!ribbonPointer&&!document.querySelector('dialog[open], :active')){
-   browseRibbonToggle.classList.add('peeking');
+   browseControlsPanel.classList.add('ribbon-peeking');
   }
  },ribbonHintInterval);
 }
-function stopRibbonHint(){browseRibbonToggle.classList.remove('peeking')}
+function stopRibbonHint(){browseControlsPanel.classList.remove('ribbon-peeking')}
 document.addEventListener('close',()=>{
  if(ribbonEntryHintPending)scheduleRibbonHint();
 },true);
@@ -172,8 +173,8 @@ window.addEventListener('pageshow',event=>{
  if(browseRibbon.inert)scheduleRibbonHint();
  else void setBrowseRibbonFolded(true);
 });
-browseRibbonToggle.addEventListener('animationend',event=>{
- if(event.animationName==='ribbon-peek')stopRibbonHint();
+browseControlsPanel.addEventListener('animationend',event=>{
+ if(event.animationName==='browse-ribbon-peek')stopRibbonHint();
 });
 async function setBrowseRibbonFolded(folded){
  if(folded===browseRibbon.inert)return;
@@ -283,7 +284,7 @@ async function browse({prompt=true,load=true}={}){
  content.innerHTML=`<div id="myListingsStatus" hidden></div>
   <div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
  browseRibbonToggle.lang=preferences.language;
- $('#browseControlsPanel').hidden=false;
+ browseControlsPanel.hidden=false;
  sharing.bind($('#shareMyItems'));
  $('#clearSellerFrame').onclick=()=>{
   if(sellerSelection){clearSeller();return}

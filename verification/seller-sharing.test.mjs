@@ -415,16 +415,26 @@ test('the closed filter handle bounces on entry, refresh, and every twenty secon
  const {page,errors}=await setup(t,{reducedMotion:'no-preference',mockClock:true});
  const toggle=page.locator('#browseRibbonToggle');
  const ribbon=page.locator('#browseRibbon');
- const peek=page.locator('#browseRibbonToggle.peeking');
+ const peek=page.locator('#browseControlsPanel.ribbon-peeking');
  await page.goto(site+'/reuse/');
  await page.getByText('General feed item',{exact:true}).waitFor();
  const firstRow=await page.locator('#browsePrimary').boundingBox();
  await peek.waitFor();
- const motion=await toggle.locator('.ribbon-handle').evaluate(handle=>{
-  const {effect}=handle.getAnimations().find(animation=>animation.animationName==='ribbon-peek');
-  return [effect.getKeyframes()[1].transform,effect.getTiming().iterations];
+ const motion=await peek.evaluate(async panel=>{
+  const animation=panel.getAnimations().find(value=>value.animationName==='browse-ribbon-peek');
+  animation.pause();
+  await animation.ready;
+  const handle=panel.querySelector('.ribbon-handle');
+  const positions=time=>{
+   animation.currentTime=time;
+   return [panel.getBoundingClientRect().bottom,handle.getBoundingClientRect().top];
+  };
+  const start=positions(0),dip=positions(450);
+  animation.play();
+  const {duration,iterations}=animation.effect.getTiming();
+  return [dip[0]-start[0],dip[1]-start[1],duration,iterations];
  });
- assert.deepEqual(motion,['translateY(15px)',3]);
+ assert.deepEqual(motion,[10,10,1000,2]);
  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
  assert.equal(await ribbon.evaluate(panel=>panel.inert),true);
  assert.equal(await ribbon.evaluate(panel=>panel.getBoundingClientRect().height),0);
@@ -452,7 +462,7 @@ test('reduced motion skips the filter handle hint',async t=>{
  await page.getByText('General feed item',{exact:true}).waitFor();
  assert.equal(await page.locator('#browseRibbonToggle').getAttribute('aria-expanded'),'false');
  await page.clock.fastForward(40_000);
- assert.equal(await page.locator('#browseRibbonToggle.peeking').count(),0);
+ assert.equal(await page.locator('#browseControlsPanel.ribbon-peeking').count(),0);
 });
 
 test('saved preference controls appear on save, count active groups, and persist when switched off',async t=>{
@@ -533,6 +543,7 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
  const shareBox=await page.getByRole('button',{name:'Share QR',exact:true}).boundingBox();
  const mineBox=await mine.boundingBox();
  const mineText=await page.locator('.own-listings-text').boundingBox();
+ const mineControl=await page.locator('.own-listings').boundingBox();
  const scopeBox=await page.locator('.all-localities').boundingBox();
  const filtersBox=await page.locator('.preference-results-controls').boundingBox();
  const resultsBox=await page.locator('#resultsSummary').boundingBox();
@@ -543,6 +554,8 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
  assert.equal(addBox.y,scopeBox.y);
  assert.ok(scopeBox.x+scopeBox.width<=addBox.x&&addBox.x-scopeBox.x-scopeBox.width<6);
  assert.equal(addBox.x+addBox.width,shareBox.x+shareBox.width);
+ assert.deepEqual([addBox.x,addBox.width,addBox.height],[shareBox.x,shareBox.width,shareBox.height]);
+ assert.deepEqual([scopeBox.x,scopeBox.width,scopeBox.height],[mineControl.x,mineControl.width,mineControl.height]);
  assert.ok(mineBox.y>=searchBox.y+searchBox.height&&mineBox.x-mineText.x-mineText.width>=4);
  assert.ok(mineBox.x+mineBox.width<=shareBox.x&&mineBox.y>=shareBox.y&&mineBox.y<shareBox.y+shareBox.height);
  assert.ok(scopeBox.height>=44&&shareBox.height>=44);
