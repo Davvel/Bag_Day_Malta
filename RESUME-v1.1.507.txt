@@ -1,0 +1,4 @@
+v1.1.507 frontend
+Seller results have a double frame with a sticky seller label and one-tap clear. Filter Preference clears the seller in one tap too.
+Mobile browser verification covers both clear buttons, restoring filters, fresh QR visits, refresh, and simulated app resume.
+Resume with the normal frontend publication. Device verification of an installed app resuming remains pending.

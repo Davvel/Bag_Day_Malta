@@ -101,6 +101,8 @@ test('seller searches preserve disabled filters, release stale banners and clear
  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
  await page.locator('#onlyMyItems').check();
  await page.locator('#allLocalities').uncheck();
+ await page.locator('label[for="useSavedFilters"]').click();
+ assert.equal(await page.locator('#useSavedFilters').isChecked(),false);
  const openPreferences=async()=>{
   await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
   await page.locator('#openPreferences').click();
@@ -146,11 +148,12 @@ test('seller searches preserve disabled filters, release stale banners and clear
  await apply();
  await openPreferences();
  await panel.getByRole('button',{name:'Clear seller'}).click();
- assert.equal(await panel.locator('#ordinaryPreferenceFields').evaluate(e=>e.disabled),false);
- await apply();
+ await panel.waitFor({state:'hidden'});
  await page.getByText('General feed item',{exact:true}).waitFor();
  assert.equal(await page.locator('#onlyMyItems').isChecked(),true);
  assert.equal(await page.locator('#allLocalities').isChecked(),false);
+ assert.equal(await page.locator('#useSavedFilters').isEnabled(),true);
+ assert.equal(await page.locator('#useSavedFilters').isChecked(),false);
  state.delay=0;
  await page.goto(site+'/reuse/?seller='+sellerKey+'&other=kept');
  await page.locator('#feed .item-row').nth(9).waitFor();
@@ -198,7 +201,7 @@ for(const [theme,width,signed] of [['dark',390,true],['light',320,false]])test(`
  await page.locator('#feed .item-row').nth(9).waitFor();
  assert.deepEqual(state.lookups.at(-1).body,{value:sellerKey,link:true});
  assert.equal(new URL(page.url()).searchParams.get('other'),'kept');
- assert.equal(new URL(page.url()).searchParams.get('seller'),sellerKey);
+ assert.equal(new URL(page.url()).searchParams.has('seller'),false);
  assert.deepEqual(errors,[]);
 });
 
@@ -225,11 +228,76 @@ test('ordinary carousel cache refresh handles legacy metadata, duplicate IDs and
  assert.equal(await page.locator('[data-sponsor-id="B"]').count(),0);
  assert.equal(state.lookups.length,sellerRequests);
  await page.reload();
+ await page.getByText('General feed item',{exact:true}).waitFor();
+ await count(2);
+ await page.goto(site+'/reuse/?seller='+sellerKey);
+ await page.locator('#feed .item-row').nth(9).waitFor();
  await count(1);
  assert.equal(state.manifestRequests,3);
  state.exportUnavailable=true;
  await dailyRefresh(3);
  await count(2);
+ assert.deepEqual(errors,[]);
+});
+
+for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} seller frame stays visible and clears in one tap`,async t=>{
+ const {page,errors}=await setup(t,{theme,width});
+ const qr=site+'/reuse/?seller='+sellerKey+'&other=kept';
+ const frame=page.locator('#listingFrame'),header=frame.locator('#sellerFrameHeader');
+ const ready=async()=>{
+  await header.getByRole('heading',{name:'Seller: davvel'}).waitFor();
+  await page.locator('#feed .item-row').nth(9).waitFor();
+ };
+ await page.goto(qr);
+ await ready();
+ assert.equal(new URL(page.url()).search,'?other=kept');
+ assert.equal(await frame.evaluate(el=>getComputedStyle(el).borderTopStyle),'double');
+ if(process.env.BAGDAY_QA_OUTPUT)await page.screenshot({path:resolve(process.env.BAGDAY_QA_OUTPUT,`seller-frame-${theme}-v1.1.507.png`)});
+ await page.locator('#reuseScroll').evaluate(el=>{el.scrollTop=270});
+ assert.ok(await page.locator('#reuseScroll').evaluate(el=>el.scrollTop>0));
+ const headerBox=await header.boundingBox(),scrollBox=await page.locator('#reuseScroll').boundingBox();
+ assert.ok(headerBox.y>=scrollBox.y-1&&headerBox.y<scrollBox.y+24);
+ await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ await header.getByRole('button',{name:'Clear seller'}).click();
+ await header.waitFor({state:'hidden'});
+ await page.getByText('General feed item',{exact:true}).waitFor();
+ assert.equal(await page.locator('#useSavedFilters').isChecked(),true);
+
+ await page.goto(qr);
+ await ready();
+ await page.reload();
+ await page.getByText('General feed item',{exact:true}).waitFor();
+ assert.equal(await header.isVisible(),false);
+
+ await page.goto(qr);
+ await ready();
+ await page.evaluate(()=>{
+  for(const hidden of [true,false]){
+   Object.defineProperty(document,'hidden',{configurable:true,value:hidden});
+   document.dispatchEvent(new Event('visibilitychange'));
+  }
+  delete document.hidden;
+ });
+ await header.waitFor({state:'hidden'});
+ await page.getByText('General feed item',{exact:true}).waitFor();
+
+ if(theme==='dark'){
+  await page.goto(qr);
+  await ready();
+  await page.evaluate(()=>{
+   window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+   window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+  });
+  await header.waitFor({state:'hidden'});
+  await page.getByText('General feed item',{exact:true}).waitFor();
+ }
+
+ await page.goto(site+'/reuse/?seller=obsolete');
+ await page.getByText('No available items found for this seller.').waitFor();
+ assert.equal(await header.isVisible(),true);
+ await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ await header.getByRole('button',{name:'Clear seller'}).click();
+ await page.getByText('General feed item',{exact:true}).waitFor();
  assert.deepEqual(errors,[]);
 });
 
@@ -240,7 +308,7 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} sh
  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
  await page.locator('#openPreferences').click();
  if(process.env.BAGDAY_QA_OUTPUT)await page.screenshot({path:resolve(process.env.BAGDAY_QA_OUTPUT,`seller-filter-${theme}-v1.1.504.png`)});
- await page.locator('#preferencesDialog .bag-close').click();
+ await page.locator('#preferencesDialog').getByRole('button',{name:'Close preferences',exact:true}).click();
  const button=page.locator('#shareMyItems'),dialog=page.locator('#sellerShareDialog');
  assert.equal(await button.evaluate(e=>e.classList.contains('share-signed-out')),true);
  assert.equal(await page.locator('html').getAttribute('data-theme'),theme);

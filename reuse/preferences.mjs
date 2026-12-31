@@ -97,7 +97,7 @@ export function createPreferences(dialog, onSave, seller) {
      <label for="sellerQuery">Seller</label><div class="seller-search-field">
       <input id="sellerQuery" type="text" placeholder="Exact username or mobile number" maxlength="100"
        autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" value="${esc(initialSeller)}">
-      <button id="clearSeller" type="button" class="quiet" aria-label="Clear seller" hidden>×</button></div>`:''}
+      <button id="clearSeller" type="button" class="bag-close" aria-label="Clear seller" hidden></button></div>`:''}
     ${storageUnavailable?`<p class="notice">${esc(copy.storage)}</p>`:''}
    </div>
    <footer class="form-actions preferences-actions">
@@ -106,7 +106,7 @@ export function createPreferences(dialog, onSave, seller) {
    </footer></form>`;
   const form = dialog.querySelector('form');
   fill(form, saved);
-  dialog.querySelector('.bag-close').onclick = close;
+  dialog.querySelector('.bagday-dialog-header .bag-close').onclick = close;
   form.querySelector('[data-dismiss]').onclick = close;
   const reset = form.querySelector('[data-reset]');
   if (reset) reset.onclick = () => fill(form,defaults());
@@ -121,7 +121,10 @@ export function createPreferences(dialog, onSave, seller) {
     clear.hidden=!sellerField.value;
    };
    sellerField.oninput=update;
-   clear.onclick=()=>{sellerField.value='';update();sellerField.focus()};
+   clear.onclick=()=>{
+    if(initialSeller){seller.clear();return}
+    sellerField.value='';update();sellerField.focus();
+   };
    update();
   }
   form.onsubmit = event => {

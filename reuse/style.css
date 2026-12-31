@@ -996,7 +996,8 @@ body .top.bagday-section-header .section-title strong {
 #shareMyItems{display:flex;align-items:center;justify-content:center;gap:.3rem;color:var(--ink);background:var(--soft);border-color:var(--row-border)}
 #shareMyItems svg{flex:none;width:1rem;height:1rem}
 #shareMyItems.share-signed-out{background:#606970;border-color:#8b949b;color:#fff}
-#listingScopeFilters:disabled,#listingSearch[inert],#useSavedFilters:disabled~.saved-filters-track,.ordinary-preference-fields[inert]{opacity:.64}
+#listingScopeFilters:disabled,#listingSearch[inert],.saved-filters-control:has(#useSavedFilters:disabled),.ordinary-preference-fields[inert]{opacity:.64}
+.saved-filters-control:has(#useSavedFilters:disabled){cursor:default}
 .ordinary-preference-fields{display:grid;gap:.55rem}
 .seller-filter-divider{display:flex;align-items:center;gap:.55rem;color:var(--ink);font-size:.67rem;font-weight:750;margin:.25rem 0}
 .seller-filter-divider::before,.seller-filter-divider::after{content:'';flex:1;background:#fff;height:1px}
@@ -1004,7 +1005,38 @@ body .top.bagday-section-header .section-title strong {
 .seller-search-field{position:relative;min-width:0}
 #sellerQuery{width:100%;font-size:16px;min-height:44px;padding-inline-end:45px}
 #sellerQuery:placeholder-shown{padding-inline-end:.65rem}
-#clearSeller{position:absolute;inset:0 0 0 auto;width:44px;height:44px;padding:0;background:transparent;border-color:transparent;font-size:1.55rem;font-weight:500}
+#clearSeller{position:absolute;inset:0 0 0 auto}
+.listing-frame.seller-view{
+ --seller-frame-line:color-mix(in srgb,var(--accent) 75%,var(--line));
+ border:4px double var(--seller-frame-line);
+ border-radius:1rem;
+ margin-block:1.5rem .5rem;
+ padding:0 .45rem .45rem;
+}
+.seller-frame-header{
+ position:sticky;
+ z-index:2;
+ top:0;
+ display:flex;
+ justify-content:center;
+ margin:-1.5rem -.45rem .45rem;
+ padding:0 .4rem;
+ background:linear-gradient(transparent 50%,var(--bg) 50%);
+}
+.seller-frame-label{
+ display:flex;
+ align-items:center;
+ gap:.2rem;
+ max-width:100%;
+ min-width:0;
+ padding-inline:.8rem .1rem;
+ border:1px solid var(--seller-frame-line);
+ border-radius:1.5rem;
+ background:var(--panel);
+ color:var(--ink);
+}
+.seller-frame-label h2{margin:0;min-width:0;overflow-wrap:anywhere;font-size:clamp(.9rem,4vw,1.08rem);line-height:1.2}
+.seller-view .empty{padding-inline:.4rem}
 #sellerShareDialog{width:min(25rem,calc(100% - 24px));padding:0}
 .seller-share-body{display:grid;justify-items:center;gap:.65rem}
 .seller-share-qr{display:block;width:min(100%,19rem);max-height:54dvh;height:auto;object-fit:contain}
