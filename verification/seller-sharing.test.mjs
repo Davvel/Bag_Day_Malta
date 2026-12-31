@@ -9,7 +9,8 @@ const site='https://bagday.test';
 const sellerKey='seller-0123456789abcdef01234567';
 const png=readFileSync(resolve(root,'icons/icon-192.png'));
 const qr=process.env.BAGDAY_TEST_QR?readFileSync(process.env.BAGDAY_TEST_QR).toString('base64'):png.toString('base64');
-const empty={items:[],total:0,seller:null,banner:null};
+const matchId='a'.repeat(64);
+const empty={items:[],total:0,seller:null,sponsor_match_id:null};
 const localities=[{locality_id:'Z',name:'Żejtun'},{locality_id:'K',name:'Kalkara'}];
 const submitted_at=new Date().toISOString(),delete_at=new Date(Date.now()+86400000).toISOString();
 const makeItem=(item_id,title,locality_id,asking_price=0)=>({item_id,title,asking_price,locality_id,submitted_at,delete_at,
@@ -21,10 +22,11 @@ before(async()=>{browser=await chromium.launch({headless:true,
  ...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:process.platform==='win32'?{channel:'msedge'}:{})})});
 after(()=>browser?.close());
 
-async function setup(t,{signed=true,theme='dark',width=390}={}){
+async function setup(t,{signed=true,theme='dark',width=390,now=new Date(),matches={A:matchId}}={}){
  const context=await browser.newContext({viewport:{width,height:760},serviceWorkers:'block',reducedMotion:'reduce'});
  t.after(()=>context.close());
- const state={owner:signed?'owner':null,available:true,shareChecks:0,lookups:[],delay:0,shareError:false,banner:true};
+ const state={owner:signed?'owner':null,available:true,shareChecks:0,lookups:[],delay:0,shareError:false,
+  matches,version:'v',manifestRequests:0,exportUnavailable:false};
  await context.addInitScript(({theme})=>{
   localStorage.setItem('bag-day-appearance-v1',theme);
   localStorage.setItem('bag-day-analytics-consent-v1','denied');
@@ -39,13 +41,19 @@ async function setup(t,{signed=true,theme='dark',width=390}={}){
   const contentType={'.html':'text/html','.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml'}[extname(file)];
   try{return await route.fulfill({body:readFileSync(file),contentType})}catch{return route.fulfill({status:404})}
  });
- const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Malta',year:'numeric',month:'2-digit'}).formatToParts(new Date());
+ const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Malta',year:'numeric',month:'2-digit'}).formatToParts(now);
  const month=Number(date.find(part=>part.type==='month').value),year=Number(date.find(part=>part.type==='year').value);
  const sponsorExport='https://bagday-sponsor-export.davvel.workers.dev';
  await context.route(sponsorExport+'/**',route=>{
   const url=new URL(route.request().url());
-  if(url.pathname==='/current.json')return route.fulfill({json:{format_version:1,version:'v',sponsor_count:2,slot_count:2,sponsors_url:'/exports/v/sponsors.csv',sponsor_slots_url:'/exports/v/sponsor_slots.csv'}});
-  if(url.pathname.endsWith('sponsors.csv'))return route.fulfill({body:'SponsorID,SponsorName,DisplayText,ImageURL,URL\nA,Local Sponsor,Local advert,,https://example.test/local\nB,Other Sponsor,Other advert,,https://example.test/other\n'});
+  if(url.pathname==='/current.json'){
+   state.manifestRequests++;
+   if(state.exportUnavailable)return route.fulfill({status:503});
+   const prefix=`/exports/${state.version}/`;
+   return route.fulfill({json:{format_version:1,version:state.version,sponsor_count:2,slot_count:2,
+    sponsors_url:prefix+'sponsors.csv',sponsor_slots_url:prefix+'sponsor_slots.csv',...(state.matches?{sponsor_match_ids:state.matches}:{})}});
+  }
+  if(url.pathname.endsWith('sponsors.csv'))return route.fulfill({body:`SponsorID,SponsorName,DisplayText,ImageURL,URL\nA,Local Sponsor,Local advert,${site}/icons/icon-192.png,https://example.test/local\nB,Other Sponsor,Other advert,${site}/icons/icon-192.png,https://example.test/other\n`});
   return route.fulfill({body:`Month,Year,Locality,Slot,SponsorID\n${month},${year},Żejtun,1,A\n${month},${year},Żejtun,2,B\n`});
  });
  const headers={'Access-Control-Allow-Origin':site,'Access-Control-Allow-Credentials':'true','Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'GET,POST,OPTIONS'};
@@ -62,10 +70,7 @@ async function setup(t,{signed=true,theme='dark',width=390}={}){
    const match=[sellerKey,'davvel','35699123456'].includes(body.value.toLowerCase());
    const delay=state.delay;
    if(delay)await new Promise(r=>setTimeout(r,delay));
-   return json(match?{items:sellerItems,total:sellerItems.length,seller:{username:'davvel'},banner:state.banner?{
-    id:'SHOP',sponsorName:'David Ironmonger',displayText:'David’s bargains',imageURL:site+'/icons/icon-192.png',
-    url:'https://example.test/shop',locality:'Kalkara',month,year,position:1,expires_at:Date.now()+86400000
-   }:null}:empty).catch(()=>{});
+   return json(match?{items:sellerItems,total:sellerItems.length,seller:{username:'davvel'},sponsor_match_id:matchId}:empty).catch(()=>{});
   }
   if(path==='/reuse/seller-share'){
    const owner=state.owner,available=state.available,failed=state.shareError;
@@ -82,6 +87,7 @@ async function setup(t,{signed=true,theme='dark',width=390}={}){
   initialize(options){window.fixtureSignIn=options.callback},renderButton(target){const button=document.createElement('button');
   button.textContent='Continue with Google';button.onclick=()=>window.fixtureSignIn({credential:'fixture'});target.append(button)}}}}` }));
  const page=await context.newPage(),errors=[];
+ await page.clock.setFixedTime(now);
  page.on('pageerror',error=>errors.push(error.message));
  page.setDefaultTimeout(6000);
  return {page,state,errors};
@@ -113,8 +119,9 @@ test('seller searches preserve disabled filters, release stale banners and clear
  await page.locator('#feed .item-row').nth(9).waitFor();
  assert.equal(await page.locator('#listingScopeFilters').evaluate(e=>e.disabled),true);
  assert.equal(await page.locator('#listingSearch').evaluate(e=>e.inert),true);
- await page.locator('[data-sponsor-id="SHOP"]').waitFor();
- assert.equal(await page.locator('.sponsor-slide').count(),1);
+ await page.waitForFunction(()=>document.querySelector('#sponsorPanel').dataset.carouselCount==='1');
+ assert.equal(await page.locator('[data-sponsor-id="A"]').count(),1);
+ assert.equal(state.manifestRequests,1);
  await openPreferences();
  await seller.fill('cancelled');
  await panel.getByRole('button',{name:'Cancel',exact:true}).click();
@@ -123,12 +130,13 @@ test('seller searches preserve disabled filters, release stale banners and clear
  assert.equal(await seller.inputValue(),'DAVVEL');
  await seller.fill('dav');
  await apply();
- await page.locator('[data-sponsor-id="SHOP"]').waitFor({state:'detached'});
+ await page.waitForFunction(()=>document.querySelector('#sponsorPanel').dataset.carouselCount==='2');
  await page.getByText('No available items found for this seller.').waitFor();
  await openPreferences();
  await seller.fill('35699123456');
  await apply();
  await page.locator('#feed .item-row').nth(9).waitFor();
+ await page.waitForFunction(()=>document.querySelector('#sponsorPanel').dataset.carouselCount==='1');
  assert.ok(state.lookups.every(lookup=>!lookup.url.includes('9912')));
  state.delay=350;
  await openPreferences();
@@ -155,6 +163,37 @@ test('seller searches preserve disabled filters, release stale banners and clear
  await openPreferences();
  assert.equal(await seller.inputValue(),'');
  assert.equal(state.shareChecks,0);
+ assert.deepEqual(errors,[]);
+});
+
+test('ordinary carousel cache refresh handles legacy metadata, duplicate IDs and stale exports',async t=>{
+ const now=new Date('2026-11-10T12:00:00Z');
+ const {page,state,errors}=await setup(t,{now,matches:null});
+ await page.goto(site+'/reuse/?seller='+sellerKey);
+ await page.locator('#feed .item-row').nth(9).waitFor();
+ const count=async value=>page.waitForFunction(n=>document.querySelector('#sponsorPanel').dataset.carouselCount===n,String(value));
+ await count(2);
+ const sellerRequests=state.lookups.length;
+ const dailyRefresh=async day=>{
+  await page.clock.setFixedTime(new Date(now.getTime()+day*86400000+10));
+  await page.evaluate(()=>window.BAG_DAY_SPONSORS.refresh());
+ };
+ state.version='v2';state.matches={A:matchId,B:matchId};
+ await page.evaluate(()=>window.BAG_DAY_SPONSORS.refresh());
+ assert.equal(state.manifestRequests,1);
+ await dailyRefresh(1);
+ await count(2);
+ state.version='v3';state.matches={A:matchId};
+ await dailyRefresh(2);
+ await count(1);
+ assert.equal(await page.locator('[data-sponsor-id="B"]').count(),0);
+ assert.equal(state.lookups.length,sellerRequests);
+ await page.reload();
+ await count(1);
+ assert.equal(state.manifestRequests,3);
+ state.exportUnavailable=true;
+ await dailyRefresh(3);
+ await count(2);
  assert.deepEqual(errors,[]);
 });
 

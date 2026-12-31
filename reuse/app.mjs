@@ -256,7 +256,7 @@ function applySeller(value,{unchanged=false,preferencesChanged=false}={}){
  if(!unchanged){
   sellerInput=value;
   sellerSelection=value?{value,link:false}:null;
-  window.BAG_DAY_SPONSORS?.setSellerBanner?.(null);
+  window.BAG_DAY_SPONSORS?.setSellerMatchId?.(null);
   const current=new URL(location.href);
   if(current.searchParams.has('seller')){
    current.searchParams.delete('seller');
@@ -434,7 +434,7 @@ async function feed({quiet=false}={}){
    }
    const username=data.seller?.username;
    if(selection.link)sellerInput=username||'Seller link';
-   window.BAG_DAY_SPONSORS?.setSellerBanner?.(data.banner);
+   window.BAG_DAY_SPONSORS?.setSellerMatchId?.(data.sponsor_match_id);
    const owned=new Map((me?.items||[]).filter(item=>item.status==='LIVE').map(item=>[item.item_id,item]));
    const renderKey=JSON.stringify(['seller',username,data.total,page,data.items]);
    if(quiet&&lastFeedRenderKey===renderKey)return;
@@ -477,7 +477,7 @@ async function feed({quiet=false}={}){
   renderFeedItems(items,owned,emptyHtml,{quiet,offset:data.offset,total:data.total});
  }catch{
   if(requestNumber!==feedRequest||!target.isConnected)return;
-  window.BAG_DAY_SPONSORS?.setSellerBanner?.(null);
+  window.BAG_DAY_SPONSORS?.setSellerMatchId?.(null);
   lastFeedRenderKey='';summary.hidden=true;$('#filteredItemsNote').hidden=true;setResultsInfo(false);$('#prev').hidden=true;$('#next').hidden=true;
   target.innerHTML=`<div class="empty" lang="${preferences.language}"><h3>${esc(preferenceText.error)}</h3><button id="retryFeed" type="button">${esc(preferenceText.retry)}</button></div>`;
   $('#retryFeed').onclick=()=>{void feed()};
@@ -1177,9 +1177,6 @@ new MutationObserver(sizeDock).observe(sponsorPanel,{attributes:true,attributeFi
 new MutationObserver(sizeDock).observe(itemDialog,{attributes:true,attributeFilter:['open']});
 if(window.ResizeObserver)new ResizeObserver(sizeDock).observe(sponsorDock);
 window.addEventListener('bag-day-sponsors-ready',sizeDock);window.addEventListener('resize',sizeDock);
-window.addEventListener('bag-day-sponsors-ready',()=>{
- if(!document.hidden&&sellerSelection&&$('#feed')&&!sellerLookup)void feed({quiet:true});
-});
 const viewport=window.visualViewport;
 function keepWizardFieldVisible(){
  const field=document.activeElement,form=itemDialog.querySelector('#itemForm');
@@ -1199,7 +1196,7 @@ function refreshVisibleState(){
 window.addEventListener('pagehide',()=>{
  feedRequest++;
  sellerLookup?.abort();sellerLookup=null;
- window.BAG_DAY_SPONSORS?.setSellerBanner?.(null);
+ window.BAG_DAY_SPONSORS?.setSellerMatchId?.(null);
  sharing.reset();
 });
 window.addEventListener('pageshow',event=>{

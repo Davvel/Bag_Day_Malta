@@ -1,0 +1,4 @@
+v1.1.505 frontend with API v1.1.88 and sponsor exporter v1.1.1
+Give or Sell pins a unique matching sponsor from the existing carousel cache.
+Browser tests covered seller selection, cached matches, ambiguity, stale data and the normal refresh cycle.
+Resume with BagDay-Sponsor-Cache-Handover-v1.1.505.md for the PowerShell handover and live checks.

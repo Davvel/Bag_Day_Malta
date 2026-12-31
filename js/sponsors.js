@@ -47,7 +47,8 @@
       });
   }
   let sponsorRows=[],slotRows=[],councilRows=[],last=null,sponsorStale=false,publicationVersion=null,lastExportError=null;
-  let sellerBanner=null,pinRequest=null,pinExpiry=0;
+  let sellerMatchId=null,failedPinArtwork=null,sponsorMatchIds=new Map();
+  const validMatchId=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
   function sponsorDate(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Malta',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const get=type=>parts.find(p=>p.type===type).value;return new Date(get('year')+'-'+get('month')+'-'+get('day')+'T00:00:00Z');}
   const link=(text,url,cls)=>{const a=document.createElement('a');a.textContent=text;a.href=url;a.className=cls;a.target='_blank';a.rel='noopener noreferrer sponsored';return a;};
   const panelState=new Map();
@@ -60,14 +61,19 @@
     if(entry.imageURL){
       const image=document.createElement('img');image.alt=entry.displayText;image.className='sponsor-banner';
       const candidates=bannerURLs(entry.imageURL);let candidate=0;
-      image.onerror=()=>{candidate++;if(candidate<candidates.length){image.src=candidates[candidate];return}a.classList.remove('sponsor-link-image');a.replaceChildren(label)};
+      image.onerror=()=>{
+        candidate++;
+        if(candidate<candidates.length){image.src=candidates[candidate];return}
+        a.classList.remove('sponsor-link-image');a.replaceChildren(label);
+        if(entry.sellerPin&&a.isConnected&&last){failedPinArtwork=entry.imageURL;render(...last)}
+      };
       a.classList.add('sponsor-link-image');a.replaceChildren(image);
       const hostedGIF=entry.kind==='community'&&new URL(candidates[0]).pathname.match(/^\/api\/v1\/public\/community-banners\/[a-f0-9]{64}\.gif$/);
       if(hostedGIF)image.dataset.communityGif=candidates[0];
       else image.src=candidates[0];
     }
     const placement=window.WASTE_DATA.localities.find(row=>canonical(row[0])===canonical(locality))?.[0];
-    const params=entry.kind==='paid'?{sponsor_id:entry.id,sponsor_name:entry.sponsorName,placement_locality:placement,booking_month:entry.month,booking_year:entry.year,sponsor_slot:entry.position,data_source:entry.sellerPin||!sponsorStale?'live':'saved'}:{community_advert_id:entry.advert_id,placement_locality:placement};
+    const params=entry.kind==='paid'?{sponsor_id:entry.id,sponsor_name:entry.sponsorName,placement_locality:placement,booking_month:entry.month,booking_year:entry.year,sponsor_slot:entry.position,data_source:sponsorStale?'saved':'live'}:{community_advert_id:entry.advert_id,placement_locality:placement};
     const currentParams=()=>({...params,advert_kind:entry.kind,advert_format:a.classList.contains('sponsor-link-image')?'image':'text'});
     const eventPrefix=entry.kind==='paid'?'sponsor':'community';
     const key=entry.kind==='paid'?['sponsor',entry.id,canonical(locality),entry.year,entry.month,entry.position].join(':'):['community',entry.advert_id,canonical(locality),window.BAG_DAY_ADVERT_POLICY.dayKey(today)].join(':');
@@ -108,10 +114,6 @@
     last=[locality,date];
     const council=document.getElementById('councilPanel'),panel=document.getElementById('sponsorPanel');
     if(!panel)return;
-    if(sellerBanner&&sellerBanner.expires_at>Date.now()){
-      renderPlacement(panel,[sellerBanner],'seller',sellerBanner.locality,sponsorDate(),'primary');
-      return;
-    }
     if(council){
     const identitySlot=council.querySelector('#councilIdentity');
     if(identitySlot)council.querySelector('.council-actions')?.remove();
@@ -149,7 +151,8 @@
     const placementKey=canonical(locality);
     const community=snapshot.adverts.filter(a=>!a.locality_ids.length||a.locality_names.some(name=>canonical(name)===placementKey)).map(a=>({...a,id:'COMMUNITY_'+a.advert_id,kind:'community',displayText:a.display_text,imageURL:safeURL(a.banner_url),url:safeURL(a.destination_url)}));
     const dashboard=document.getElementById('dashboard'),plan=window.BAG_DAY_ADVERT_POLICY.plan(paid,community,snapshot.capacity,!!dashboard,new Date(),dashboard?date:null);
-    renderPlacement(panel,plan.primary.entries,plan.primary.mode,locality,today,'primary');
+    const pinned=dashboard?null:sellerPin(plan.primary.entries);
+    renderPlacement(panel,pinned?[{...pinned,sellerPin:true}]:plan.primary.entries,pinned?'seller':plan.primary.mode,locality,today,'primary');
     if(dashboard){
       let upper=document.getElementById('communityPanel');
       if(!upper){upper=document.createElement('section');upper.id='communityPanel';upper.className='sponsor-panel';upper.hidden=true;upper.setAttribute('aria-label','Community');panel.before(upper)}
@@ -157,53 +160,38 @@
       dashboard.dataset.sponsorCount=paid.length||Number(!!plan.primary.entries.length||!!plan.community.length);
     }
   }
-  function setSellerBanner(banner){
+  function sellerPin(entries){
+    if(!sellerMatchId||sponsorStale||Date.now()-lastChecked>=REFRESH_INTERVAL_MS)return null;
+    const matches=[...sponsorMatchIds].filter(([,id])=>id===sellerMatchId);
+    if(matches.length!==1)return null;
+    const id=matches[0][0];
+    return entries.find(entry=>entry.kind==='paid'&&entry.id===id&&entry.imageURL&&entry.imageURL!==failedPinArtwork)||null;
+  }
+  function setSellerMatchId(value){
     if(document.documentElement.dataset.screen!=='reuse')return;
-    if(!banner||banner.expires_at<=Date.now()){
-      pinRequest=null;
-      clearTimeout(pinExpiry);
-      if(sellerBanner){
-        sellerBanner=null;
-        if(last)render(...last);
-        else renderPlacement(document.getElementById('sponsorPanel'),[],'normal','',sponsorDate(),'primary');
-      }
-      return;
-    }
-    const identity=JSON.stringify(banner);
-    if(pinRequest?.identity===identity&&(!pinRequest.failedAt||Date.now()-pinRequest.failedAt<60000))return;
-    setSellerBanner(null);
-    const request={identity};
-    pinRequest=request;
-    const candidates=bannerURLs(banner.imageURL);
-    const artwork=new Image();
-    let candidate=0;
-    artwork.onload=()=>{
-      if(pinRequest!==request||banner.expires_at<=Date.now())return;
-      sellerBanner={...banner,imageURL:candidates[candidate],kind:'paid',sellerPin:true};
-      if(last)render(...last);
-      else renderPlacement(document.getElementById('sponsorPanel'),[sellerBanner],'seller',sellerBanner.locality,sponsorDate(),'primary');
-      const release=()=>{
-        if(pinRequest!==request)return;
-        const remaining=banner.expires_at-Date.now();
-        if(remaining<=0)setSellerBanner(null);
-        else pinExpiry=setTimeout(release,Math.min(remaining,2147483647));
-      };
-      release();
-    };
-    artwork.onerror=()=>{
-      if(pinRequest!==request)return;
-      candidate++;
-      if(candidate<candidates.length)artwork.src=candidates[candidate];
-      else request.failedAt=Date.now();
-    };
-    artwork.src=candidates[0];
+    const id=validMatchId(value)?value:null;
+    if(id===sellerMatchId)return;
+    sellerMatchId=id;
+    failedPinArtwork=null;
+    if(last)render(...last);
   }
   async function load(file){try{if(location.protocol==='file:'){return parseCSV(window.BAG_DAY_LOCAL_FILES?.[file]??'');}const r=await fetch(new URL(file,siteRoot),{cache:'no-cache'});if(!r.ok)throw new Error(r.status);return parseCSV(await r.text());}catch(e){console.warn('Bag Day could not load '+file,e);return [];}}
   const EXPORT_BASE='https://bagday-sponsor-export.davvel.workers.dev';
   const PUBLIC_CACHE_KEY='bag-day-cloudflare-sponsor-pair-v1';
   const REFRESH_INTERVAL_MS=24*60*60*1000;
-  let refreshPromise=null,lastAttempt=0;
-  function saveCheckedPair(){try{localStorage.setItem(PUBLIC_CACHE_KEY,JSON.stringify({format:1,version:publicationVersion,checked_at:Date.now(),sponsors:sponsorRows,slots:slotRows}));}catch(e){console.warn('Public sponsor offline cache unavailable',e);}}
+  let refreshPromise=null,lastAttempt=0,lastChecked=0;
+  function readSponsorMatches(value,sponsors){
+    if(!value||typeof value!=='object'||Array.isArray(value))return new Map();
+    const ids=new Set(sponsors.map(row=>row.sponsorid.trim().toUpperCase()));
+    const matches=Object.entries(value).map(([id,match])=>[id.trim().toUpperCase(),match]);
+    return new Map(matches.filter(([id,match])=>ids.has(id)&&validMatchId(match)));
+  }
+  function saveCheckedPair(){
+    lastChecked=Date.now();
+    try{localStorage.setItem(PUBLIC_CACHE_KEY,JSON.stringify({format:1,version:publicationVersion,checked_at:lastChecked,
+      sponsors:sponsorRows,slots:slotRows,sponsor_match_ids:Object.fromEntries(sponsorMatchIds)}));}
+    catch(e){console.warn('Public sponsor offline cache unavailable',e);}
+  }
   const notify=()=>{if(last)render(...last);window.dispatchEvent(new Event('bag-day-sponsors-ready'));};
   function validatePair(sponsors,slots){
     if(!Array.isArray(sponsors)||!Array.isArray(slots))throw new Error('Invalid sponsor pair');
@@ -214,7 +202,7 @@
   }
   function readExportCSV(text,header){const first=String(text).replace(/^\uFEFF/,'').split(/\r\n|\n|\r/)[0].trim();if(first!==header)throw new Error('Unexpected CSV header');return parseCSV(text);}
   function publicationURL(path,version,file){const u=new URL(path,EXPORT_BASE);if(!/^[A-Za-z0-9_-]+$/.test(version)||u.origin!==EXPORT_BASE||u.pathname!=='/exports/'+version+'/'+file||u.search||u.hash)throw new Error('Unexpected publication URL');return u.href;}
-  function readSavedPair(){try{const saved=JSON.parse(localStorage.getItem(PUBLIC_CACHE_KEY)||'null');if(saved?.format!==1||typeof saved.version!=='string')return;validatePair(saved.sponsors,saved.slots);sponsorRows=saved.sponsors;slotRows=saved.slots;publicationVersion=saved.version;const checked=Number(saved.checked_at);if(Number.isFinite(checked)&&checked>0&&checked<=Date.now()){lastAttempt=checked;}sponsorStale=!(lastAttempt&&Date.now()-lastAttempt<REFRESH_INTERVAL_MS);}catch(e){console.warn('Ignoring invalid saved sponsor data',e);}}
+  function readSavedPair(){try{const saved=JSON.parse(localStorage.getItem(PUBLIC_CACHE_KEY)||'null');if(saved?.format!==1||typeof saved.version!=='string')return;validatePair(saved.sponsors,saved.slots);sponsorRows=saved.sponsors;slotRows=saved.slots;publicationVersion=saved.version;sponsorMatchIds=readSponsorMatches(saved.sponsor_match_ids,sponsorRows);const checked=Number(saved.checked_at);if(Number.isFinite(checked)&&checked>0&&checked<=Date.now()){lastAttempt=lastChecked=checked;}sponsorStale=!(lastChecked&&Date.now()-lastChecked<REFRESH_INTERVAL_MS);}catch(e){console.warn('Ignoring invalid saved sponsor data',e);}}
   async function refresh(force=false){
     if(refreshPromise)return refreshPromise;
     if(!force&&Date.now()-lastAttempt<REFRESH_INTERVAL_MS)return;
@@ -225,12 +213,13 @@
         const m=await fetch(EXPORT_BASE+'/current.json',{cache:'no-cache',credentials:'omit',signal:controller.signal});if(!m.ok)throw new Error('Sponsor manifest HTTP '+m.status);const manifest=await m.json();
         if(manifest.format_version!==1||typeof manifest.version!=='string'||!Number.isInteger(manifest.sponsor_count)||manifest.sponsor_count<0||!Number.isInteger(manifest.slot_count)||manifest.slot_count<0)throw new Error('Invalid sponsor manifest');
         const urls=[publicationURL(manifest.sponsors_url,manifest.version,'sponsors.csv'),publicationURL(manifest.sponsor_slots_url,manifest.version,'sponsor_slots.csv')];
-        if(manifest.version===publicationVersion){saveCheckedPair();sponsorStale=false;lastExportError=null;notify();return;}
+        if(manifest.version===publicationVersion){sponsorMatchIds=readSponsorMatches(manifest.sponsor_match_ids,sponsorRows);saveCheckedPair();sponsorStale=false;lastExportError=null;notify();return;}
         const texts=await Promise.all(urls.map(async url=>{const r=await fetch(url,{cache:'default',credentials:'omit',signal:controller.signal});if(!r.ok)throw new Error('Sponsor CSV HTTP '+r.status);return r.text();}));
         const s=readExportCSV(texts[0],'SponsorID,SponsorName,DisplayText,ImageURL,URL'),b=readExportCSV(texts[1],'Month,Year,Locality,Slot,SponsorID');validatePair(s,b);
         if(s.length!==manifest.sponsor_count||b.length!==manifest.slot_count)throw new Error('CSV row counts differ from manifest');
         // No await between the two assignments: activate only a complete pair.
-        sponsorRows=s;slotRows=b;publicationVersion=manifest.version;sponsorStale=false;lastExportError=null;
+        sponsorRows=s;slotRows=b;publicationVersion=manifest.version;sponsorMatchIds=readSponsorMatches(manifest.sponsor_match_ids,s);
+        failedPinArtwork=null;sponsorStale=false;lastExportError=null;
         saveCheckedPair();
         notify();
       }catch(e){lastExportError=String(e);sponsorStale=!!publicationVersion;console.warn('Cloudflare sponsor refresh failed; retaining last complete pair',e);notify();}
@@ -238,7 +227,7 @@
     })().finally(()=>{refreshPromise=null;});
     return refreshPromise;
   }
-  window.BAG_DAY_SPONSORS={render,setSellerBanner,councilWebsite,parseCSV,bookings,safeURL,bannerURLs,refresh,status:()=>({source:'Cloudflare',version:publicationVersion,saved_data:sponsorStale,last_error:lastExportError})};
+  window.BAG_DAY_SPONSORS={render,setSellerMatchId,councilWebsite,parseCSV,bookings,safeURL,bannerURLs,refresh,status:()=>({source:'Cloudflare',version:publicationVersion,saved_data:sponsorStale,last_error:lastExportError})};
   window.addEventListener('bag-day-community-ready',()=>{if(last)render(...last);window.dispatchEvent(new Event('bag-day-sponsors-ready'))});
   function midnight(){setTimeout(()=>{notify();midnight()},Math.max(1,window.BAG_DAY_ADVERT_POLICY.nextMidnight()-Date.now()+1))}midnight();
   // Council data remains in the existing GitHub-hosted file.
