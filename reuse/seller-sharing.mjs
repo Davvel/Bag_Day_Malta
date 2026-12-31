@@ -41,9 +41,10 @@ async function stickerPng(rawQr,[line1,line2]){
  return canvas.toDataURL('image/png');
 }
 
-export function sellerSharing({dialog,request,signIn,notice}){
- const preview=dialog.querySelector('#sellerShareQr'),download=dialog.querySelector('#sellerShareDownload');
+export function sellerSharing({dialog,previewDialog,request,signIn,notice}){
+ const preview=previewDialog.querySelector('#sellerShareQr'),download=previewDialog.querySelector('#sellerShareDownload');
  const form=dialog.querySelector('#sellerShareLabels'),error=dialog.querySelector('#sellerShareError');
+ const generate=form.querySelector('button[type="submit"]');
  const fields=[form.elements.line1,form.elements.line2];
  let button,owner=null,generation=0,pending=null,displayName='',rawQr=null,previewRevision=0;
  const defaults=()=>[displayName,DEFAULT_LINE_2];
@@ -82,6 +83,7 @@ export function sellerSharing({dialog,request,signIn,notice}){
    download.href=sticker;
    download.download=QR_FILENAME;
    preview.hidden=download.hidden=false;
+   previewDialog.showModal();
   }catch{
    if(revision===previewRevision&&dialog.open)error.hidden=false;
   }
@@ -96,6 +98,7 @@ export function sellerSharing({dialog,request,signIn,notice}){
  }
 
  function close(){
+  if(previewDialog.open)previewDialog.close();
   if(dialog.open)dialog.close();
   rawQr=null;
   clearPreview();
@@ -140,6 +143,13 @@ export function sellerSharing({dialog,request,signIn,notice}){
  }
 
  dialog.querySelector('.bag-close').onclick=close;
+ previewDialog.querySelector('.bag-close').onclick=()=>previewDialog.close();
+ previewDialog.onclose=()=>{
+  if(dialog.open&&!previewDialog.open){
+   clearPreview();
+   generate.focus({preventScroll:true});
+  }
+ };
  dialog.oncancel=event=>{event.preventDefault();close()};
  dialog.onclose=()=>{if(!dialog.open)button?.focus({preventScroll:true})};
  return {setOwner,reset,bind(node){button=node;button.onclick=check;updateButton()}};

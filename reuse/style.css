@@ -238,11 +238,11 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
   height:min(620px, calc(min(var(--usable-height, 100dvh), 100dvh) - var(--sponsor-dock-height) - 24px));
 }
 dialog:is(#signinDialog,.item-details){padding:0}
-:is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,#sellerShareDialog,.item-details)) > .bagday-dialog-header{
+:is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,#sellerShareDialog,#sellerSharePreview,.item-details)) > .bagday-dialog-header{
   --dialog-header-surface:#18374d;
   --dialog-header-divider:var(--line);
 }
-[data-theme="light"] :is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,#sellerShareDialog,.item-details)) > .bagday-dialog-header{--dialog-header-surface:#e5eff6}
+[data-theme="light"] :is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,#sellerShareDialog,#sellerSharePreview,.item-details)) > .bagday-dialog-header{--dialog-header-surface:#e5eff6}
 .wizard-fixed{flex:none;background:var(--panel);border-bottom:1px solid var(--line)}
 .wizard-fixed .bagday-dialog-header{
   grid-template-columns:44px minmax(0,1fr) 44px;
@@ -1172,7 +1172,7 @@ body .top.bagday-section-header .section-title strong {
 }
 .seller-frame-label h2{margin:0;min-width:0;overflow-wrap:anywhere;font-size:clamp(.9rem,4vw,1.08rem);line-height:1.2}
 .seller-view .empty{padding-inline:.4rem}
-#sellerShareDialog{width:min(25rem,calc(100% - 24px));padding:0}
+:is(#sellerShareDialog,#sellerSharePreview){width:min(25rem,calc(100% - 24px));padding:0}
 .seller-share-body{display:grid;justify-items:center;gap:.65rem}
 #sellerShareLabels{width:100%;gap:.6rem}
 .seller-share-label-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.4rem}

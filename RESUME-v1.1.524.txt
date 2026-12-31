@@ -1,0 +1,4 @@
+v1.1.524 frontend
+Generate QR Code opens a separate preview dialog with the sticker and download.
+Closing the preview returns to the editor with both labels intact.
+Resume with normal frontend publication.

@@ -5,7 +5,7 @@ import {TITLE_MIN,TITLE_MAX,titleLength,titleSlice} from './title-text.mjs?v=1.1
 import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.252';
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.503';
-import {sellerSharing} from './seller-sharing.mjs?v=1.1.521';
+import {sellerSharing} from './seller-sharing.mjs?v=1.1.524';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
@@ -41,7 +41,7 @@ let sellerSelection=openedSeller===null?null:{value:/^[a-z][a-z0-9_-]{1,39}$/i.t
 let sellerLookup=null,sellerName='',clearOnVisible=false;
 if(openedSeller!==null)removeSellerFromAddress();
 let accountRequest=0;
-const sharing=sellerSharing({dialog:$('#sellerShareDialog'),request,notice:listingNotice,
+const sharing=sellerSharing({dialog:$('#sellerShareDialog'),previewDialog:$('#sellerSharePreview'),request,notice:listingNotice,
  signIn:()=>signIn(null,'Sign in to share your items.')});
 let disposeItemForm=()=>{};
 const MAX_ASKING_PRICE=9999;

@@ -686,7 +686,8 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} sh
  await button.click();
  await dialog.waitFor();
  assert.equal(state.shareChecks,3);
- const preview=dialog.locator('#sellerShareQr');
+ const previewDialog=page.getByRole('dialog',{name:'QR code preview'});
+ const preview=page.locator('#sellerShareQr');
  const line1=dialog.getByLabel('QR Code Label Line 1'),line2=dialog.getByLabel('QR Code Label Line 2');
  assert.equal(await line1.inputValue(),'David');
  assert.equal(await line2.inputValue(),'Clearance Items');
@@ -695,6 +696,8 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} sh
  await line2.fill('');
  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
  await dialog.getByRole('button',{name:'Generate QR Code'}).click();
+ await previewDialog.waitFor();
+ assert.equal(await dialog.evaluate(el=>el.open),true);
  await preview.waitFor();
  await preview.evaluate(image=>image.decode());
  const sticker=await preview.getAttribute('src');
@@ -706,11 +709,18 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} sh
  assert.equal(await dialog.locator('.bag-close').getAttribute('aria-label'),'Close sharing');
  if(process.env.BAGDAY_QA_OUTPUT)await page.screenshot({path:resolve(process.env.BAGDAY_QA_OUTPUT,`seller-sharing-${theme}-v1.1.521.png`)});
  const downloadEvent=page.waitForEvent('download');
- await dialog.getByRole('link',{name:'Download QR code'}).click();
+ await previewDialog.getByRole('link',{name:'Download QR code'}).click();
  const download=await downloadEvent;
  assert.equal(download.suggestedFilename(),'Bag-Day-Malta-Seller-QR-v1.1.521.png');
  assert.equal(readFileSync(await download.path()).toString('base64'),sticker.split(',')[1]);
  if(process.env.BAGDAY_QA_OUTPUT&&theme==='dark')await download.saveAs(resolve(process.env.BAGDAY_QA_OUTPUT,'seller-sticker-qa-v1.1.521.png'));
+ if(theme==='dark')await previewDialog.getByRole('button',{name:'Close QR preview'}).click();
+ else await page.keyboard.press('Escape');
+ await previewDialog.waitFor({state:'hidden'});
+ assert.equal(await dialog.isVisible(),true);
+ assert.equal(await line1.inputValue(),'David Vella');
+ assert.equal(await line2.inputValue(),'');
+ await page.waitForFunction(()=>document.activeElement?.textContent==='Generate QR Code');
  await dialog.locator('.bag-close').click();
  await page.waitForFunction(()=>document.activeElement?.id==='shareMyItems');
  await button.click();
