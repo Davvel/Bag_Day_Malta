@@ -1,0 +1,4 @@
+v1.1.503 frontend with v1.1.86 API
+Give or Sell now supports exact seller lookup, permanent QR links, eligible sponsor pinning and on-demand seller sharing.
+Edge mobile seller and sharing tests passed in both themes. The generated QR decoded at three sizes.
+Resume with BagDay-Seller-Sharing-Handover-v1.1.503.md for account mapping and live print and delivery checks.

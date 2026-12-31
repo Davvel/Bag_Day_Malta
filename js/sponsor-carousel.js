@@ -20,7 +20,7 @@
     let hovered = false, gesture = null, transition = 0;
     let animations = [], destroyed = false, suppressClickUntil = 0;
     function storedState(){const value=read(session,stateKey);return value?.states?.[key]||value?.latest||value}
-    const saved = storedState();
+    const saved = config.persist === false ? null : storedState();
     if (saved && Date.now() - saved.at < 30 * 60 * 1000 && links.some(a => a.dataset.sponsorId === saved.sponsorId)) {
       index = links.findIndex(a => a.dataset.sponsorId === saved.sponsorId);
       remaining = Math.max(0, Math.min(intervalFor(index), Number(saved.remaining) || intervalFor(index)));
@@ -29,7 +29,7 @@
       const startsCount = config.startCount || count;
       index = config.initialIndex ? config.initialIndex() : (Number.isInteger(starts[key]) ? starts[key] % startsCount : 0);
       remaining = intervalFor(index);
-      write(local, START_KEY, { ...starts, [key]: (index + 1) % startsCount });
+      if(config.persist !== false) write(local, START_KEY, { ...starts, [key]: (index + 1) % startsCount });
     }
 
     const header = document.createElement('div'); header.className = 'sponsor-carousel-header';
@@ -50,6 +50,7 @@
     panel.dataset.carouselCount = String(count); panel.replaceChildren(header, viewport, status);
 
     function save() {
+      if(config.persist === false) return;
       const state = { key, sponsorId: links[index].dataset.sponsorId, remaining: timer ? Math.max(0, deadline - Date.now()) : remaining, at: Date.now() };
       const previous=read(session,stateKey),states={...(previous?.states||{}),[key]:state};
       write(session,stateKey,{latest:state,states:Object.fromEntries(Object.entries(states).slice(-12))});
@@ -136,7 +137,7 @@
     function visibility() { if (document.hidden) { freeze(); settle(); save(); } else sync(); }
     function pagehide() { freeze(); settle(); save(); }
     function pageshow(event) {
-      if (event.persisted) {
+      if (event.persisted && config.persist !== false) {
         const current = storedState(), i = current ? links.findIndex(a => a.dataset.sponsorId === current.sponsorId) : -1;
         if (i >= 0) { freeze(); index = i; remaining = Math.max(0, Math.min(intervalFor(index), Number(current.remaining) || intervalFor(index))); settle(); restartBanner(); updateSlideLabel(); }
       }

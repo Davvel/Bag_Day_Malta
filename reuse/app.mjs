@@ -4,7 +4,8 @@ import {compressListingPhoto} from './listing-photo.mjs?v=1.1.427';
 import {TITLE_MIN,TITLE_MAX,titleLength,titleSlice} from './title-text.mjs?v=1.1.462';
 import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.252';
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
-import {request,esc} from './client.mjs?v=1.1.496';
+import {request,esc} from './client.mjs?v=1.1.503';
+import {sellerSharing} from './seller-sharing.mjs?v=1.1.503';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
@@ -27,6 +28,13 @@ const preferenceText=preferences.copy;
 let lastFeedRenderKey='', offeredRecoveryFor='';
 const endedListings=new Set();
 let onlyMine=false,titleQuery='';
+const openedSeller=new URLSearchParams(location.search).get('seller');
+let sellerInput=openedSeller===null?'':'Seller link';
+let sellerSelection=openedSeller===null?null:{value:/^[a-z][a-z0-9_-]{1,39}$/i.test(openedSeller)?openedSeller:'!',link:true};
+let sellerLookup=null;
+let accountRequest=0;
+const sharing=sellerSharing({dialog:$('#sellerShareDialog'),request,notice:listingNotice,
+ signIn:()=>signIn(null,'Sign in to share your items.')});
 let disposeItemForm=()=>{};
 const MAX_ASKING_PRICE=9999;
 const LISTING_TITLE_EXAMPLES=[
@@ -65,6 +73,7 @@ function listingLimitNotice(restoreFocus){
 }
 function account(){
  const signed=!!me;$('#signin').hidden=signed;$('#signout').hidden=!signed;
+ sharing.setOwner(me?.user.user_id||null);
  if(!signed&&onlyMine){
   onlyMine=false;
   if($('#onlyMyItems'))$('#onlyMyItems').checked=false;
@@ -73,7 +82,17 @@ function account(){
  }
 }
 async function run(fn,button){if(loading)return;loading=true;if(button)button.disabled=true;try{await fn()}catch(e){if(e.status===401){me=null;account()}message(e.message)}finally{loading=false;if(button?.isConnected)button.disabled=false}}
-async function refreshMe(){try{me=await request('/reuse/me')}catch(e){if(e.status===401||e.code==='R17')me=null;else throw e}account()}
+async function refreshMe(){
+ const started=++accountRequest;
+ let current;
+ try{current=await request('/reuse/me')}catch(error){
+  if(started!==accountRequest)return;
+  if(error.status!==401&&error.code!=='R17')throw error;
+ }
+ if(started!==accountRequest)return;
+ me=current||null;
+ account();
+}
 async function signIn(next,reason='Use your Google account to continue.'){setResultsInfo(false);setSortMenu(false);track('reuse_signin_open');afterLogin=next;$('#signinReason').textContent=reason;$('#signinError').hidden=true;$('#googleButton').replaceChildren();loginDialog.showModal();
  try{
   const config=await request('/auth/public/config');
@@ -88,18 +107,21 @@ async function needLogin(next,reason){if(!me)return signIn(next,reason);return n
 function showLocationHint(){const hint=$('#locationHint');if(hint){hint.textContent=locationHint;hint.hidden=allLocalities||!locationHint}}
 function reloadFeed(){page=0;syncResultsMode();void(catalogueReady?feed():start())}
 function showFirstPreferences(){
- if(!preferences.saved.promptSeen&&!detailsDialog.open&&!loginDialog.open&&!itemDialog.open){
+ if(!sellerInput.trim()&&!preferences.saved.promptSeen&&!detailsDialog.open&&!loginDialog.open&&!itemDialog.open){
   setResultsInfo(false);setSortMenu(false);preferences.open({first:true});
  }
 }
 async function browse({prompt=true,load=true}={}){
  browseControls.hidden=false;
- browseControls.innerHTML=`<div class="locality-filters"><label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label>
+ browseControls.innerHTML=`<div class="locality-filters"><fieldset id="listingScopeFilters" class="seller-filter-group"><legend class="visually-hidden">Listing scope</legend>
+ <label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label>
   <div class="listing-scope">
    <label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label>
    <label class="check own-listings" lang="${preferences.language}"><input id="onlyMyItems" type="checkbox" ${onlyMine?'checked':''}><span>${esc(preferenceText.onlyMine)}</span></label>
-  </div>
-  <button id="give" type="button"><span aria-hidden="true">+</span> List an item</button></div><p id="locationHint" class="locality-context" role="status" hidden></p>
+  </div></fieldset>
+  <div class="listing-actions"><button id="give" type="button"><span aria-hidden="true">+</span> List an item</button>
+   <button id="shareMyItems" type="button" class="quiet" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 12H3v9h18v-9h-5M12 16V3m-5 5 5-5 5 5"/></svg><span class="share-label">Share my items</span></button></div>
+  </div><p id="locationHint" class="locality-context" role="status" hidden></p>
   <div class="preference-results" lang="${preferences.language}">
   <div class="listing-query-controls">
    <div class="listing-search-column">
@@ -119,7 +141,7 @@ async function browse({prompt=true,load=true}={}){
     </div>
    </div>
    </div>
-   <div class="preference-results-controls">
+   <div id="listingPreferenceControls" class="preference-results-controls seller-filter-group">
     <div class="listing-preference-actions">
      <button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> ${esc(preferenceText.filterPreference)}</button>
      <div id="listingSort" class="listing-sort">
@@ -139,8 +161,28 @@ async function browse({prompt=true,load=true}={}){
    </div>
   </div>
   <p id="preferencesStorageNotice" class="field-hint" hidden>${esc(preferenceText.storage)}</p>
- </div>`;
+ </div>
+ <div class="seller-filter-divider" aria-hidden="true">OR</div>
+ <form id="sellerSearch" class="seller-filter" role="search" aria-label="Find a seller" autocomplete="off">
+  <label for="sellerQuery">Seller</label>
+  <div class="seller-search-field"><input id="sellerQuery" type="text" placeholder="Exact username or mobile number" maxlength="100"
+    autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" value="${esc(sellerInput)}">
+   <button id="clearSeller" type="button" class="quiet" aria-label="Clear seller" hidden>×</button></div>
+  <button id="applySeller" type="submit" class="quiet" aria-label="Search for seller"><span class="title-search-icon" aria-hidden="true"></span></button>
+ </form>`;
  content.innerHTML=`<div id="myListingsStatus" hidden></div><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
+ sharing.bind($('#shareMyItems'));
+ const sellerField=$('#sellerQuery');
+ sellerField.oninput=()=>editSeller(sellerField.value);
+ $('#clearSeller').onclick=()=>{sellerField.value='';editSeller('');sellerField.focus()};
+ $('#sellerSearch').onsubmit=event=>{
+  event.preventDefault();
+  const value=sellerField.value.trim();
+  if(!value)return;
+  if(!sellerSelection?.link){sellerInput=sellerField.value=value;sellerSelection={value,link:false}}
+  reloadFeed();
+ };
+ syncSellerControls();
  const search=$('#listingTitleQuery');
  $('#listingSearch').onsubmit=event=>{
   event.preventDefault();
@@ -219,6 +261,30 @@ function renderSponsors(){
  const day=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Malta',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const key=chosen.name+'|'+day;if(key===sponsorKey)return;sponsorKey=key;
  window.BAG_DAY_SPONSORS.render(chosen.name,new Date(day+'T00:00:00Z'));
+}
+function syncSellerControls(){
+ const active=!!sellerInput.trim();
+ $('#listingScopeFilters').disabled=active;
+ $('#listingPreferenceControls').inert=active;
+ $('#listingSearch').inert=active;
+ $('#clearSeller').hidden=!sellerInput;
+ $('#applySeller').disabled=!active;
+ renderAccountStatus();
+}
+function editSeller(value){
+ const wasActive=!!sellerInput.trim();
+ sellerInput=value;
+ sellerSelection=null;
+ sellerLookup?.abort();
+ window.BAG_DAY_SPONSORS?.setSellerBanner?.(null);
+ const current=new URL(location.href);
+ if(current.searchParams.has('seller')){
+  current.searchParams.delete('seller');
+  history.replaceState(history.state,'',current);
+ }
+ syncSellerControls();
+ setSortMenu(false);
+ if(wasActive||value.trim())reloadFeed();
 }
 async function defaultToGps(){
  const detected=await detectLocality(localities,window.WASTE_DATA?.localities||[]);
@@ -348,8 +414,22 @@ function syncResultsMode(){
  toggle.checked=hasFilters(preferences.saved)&&!bypassFilters;
 }
 const pageSize=20;
+function renderFeedItems(items,owned,emptyHtml,{quiet,offset,total}){
+ const target=$('#feed'),feedScroll=$('#reuseScroll'),previousScroll=feedScroll.scrollTop;
+ target.innerHTML=items.length?items.map(item=>itemRow(owned.get(item.item_id)||item,owned.has(item.item_id))).join(''):emptyHtml;
+ if(quiet)feedScroll.scrollTop=previousScroll;
+ for(const row of target.querySelectorAll('.item-row')){
+  const item=items.find(i=>i.item_id===row.dataset.itemId);
+  row.onclick=()=>run(async()=>openDetails(item));bindContacts(row.closest('.reuse-list-card'),item);
+  window.BAG_DAY_ANALYTICS?.observe(row,'reuse_item_impression',{has_phone:hasPhone(item)?1:0,has_url:publicURL(item.external_url)?1:0},'reuse:'+item.item_id);
+ }
+ $('#prev').hidden=!page;$('#next').hidden=offset+items.length>=total;
+}
 async function feed({quiet=false}={}){
  const target=$('#feed'),summary=$('#resultsSummary'),requestNumber=++feedRequest;
+ const selection=sellerSelection;
+ sellerLookup?.abort();
+ sellerLookup=null;
  const selected=allLocalities?'':locality;
  if(!quiet){
   summary.hidden=true;$('#filteredItemsNote').hidden=true;setResultsInfo(false);
@@ -357,6 +437,38 @@ async function feed({quiet=false}={}){
   target.innerHTML=`<p class="muted" lang="${preferences.language}">${esc(preferenceText.loading)}</p>`;
  }
  try{
+  if(sellerInput.trim()){
+   if(!selection){
+    lastFeedRenderKey='';
+    target.replaceChildren();
+    return;
+   }
+   const controller=new AbortController();
+   sellerLookup=controller;
+   const lookup=()=>request(`/public/reuse/seller-items?limit=${pageSize}&offset=${page*pageSize}`,{
+    method:'POST',body:selection,signal:controller.signal
+   });
+   let data=await lookup();
+   if(requestNumber!==feedRequest||!target.isConnected)return;
+   if(page&&page*pageSize>=data.total){
+    page=Math.max(0,Math.ceil(data.total/pageSize)-1);
+    data=await lookup();
+    if(requestNumber!==feedRequest||!target.isConnected)return;
+   }
+   const username=data.seller?.username;
+   if(selection.link&&username)sellerInput=$('#sellerQuery').value=username;
+   if(data.total===0&&selection.link)sellerInput=$('#sellerQuery').value='Seller link';
+   window.BAG_DAY_SPONSORS?.setSellerBanner?.(data.banner);
+   const owned=new Map((me?.items||[]).filter(item=>item.status==='LIVE').map(item=>[item.item_id,item]));
+   const renderKey=JSON.stringify(['seller',username,data.total,page,data.items]);
+   if(quiet&&lastFeedRenderKey===renderKey)return;
+   lastFeedRenderKey=renderKey;
+   $('#resultCount').textContent=(username?'Seller: '+username:'Seller filter active')+(data.total?' · '+preferenceText.countAll(data.total):'');
+   $('#showResultsInfo').hidden=true;
+   summary.hidden=false;
+   renderFeedItems(data.items,owned,'<div class="empty"><h3>No available items found for this seller.</h3></div>',{quiet,offset:page*pageSize,total:data.total});
+   return;
+  }
   const published=await loadPublicFeed();
   if(requestNumber!==feedRequest||!target.isConnected)return;
   const now=Date.now();
@@ -381,23 +493,20 @@ async function feed({quiet=false}={}){
   const renderKey=JSON.stringify([data.revision,criteria,allLocalities,selected,titleQuery,onlyMine,filtered,
    sort,data.sort,data.total,total,page,data.items.map(item=>[item.item_id,owned.get(item.item_id)?.revision])]);
   if(quiet&&lastFeedRenderKey===renderKey)return;
+  $('#showResultsInfo').hidden=false;
   lastFeedRenderKey=renderKey;preferenceSummary(data,total,{criteria,selected,filtered});
-  const items=data.items,feedScroll=$('#reuseScroll'),previousScroll=feedScroll.scrollTop;
+  const items=data.items;
   track('reuse_search',{has_search:titleQuery?1:0,search_scope:selected?'locality':'all',result_count:items.length,page_index:page});
-  target.innerHTML=total?items.map(item=>itemRow(owned.get(item.item_id)||item,owned.has(item.item_id))).join(''):
-   `<div class="empty" lang="${preferences.language}"><h3>${esc(preferenceText.empty)}</h3></div>`;
-  if(quiet)feedScroll.scrollTop=previousScroll;
-  for(const row of target.querySelectorAll('.item-row')){
-   const item=items.find(i=>i.item_id===row.dataset.itemId);
-   row.onclick=()=>run(async()=>openDetails(item));bindContacts(row.closest('.reuse-list-card'),item);
-   window.BAG_DAY_ANALYTICS?.observe(row,'reuse_item_impression',{has_phone:hasPhone(item)?1:0,has_url:publicURL(item.external_url)?1:0},'reuse:'+item.item_id);
-  }
-  $('#prev').hidden=!page;$('#next').hidden=data.offset+items.length>=data.total;
+  const emptyHtml=total?'':`<div class="empty" lang="${preferences.language}"><h3>${esc(preferenceText.empty)}</h3></div>`;
+  renderFeedItems(items,owned,emptyHtml,{quiet,offset:data.offset,total:data.total});
  }catch{
   if(requestNumber!==feedRequest||!target.isConnected)return;
+  window.BAG_DAY_SPONSORS?.setSellerBanner?.(null);
   lastFeedRenderKey='';summary.hidden=true;$('#filteredItemsNote').hidden=true;setResultsInfo(false);$('#prev').hidden=true;$('#next').hidden=true;
   target.innerHTML=`<div class="empty" lang="${preferences.language}"><h3>${esc(preferenceText.error)}</h3><button id="retryFeed" type="button">${esc(preferenceText.retry)}</button></div>`;
   $('#retryFeed').onclick=()=>{void feed()};
+ }finally{
+  if(requestNumber===feedRequest)sellerLookup=null;
  }
 }
 
@@ -551,7 +660,7 @@ function renderAccountStatus(){
  const status=$('#myListingsStatus');
  if(!status)return;
  status.replaceChildren();status.hidden=true;
- if(!onlyMine||!me)return;
+ if(sellerInput.trim()||!onlyMine||!me)return;
  const contributor=me.contributor;
  if(contributor?.status==='SUSPENDED'){
   status.hidden=false;
@@ -1054,8 +1163,10 @@ function itemForm(old,reservation){
 loginDialog.addEventListener('cancel',()=>{track('reuse_signin_cancel');afterLogin=null});
 $('#signin').onclick=()=>signIn(reloadFeed);
 $('#signout').onclick=()=>run(async()=>{
+ sharing.reset();
  detailsDialog.close();itemDialog.close();
  await request('/auth/public/logout',{method:'POST',body:{}});
+ accountRequest++;
  try{localStorage.setItem('bag-day-account-refresh',String(Date.now()))}catch{}
  track('reuse_signout');
  me=null;onlyMine=false;
@@ -1064,7 +1175,7 @@ $('#signout').onclick=()=>run(async()=>{
 });
 $('#closeSignin').onclick=()=>{track('reuse_signin_cancel');afterLogin=null;loginDialog.close()};
 async function start(){
- const linked=new URLSearchParams(location.search).get('item');
+ const linked=sellerInput.trim()?null:new URLSearchParams(location.search).get('item');
  const accountLink=location.hash==='#mine'||location.hash==='#join';
  try{
  const [ls]=await Promise.all([request('/public/reuse/localities'),refreshMe()]);
@@ -1075,9 +1186,9 @@ async function start(){
  homeListingLocality=preferredLocality;
  locality=preferredLocality;allLocalities=true;gpsLocality='';useGpsLocality=true;page=0;locationHint='';renderSponsors();
  if(accountLink&&me)onlyMine=true;
- await browse({prompt:!linked&&!accountLink});
+ await browse({prompt:!linked&&!accountLink&&!sellerInput.trim()});
  if(linked){const {items}=await request('/public/reuse/items?'+new URLSearchParams({item_id:linked,limit:'1'}));if(items[0])openDetails(items[0]);else{message('This listing is no longer available.');showFirstPreferences()}}
- if(accountLink&&!me)await setOnlyMine(true);
+ if(accountLink&&!me&&!sellerInput.trim())await setOnlyMine(true);
  }catch{
   if(!$('#feed'))await browse({prompt:!linked&&!accountLink,load:false});
   $('#feed').innerHTML=`<div class="empty" lang="${preferences.language}"><h3>${esc(preferenceText.error)}</h3><button id="retry" type="button">${esc(preferenceText.retry)}</button></div>`;
@@ -1090,6 +1201,9 @@ new MutationObserver(sizeDock).observe(sponsorPanel,{attributes:true,attributeFi
 new MutationObserver(sizeDock).observe(itemDialog,{attributes:true,attributeFilter:['open']});
 if(window.ResizeObserver)new ResizeObserver(sizeDock).observe(sponsorDock);
 window.addEventListener('bag-day-sponsors-ready',sizeDock);window.addEventListener('resize',sizeDock);
+window.addEventListener('bag-day-sponsors-ready',()=>{
+ if(!document.hidden&&sellerSelection&&$('#feed')&&!sellerLookup)void feed({quiet:true});
+});
 const viewport=window.visualViewport;
 function keepWizardFieldVisible(){
  const field=document.activeElement,form=itemDialog.querySelector('#itemForm');
@@ -1100,8 +1214,21 @@ function keepWizardFieldVisible(){
 }
 function fitViewport(){const root=document.documentElement,layout=window.BAG_DAY_VIEWPORT?.layout()||{height:window.innerHeight,width:window.innerWidth,top:0,left:0};root.classList.toggle('short-viewport',layout.height<=450);root.style.setProperty('--usable-height',layout.height+'px');root.style.setProperty('--usable-width',layout.width+'px');root.style.setProperty('--viewport-top',layout.top+'px');root.style.setProperty('--viewport-left',layout.left+'px');sizeDock();requestAnimationFrame(keepWizardFieldVisible)}
 window.addEventListener('resize',fitViewport);if(viewport){viewport.addEventListener('resize',fitViewport);viewport.addEventListener('scroll',fitViewport)}fitViewport();
-function refreshVisibleState(){renderSponsors();refreshDeletionCountdowns();if(!document.hidden&&$('#feed')&&!detailsDialog.open&&!itemDialog.open&&!loginDialog.open&&!preferencesDialog.open&&!filteredItemsDialog.open&&!window.BAG_DAY_VIEWPORT?.gesturesBlocked()&&!document.activeElement?.matches('input,textarea,select'))run(()=>feed({quiet:true}))}window.addEventListener('pageshow',event=>{
+function refreshVisibleState(){
+ renderSponsors();refreshDeletionCountdowns();
+ if(document.hidden||!$('#feed'))return;
+ if(sellerSelection){if(!sellerLookup)void feed({quiet:true});return}
+ if(!detailsDialog.open&&!itemDialog.open&&!loginDialog.open&&!preferencesDialog.open&&!filteredItemsDialog.open&&!$('#sellerShareDialog').open&&!window.BAG_DAY_VIEWPORT?.gesturesBlocked()&&!document.activeElement?.matches('input,textarea,select'))run(()=>feed({quiet:true}));
+}
+window.addEventListener('pagehide',()=>{
+ feedRequest++;
+ sellerLookup?.abort();sellerLookup=null;
+ window.BAG_DAY_SPONSORS?.setSellerBanner?.(null);
+ sharing.reset();
+});
+window.addEventListener('pageshow',event=>{
  if(event.persisted){
+  if(sellerInput.trim()){refreshVisibleState();return}
   const search=$('#listingTitleQuery');
   if(search)search.value='';
   if(bypassFilters||titleQuery){
@@ -1138,5 +1265,9 @@ function markRequiredFields(form){
  }
 }
 
-window.addEventListener('pageshow',()=>refreshMe().catch(e=>message(e.message)));
-window.addEventListener('storage',e=>{if(e.key==='bag-day-account-refresh')refreshMe().then(()=>{renderAccountStatus();reloadFeed()}).catch(e=>message(e.message))});
+window.addEventListener('pageshow',event=>{if(event.persisted)refreshMe().catch(e=>message(e.message))});
+window.addEventListener('storage',e=>{
+ if(e.key!=='bag-day-account-refresh')return;
+ sharing.setOwner(null);
+ refreshMe().then(()=>{renderAccountStatus();reloadFeed()}).catch(e=>message(e.message));
+});
