@@ -102,12 +102,41 @@ async function expandFilters(page){
  await page.waitForFunction(()=>!document.querySelector('#browseRibbon').hasAttribute('data-sliding'));
 }
 
+test('Show all items clears My Items, search, locality, and active saved filters',async t=>{
+ const {page}=await setup(t,{extraMarketplace:true});
+ await page.goto(site+'/reuse/');
+ await page.getByText('General feed item',{exact:true}).waitFor();
+ await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ await expandFilters(page);
+ const mine=page.locator('#onlyMyItems');
+ const saved=page.locator('#useSavedFilters');
+ const search=page.locator('#listingTitleQuery');
+ await mine.check();
+ await page.locator('#allLocalities').uncheck();
+ await search.fill('General');
+ await search.press('Enter');
+ await page.getByRole('button',{name:'About these results'}).click();
+ await page.locator('#listingResultsInfo').getByRole('button',{name:'Show all items'}).click();
+ await page.getByText('Paid marketplace item',{exact:true}).waitFor();
+ assert.equal(await mine.isChecked(),false);
+ assert.equal(await page.locator('#sellerFrameHeader').isVisible(),false);
+ assert.equal(await page.locator('#allLocalities').isChecked(),true);
+ assert.equal(await search.inputValue(),'');
+ assert.equal(await saved.isChecked(),false);
+ assert.equal(await page.locator('#savedFiltersControl').isVisible(),true);
+});
+
 test('seller searches preserve disabled filters, release stale banners and clear permanent links on refresh',async t=>{
  const {page,state,errors}=await setup(t);
  await page.goto(site+'/reuse/?other=kept');
  await page.getByText('General feed item',{exact:true}).waitFor();
  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
  await expandFilters(page);
+ await page.locator('#onlyMyItems').check();
+ await page.locator('#sellerFrameHeader').getByRole('heading',{name:'David',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Clear My Items'}).click();
+ assert.equal(await page.locator('#onlyMyItems').isChecked(),false);
+ assert.equal(await page.locator('#sellerFrameHeader').isVisible(),false);
  await page.locator('#onlyMyItems').check();
  await page.locator('#allLocalities').uncheck();
  await page.locator('label[for="useSavedFilters"]').click();
@@ -191,7 +220,10 @@ for(const [theme,width,signed] of [['dark',390,true],['light',320,false]])test(`
  const seller=dialog.locator('.listing-detail-seller');
  const handle=seller.getByRole('link',{name:'View items by davvel'});
  await handle.waitFor();
- assert.equal((await seller.textContent()).trim(),'Seller: davvel');
+ const otherItems=seller.getByRole('link',{name:'See other items'});
+ assert.equal(await otherItems.getAttribute('href'),await handle.getAttribute('href'));
+ assert.deepEqual(await otherItems.evaluate(el=>[getComputedStyle(el).textDecorationLine,getComputedStyle(el).fontSize]),
+  await handle.evaluate(el=>[getComputedStyle(el).textDecorationLine,getComputedStyle(el).fontSize]));
  assert.match(await dialog.locator('.detail-location').textContent(),/By David.*Żejtun/);
  assert.equal(await dialog.evaluate(el=>el.scrollWidth>el.clientWidth),false);
  assert.equal(new URL(await handle.getAttribute('href')).searchParams.get('seller'),sellerKey);
@@ -206,7 +238,7 @@ for(const [theme,width,signed] of [['dark',390,true],['light',320,false]])test(`
  state.itemSeller={username:'davvel',key:sellerKey};
  await item.click();
  if(signed)await handle.click();
- else await handle.press('Enter');
+ else await otherItems.press('Enter');
  await dialog.waitFor({state:'hidden'});
  await page.locator('#feed .item-row').nth(9).waitFor();
  assert.deepEqual(state.lookups.at(-1).body,{value:sellerKey,link:true});
@@ -379,17 +411,14 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} sa
  assert.deepEqual(errors,[]);
 });
 
-test('the closed filter handle bounces three times every twenty seconds',async t=>{
+test('the closed filter handle bounces on entry, refresh, and every twenty seconds',async t=>{
  const {page,errors}=await setup(t,{reducedMotion:'no-preference',mockClock:true});
  const toggle=page.locator('#browseRibbonToggle');
  const ribbon=page.locator('#browseRibbon');
  const peek=page.locator('#browseRibbonToggle.peeking');
  await page.goto(site+'/reuse/');
  await page.getByText('General feed item',{exact:true}).waitFor();
- await page.clock.fastForward(15_000);
- assert.equal(await peek.count(),0);
  const firstRow=await page.locator('#browsePrimary').boundingBox();
- await page.clock.fastForward(5_000);
  await peek.waitFor();
  const motion=await toggle.locator('.ribbon-handle').evaluate(handle=>{
   const {effect}=handle.getAnimations().find(animation=>animation.animationName==='ribbon-peek');
@@ -401,6 +430,8 @@ test('the closed filter handle bounces three times every twenty seconds',async t
  assert.equal(await ribbon.evaluate(panel=>panel.getBoundingClientRect().height),0);
  assert.deepEqual(await page.locator('#browsePrimary').boundingBox(),firstRow);
  await peek.waitFor({state:'hidden'});
+ await page.clock.fastForward(10_000);
+ assert.equal(await peek.count(),0);
  await page.clock.fastForward(20_000);
  await peek.waitFor();
  await expandFilters(page);
@@ -409,6 +440,8 @@ test('the closed filter handle bounces three times every twenty seconds',async t
  await toggle.click();
  await page.waitForFunction(()=>!document.querySelector('#browseRibbon').hasAttribute('data-sliding'));
  await page.clock.fastForward(20_000);
+ await peek.waitFor();
+ await page.reload();
  await peek.waitFor();
  assert.deepEqual(errors,[]);
 });

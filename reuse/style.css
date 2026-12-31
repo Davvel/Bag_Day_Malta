@@ -384,6 +384,8 @@ dialog.item-details{
 .listing-detail-meta .detail-location{margin:0;justify-content:center}
 .listing-detail-seller{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;font-size:.86rem;color:var(--muted)}
 .listing-detail-seller a{display:inline-flex;align-items:center;min-height:44px;padding-inline:.35rem;color:var(--accent);font-weight:750;text-decoration:underline;text-underline-offset:.16em;overflow-wrap:anywhere;min-width:0}
+.listing-detail-seller-extra{display:inline-flex;align-items:center;white-space:nowrap}
+.listing-detail-seller-extra a{padding-inline:.15rem}
 .listing-detail-reference{display:flex;justify-content:center;align-items:center;gap:.4rem .8rem;flex-wrap:wrap}
 .listing-detail-reference :is(.listing-reference,.detail-expiry){margin:0;font-size:.8rem}
 #endItemConfirm{

@@ -137,11 +137,15 @@ function focusBrowsePreferences(){
 }
 const ribbonHintInterval=20_000;
 const ribbonReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let ribbonHintTimer;
+let ribbonHintTimer,ribbonEntryHintPending=true;
 let ribbonPointer=null,swipedRibbon=false;
 function scheduleRibbonHint(){
  clearTimeout(ribbonHintTimer);
  if(!browseRibbon.inert||browseRibbonToggle.closest('[hidden]')||document.hidden||ribbonReducedMotion.matches)return;
+ if(ribbonEntryHintPending&&!document.querySelector('dialog[open]')){
+  ribbonEntryHintPending=false;
+  browseRibbonToggle.classList.add('peeking');
+ }
  ribbonHintTimer=setTimeout(()=>{
   scheduleRibbonHint();
   if(!ribbonPointer&&!document.querySelector('dialog[open], :active')){
@@ -150,6 +154,9 @@ function scheduleRibbonHint(){
  },ribbonHintInterval);
 }
 function stopRibbonHint(){browseRibbonToggle.classList.remove('peeking')}
+document.addEventListener('close',()=>{
+ if(ribbonEntryHintPending)scheduleRibbonHint();
+},true);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden)stopRibbonHint();
  scheduleRibbonHint();
@@ -160,6 +167,7 @@ ribbonReducedMotion.addEventListener('change',()=>{
 });
 window.addEventListener('pageshow',event=>{
  if(!event.persisted)return;
+ ribbonEntryHintPending=true;
  stopRibbonHint();
  if(browseRibbon.inert)scheduleRibbonHint();
  else void setBrowseRibbonFolded(true);
@@ -269,7 +277,6 @@ async function browse({prompt=true,load=true}={}){
    <div id="listingResultsInfo" class="results-info-bubble" hidden>
     <p id="noFilterMatches" role="status" hidden>${esc(preferenceText.noFilterMatches)}</p>
     <div id="resultsInfoDetails"></div>
-    <button id="disableSavedFromInfo" class="results-filter-link" type="button" hidden>${esc(preferenceText.disableSaved)}</button>
     <button id="showAllItems" type="button" hidden>${esc(preferenceText.showAllResults)}</button>
    </div>
   </div>`;
@@ -277,9 +284,13 @@ async function browse({prompt=true,load=true}={}){
   <div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
  browseRibbonToggle.lang=preferences.language;
  $('#browseControlsPanel').hidden=false;
- scheduleRibbonHint();
  sharing.bind($('#shareMyItems'));
- $('#clearSellerFrame').onclick=()=>clearSeller();
+ $('#clearSellerFrame').onclick=()=>{
+  if(sellerSelection){clearSeller();return}
+  void setOnlyMine(false);
+  $('#reuseScroll').scrollTop=0;
+  (browseRibbon.inert?browseRibbonToggle:$('#onlyMyItems')).focus({preventScroll:true});
+ };
  syncSellerControls();
  const search=$('#listingTitleQuery');
  $('#listingSearch').onsubmit=event=>{
@@ -293,12 +304,6 @@ async function browse({prompt=true,load=true}={}){
  };
  $('#openPreferences').onclick=openFilterPreference;
  $('#showResultsInfo').onclick=()=>{setSortMenu(false);setResultsInfo($('#listingResultsInfo').hidden)};
- $('#disableSavedFromInfo').onclick=()=>{
-  bypassFilters=true;
-  setResultsInfo(false);
-  reloadFeed();
-  $('#useSavedFilters').focus({preventScroll:true});
- };
  $('#showAllItems').onclick=showAllItems;
  bindFilteredItemsPrompt();
  $('#openSort').onclick=()=>{setResultsInfo(false);setSortMenu($('#listingSortOptions').hidden)};
@@ -355,6 +360,7 @@ async function browse({prompt=true,load=true}={}){
  };
  showLocationHint();
  if(prompt)showFirstPreferences();
+ scheduleRibbonHint();
  if(load)await feed();
 }
 function renderSponsors(){
@@ -373,15 +379,19 @@ function syncSellerControls(){
  else toggle.removeAttribute('aria-haspopup');
  if(!active)setSavedFiltersPrompt(false);
  $('#listingSearch').inert=active;
- $('#listingFrame').classList.toggle('seller-view',active);
- $('#sellerFrameHeader').hidden=!active;
- syncSellerHeading();
  renderAccountStatus();
 }
-function syncSellerHeading(){
+function syncListingFrame(){
+ const active=Boolean(sellerSelection||onlyMine);
+ $('#listingFrame').classList.toggle('seller-view',active);
+ $('#sellerFrameHeader').hidden=!active;
  const heading=$('#sellerFrameTitle');
- const title=sellerName?'Seller: '+sellerName:'Seller';
+ const title=sellerSelection?(sellerName?'Seller: '+sellerName:'Seller'):
+  (me?.contributor?.display_name?.trim()||preferenceText.onlyMine);
  if(heading.textContent!==title)heading.textContent=title;
+ const clear=$('#clearSellerFrame');
+ clear.title=sellerSelection?'Clear seller':'Clear My Items';
+ clear.setAttribute('aria-label',clear.title);
 }
 function removeSellerFromAddress({removeItem=false}={}){
  const current=new URL(location.href);
@@ -537,10 +547,8 @@ function preferenceSummary(data,total,{criteria,selected,filtered}){
   ${tips.length?`<ul>${tips.map(tip=>`<li>${esc(tip)}</li>`).join('')}</ul>`:''}
   ${nearest?`<p>${esc(nearest)}</p>`:''}`;
  const canRecover=narrowed&&data.total===0&&total>0;
- const canDisableSaved=filtered&&data.total<total;
- $('#disableSavedFromInfo').hidden=!canDisableSaved;
  $('#noFilterMatches').hidden=!canRecover;
- $('#showAllItems').hidden=!canRecover||canDisableSaved;
+ $('#showAllItems').hidden=!narrowed;
  if(!canRecover){offeredRecoveryFor='';return}
  const filterKey=JSON.stringify([titleQuery,allLocalities,selected,onlyMine,filtered,criteria.offer,criteria.categoryIds,criteria.conditionIds]);
  if(!browseRibbon.inert&&offeredRecoveryFor!==filterKey&&$('#listingSortOptions').hidden&&!document.querySelector('dialog[open]')){
@@ -553,6 +561,7 @@ function preferenceSummary(data,total,{criteria,selected,filtered}){
 function syncResultsMode(){
  const toggle=$('#useSavedFilters');
  if(!toggle)return;
+ syncListingFrame();
  const saved=preferences.saved,hasSavedFilters=hasFilters(saved);
  $('#savedFiltersControl').hidden=!hasSavedFilters;
  toggle.checked=hasSavedFilters&&!bypassFilters;
@@ -602,7 +611,7 @@ async function feed({quiet=false}={}){
    const username=data.seller?.username;
    if(username)sellerName=username;
    if(selection.link)sellerInput=sellerName||'Seller link';
-   syncSellerHeading();
+   syncListingFrame();
    window.BAG_DAY_SPONSORS?.setSellerMatchId?.(data.sponsor_match_id);
    const owned=new Map((me?.items||[]).filter(item=>item.status==='LIVE').map(item=>[item.item_id,item]));
    const renderKey=JSON.stringify(['seller',username,data.total,page,data.items]);
@@ -728,6 +737,14 @@ async function showListingSeller(row,item,owned){
    $('#reuseScroll').scrollTop=0;
    focusBrowsePreferences();
   };
+  const other=document.createElement('a');
+  other.textContent='See other items';
+  other.href=url.href;
+  other.onclick=link.onclick;
+  const extra=document.createElement('span');
+  extra.className='listing-detail-seller-extra';
+  extra.append('(',other,')');
+  row.append(extra);
   row.hidden=false;
  }catch{
   // Seller navigation is optional. The item and its contact or editing controls are still usable.

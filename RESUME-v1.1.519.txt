@@ -1,0 +1,4 @@
+v1.1.519 frontend
+My Items uses the seller frame with your display name and a clear button that unticks the checkbox.
+Item details include a See other items link beside the seller name.
+Resume with normal frontend publication.

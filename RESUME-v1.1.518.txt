@@ -1,0 +1,4 @@
+v1.1.518 frontend
+The closed Filters handle bounces on entry and refresh as soon as the handle is visible.
+The three-bounce hint repeats every 20 seconds while closed and respects reduced motion.
+Resume with normal frontend publication.
