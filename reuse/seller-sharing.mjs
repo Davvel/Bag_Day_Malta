@@ -1,14 +1,15 @@
-const QR_FILENAME='Bag-Day-Malta-Seller-QR-v1.1.504.png';
+const QR_FILENAME='Bag-Day-Malta-Seller-QR-v1.1.521.png';
 const EMPTY_MESSAGE='Add an item to Give or Sell to activate your personal QR code.';
+const DEFAULT_LINE_2='Clearance Items';
 
-async function stickerPng(rawQr){
+async function stickerPng(rawQr,[line1,line2]){
  const image=new Image();
  image.src='data:image/png;base64,'+rawQr;
  await image.decode();
 
  const canvas=document.createElement('canvas');
  canvas.width=1240;
- canvas.height=1580;
+ canvas.height=1710;
  const context=canvas.getContext('2d');
  const panel=(x,y,width,height,radius,color)=>{
   context.beginPath();
@@ -22,26 +23,69 @@ async function stickerPng(rawQr){
   context.fillText(text,620,y,1120);
  };
  context.fillStyle='#fff';
- context.fillRect(0,0,1240,1580);
- panel(16,16,1208,1548,118,'#063c40');
+ context.fillRect(0,0,1240,1710);
+ panel(16,16,1208,1678,118,'#063c40');
  context.textAlign='center';
  context.textBaseline='middle';
- line('Scan QR code for',120,84,'#fff');
- line('Clearance Items',255,146,'#73f192',900);
+ line(line1,101,92,'#fff');
+ line('Scan QR code for',245,84,'#fff');
+ line(line2,385,146,'#73f192',900);
 
- panel(70,344,1100,1100,75,'#fff');
+ panel(70,474,1100,1100,75,'#fff');
  context.save();
  context.clip();
  context.imageSmoothingEnabled=false;
- context.drawImage(image,80,354,1080,1080);
+ context.drawImage(image,80,484,1080,1080);
  context.restore();
- line('Powered by BagDayMalta.eu',1505,64,'#fff');
+ line('Powered by BagDayMalta.eu',1635,64,'#fff');
  return canvas.toDataURL('image/png');
 }
 
 export function sellerSharing({dialog,request,signIn,notice}){
  const preview=dialog.querySelector('#sellerShareQr'),download=dialog.querySelector('#sellerShareDownload');
- let button,owner=null,generation=0,pending=null;
+ const form=dialog.querySelector('#sellerShareLabels'),error=dialog.querySelector('#sellerShareError');
+ const fields=[form.elements.line1,form.elements.line2];
+ let button,owner=null,generation=0,pending=null,displayName='',rawQr=null,previewRevision=0;
+ const defaults=()=>[displayName,DEFAULT_LINE_2];
+ const storageKey=()=>`bagday.reuse.qr-labels.${owner}`;
+ const labels=()=>fields.map(field=>field.value);
+ function fill(values){fields.forEach((field,index)=>{field.value=values[index]})}
+ function savedLabels(){
+  try{
+   const saved=JSON.parse(localStorage.getItem(storageKey()));
+   if(Array.isArray(saved)&&saved.length===2&&saved.every(value=>typeof value==='string'))return saved.map(value=>value.slice(0,80));
+  }catch{}
+  return defaults();
+ }
+ function clearPreview(){
+  previewRevision++;
+  preview.hidden=download.hidden=error.hidden=true;
+  preview.removeAttribute('src');
+  download.removeAttribute('href');
+ }
+ function saveLabels(){
+  if(owner)try{localStorage.setItem(storageKey(),JSON.stringify(labels()))}catch{}
+  clearPreview();
+ }
+ form.oninput=saveLabels;
+ dialog.querySelector('#sellerShareDefaults').onclick=()=>{fill(defaults());saveLabels()};
+ form.onsubmit=async event=>{
+  event.preventDefault();
+  if(!rawQr)return;
+  clearPreview();
+  const revision=previewRevision, values=labels();
+  try{
+   const sticker=await stickerPng(rawQr,values);
+   if(revision!==previewRevision||!dialog.open)return;
+   preview.alt=[values[0],'Scan QR code for',values[1],'Powered by BagDayMalta.eu'].filter(Boolean).join('. ');
+   preview.src=sticker;
+   download.href=sticker;
+   download.download=QR_FILENAME;
+   preview.hidden=download.hidden=false;
+  }catch{
+   if(revision===previewRevision&&dialog.open)error.hidden=false;
+  }
+ };
 
  function updateButton(){
   if(!button)return;
@@ -53,8 +97,8 @@ export function sellerSharing({dialog,request,signIn,notice}){
 
  function close(){
   if(dialog.open)dialog.close();
-  preview.removeAttribute('src');
-  download.removeAttribute('href');
+  rawQr=null;
+  clearPreview();
  }
 
  function reset(){
@@ -65,7 +109,8 @@ export function sellerSharing({dialog,request,signIn,notice}){
   updateButton();
  }
 
- function setOwner(id){
+ function setOwner(id,name){
+  displayName=typeof name==='string'?name.trim().slice(0,80):'';
   if(id===owner)return;
   owner=id;
   reset();
@@ -81,11 +126,8 @@ export function sellerSharing({dialog,request,signIn,notice}){
    const data=await request('/reuse/seller-share',{signal:controller.signal});
    if(started!==generation||data.user_id!==owner)return;
    if(!data.available){notice('Share my items',EMPTY_MESSAGE,()=>button?.focus());return}
-   const sticker=await stickerPng(data.qr_png);
-   if(started!==generation)return;
-   preview.src=sticker;
-   download.href=sticker;
-   download.download=QR_FILENAME;
+   rawQr=data.qr_png;
+   fill(savedLabels());
    dialog.showModal();
   }catch(error){
    if(started!==generation)return;

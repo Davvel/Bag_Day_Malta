@@ -1,0 +1,4 @@
+v1.1.521 frontend
+Share QR opens editable sticker labels with account-specific browser storage and Load Defaults.
+Generate QR Code previews the sticker and Download QR code saves the matching PNG.
+Resume with normal frontend publication.

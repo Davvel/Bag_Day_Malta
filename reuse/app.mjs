@@ -5,7 +5,7 @@ import {TITLE_MIN,TITLE_MAX,titleLength,titleSlice} from './title-text.mjs?v=1.1
 import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.252';
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.503';
-import {sellerSharing} from './seller-sharing.mjs?v=1.1.513';
+import {sellerSharing} from './seller-sharing.mjs?v=1.1.521';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
@@ -80,7 +80,7 @@ function listingLimitNotice(restoreFocus){
 }
 function account(){
  const signed=!!me;$('#signin').hidden=signed;$('#signout').hidden=!signed;
- sharing.setOwner(me?.user.user_id||null);
+ sharing.setOwner(me?.user.user_id||null,me?.contributor?.display_name||me?.user?.display_name);
  if(!signed&&onlyMine){
   onlyMine=false;
   if($('#onlyMyItems'))$('#onlyMyItems').checked=false;
