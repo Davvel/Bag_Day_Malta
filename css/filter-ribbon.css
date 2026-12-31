@@ -36,6 +36,17 @@
   transition: transform 300ms ease;
 }
 [aria-expanded=true] > .ribbon-handle svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: no-preference) {
+  .peeking .ribbon-handle { animation: ribbon-peek 800ms ease-in-out; }
+}
+@keyframes ribbon-peek {
+  40% {
+    transform: translateY(var(--ribbon-peek-distance, 9px));
+    background: color-mix(in srgb, var(--ribbon-chevron, #9be2d1) 17%, var(--ribbon-surface, #102e44));
+    box-shadow: 0 0 7px color-mix(in srgb, var(--ribbon-chevron, #9be2d1) 30%, transparent);
+  }
+  78% { transform: translateY(-1px); }
+}
 @media (prefers-reduced-motion: reduce) {
   .search-ribbon, .ribbon-handle svg { transition: none; }
 }

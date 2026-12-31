@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b1928">
   <meta name="color-scheme" content="dark light">
   <title>Find a Mass · Bag Day Malta</title>
-  <link rel="stylesheet" href="../css/filter-ribbon.css?v=1.1.509">
+  <link rel="stylesheet" href="../css/filter-ribbon.css?v=1.1.511">
   <style>
     :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:dark;--page:#0b1928;--panel:#102e44;--edge:#456076;--ink:#f1f7fc;--muted:#c0d0dc;--mint:#9be2d1;--accent:#37b7c8;--rec:#174a4d;--rec-edge:#5bc6b2}
     :root[data-theme=light]{color-scheme:light;--page:#edf3f9;--panel:#fff;--edge:#a8c0d0;--ink:#17334a;--muted:#526c80;--mint:#146b59;--accent:#278c99;--rec:#e2f5ee;--rec-edge:#4aa88d}
@@ -26,11 +26,6 @@
     @media(prefers-reduced-motion:no-preference){
       .search-criteria:has(.peeking)::before{content:"";position:absolute;inset:auto -1px -1px;height:12px;background:var(--panel);border:inherit;border-top:0;border-radius:0 0 8px 8px;animation:ribbon-edge 800ms ease-in-out}
       @keyframes ribbon-edge{40%{transform:translateY(9px)}}
-      .peeking .ribbon-handle{animation:ribbon-peek 800ms ease-in-out}
-    }
-    @keyframes ribbon-peek{
-      40%{transform:translateY(9px);background:color-mix(in srgb,var(--mint) 17%,var(--panel));box-shadow:0 0 7px color-mix(in srgb,var(--mint) 30%,transparent)}
-      78%{transform:translateY(-1px)}
     }
     .ribbon-toggle:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
     :root[data-theme=dark]{--filter-amber:#c99442;--filter-amber-text:#f2bd6d}

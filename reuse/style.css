@@ -675,6 +675,7 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
 #browseControls{padding:.35rem 7px .75rem}
 #browseRibbon:not([data-folded],[data-sliding]) > .search-ribbon-content{overflow:visible}
 #browseRibbonToggle{
+  --ribbon-peek-distance:15px;
   position:absolute;
   z-index:5;
   left:50%;

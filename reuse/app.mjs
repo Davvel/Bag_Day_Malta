@@ -130,8 +130,52 @@ function setAllLocalities(enabled){
 function focusBrowsePreferences(){
  (browseRibbon.inert?browseRibbonToggle:$('#openPreferences'))?.focus({preventScroll:true});
 }
+const ribbonHintDelay=10_000,ribbonHintCooldown=5*60_000;
+const ribbonHintKey='bagday.reuse.ribbon-hint.last-shown';
+const ribbonReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let ribbonEnteredAt=Date.now(),ribbonHintTimer,ribbonHintShown=false;
+let ribbonPointer=null,swipedRibbon=false;
+function scheduleRibbonHint(){
+ clearTimeout(ribbonHintTimer);
+ if(ribbonHintShown||!browseRibbon.inert||document.hidden||ribbonReducedMotion.matches)return;
+ let lastShown=0;
+ try{lastShown=Number(localStorage.getItem(ribbonHintKey))||0}catch{}
+ const now=Date.now();
+ const due=Math.max(ribbonEnteredAt+ribbonHintDelay,lastShown+ribbonHintCooldown);
+ if(now<due){
+  ribbonHintTimer=setTimeout(scheduleRibbonHint,due-now);
+  return;
+ }
+ if(ribbonPointer||document.querySelector('dialog[open], :active')){
+  ribbonHintTimer=setTimeout(scheduleRibbonHint,1000);
+  return;
+ }
+ ribbonHintShown=true;
+ browseRibbonToggle.classList.add('peeking');
+ try{localStorage.setItem(ribbonHintKey,String(now))}catch{}
+}
+function stopRibbonHint(){browseRibbonToggle.classList.remove('peeking')}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)stopRibbonHint();
+ scheduleRibbonHint();
+});
+ribbonReducedMotion.addEventListener('change',()=>{
+ if(ribbonReducedMotion.matches)stopRibbonHint();
+ scheduleRibbonHint();
+});
+window.addEventListener('pageshow',event=>{
+ if(!event.persisted)return;
+ ribbonEnteredAt=Date.now();
+ ribbonHintShown=false;
+ scheduleRibbonHint();
+});
+browseRibbonToggle.addEventListener('animationend',event=>{
+ if(event.animationName==='ribbon-peek')stopRibbonHint();
+});
 async function setBrowseRibbonFolded(folded){
  if(folded===browseRibbon.inert)return;
+ clearTimeout(ribbonHintTimer);
+ stopRibbonHint();
  if(folded){
   setSortMenu(false);
   setResultsInfo(false);
@@ -144,11 +188,14 @@ async function setBrowseRibbonFolded(folded){
  browseRibbon.toggleAttribute('data-folded',folded);
  const transitions=browseRibbon.getAnimations();
  await Promise.allSettled(transitions.map(transition=>transition.finished));
- if(browseRibbon.hasAttribute('data-folded')===folded)browseRibbon.removeAttribute('data-sliding');
+ if(browseRibbon.hasAttribute('data-folded')===folded){
+  browseRibbon.removeAttribute('data-sliding');
+  scheduleRibbonHint();
+ }
 }
-let ribbonPointer=null,swipedRibbon=false;
 browseRibbonToggle.addEventListener('pointerdown',event=>{
  if(!event.isPrimary||event.button!==0)return;
+ stopRibbonHint();
  swipedRibbon=false;
  ribbonPointer={id:event.pointerId,y:event.clientY};
  browseRibbonToggle.setPointerCapture(event.pointerId);

@@ -1,0 +1,4 @@
+v1.1.511 frontend
+The closed Give or Sell filter handle dips 15 px and springs back without opening the panel.
+The hint starts after 10 seconds, plays once per visit, and has a five-minute browser cooldown. Reduced motion skips it.
+Resume with the normal frontend publication.

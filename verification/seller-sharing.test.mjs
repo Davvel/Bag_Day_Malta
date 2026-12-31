@@ -23,7 +23,7 @@ before(async()=>{browser=await chromium.launch({headless:true,
 after(()=>browser?.close());
 
 async function setup(t,{signed=true,theme='dark',width=390,now=new Date(),matches={A:matchId},extraMarketplace=false,
- reducedMotion='reduce',hasTouch=false}={}){
+ reducedMotion='reduce',hasTouch=false,mockClock=false}={}){
  const context=await browser.newContext({viewport:{width,height:760},serviceWorkers:'block',reducedMotion,hasTouch});
  t.after(()=>context.close());
  const state={owner:signed?'owner':null,available:true,shareChecks:0,lookups:[],delay:0,shareError:false,
@@ -90,7 +90,8 @@ async function setup(t,{signed=true,theme='dark',width=390,now=new Date(),matche
   initialize(options){window.fixtureSignIn=options.callback},renderButton(target){const button=document.createElement('button');
   button.textContent='Continue with Google';button.onclick=()=>window.fixtureSignIn({credential:'fixture'});target.append(button)}}}}` }));
  const page=await context.newPage(),errors=[];
- await page.clock.setFixedTime(now);
+ if(mockClock)await page.clock.install({time:now});
+ else await page.clock.setFixedTime(now);
  page.on('pageerror',error=>errors.push(error.message));
  page.setDefaultTimeout(6000);
  return {page,state,errors};
@@ -350,6 +351,60 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} sa
  assert.equal(await sellerHeader.isVisible(),false);
  assert.equal(await bubble.isVisible(),false);
  assert.deepEqual(errors,[]);
+});
+
+test('the closed filter handle peeks once after ten seconds, with a five-minute cooldown across reloads',async t=>{
+ const {page,errors}=await setup(t,{reducedMotion:'no-preference',mockClock:true});
+ const toggle=page.locator('#browseRibbonToggle');
+ const ribbon=page.locator('#browseRibbon');
+ const lastShown=()=>page.evaluate(()=>localStorage.getItem('bagday.reuse.ribbon-hint.last-shown'));
+ const ready=async()=>{
+  await page.getByText('General feed item',{exact:true}).waitFor();
+  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ };
+ await page.goto(site+'/reuse/');
+ await ready();
+ await toggle.click();
+ assert.equal(await lastShown(),null);
+ await page.clock.fastForward(10_000);
+ await page.locator('#browseRibbonToggle.peeking').waitFor();
+ const distance=await toggle.locator('.ribbon-handle').evaluate(handle=>
+  handle.getAnimations().find(animation=>animation.animationName==='ribbon-peek')?.effect.getKeyframes()[1].transform);
+ assert.equal(distance,'translateY(15px)');
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+ assert.equal(await ribbon.evaluate(panel=>panel.inert),true);
+ assert.equal(await ribbon.evaluate(panel=>panel.getBoundingClientRect().height),0);
+ const first=await lastShown();
+ assert.ok(Number(first)>0);
+ await page.locator('#browseRibbonToggle.peeking').waitFor({state:'hidden'});
+
+ await page.reload();
+ await ready();
+ await toggle.click();
+ await page.clock.fastForward(10_000);
+ assert.equal(await lastShown(),first);
+ assert.equal(await page.locator('#browseRibbonToggle.peeking').count(),0);
+ await toggle.click();
+ await page.clock.fastForward(5*60_000);
+ assert.equal(await lastShown(),first);
+ await toggle.click();
+ await page.locator('#browseRibbonToggle.peeking').waitFor();
+ const second=await lastShown();
+ assert.ok(Number(second)-Number(first)>=5*60_000);
+ await page.clock.fastForward(5*60_000);
+ assert.equal(await lastShown(),second);
+ assert.deepEqual(errors,[]);
+});
+
+test('reduced motion skips the filter handle hint',async t=>{
+ const {page}=await setup(t,{mockClock:true});
+ await page.goto(site+'/reuse/');
+ await page.getByText('General feed item',{exact:true}).waitFor();
+ await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ await page.locator('#browseRibbonToggle').click();
+ await page.clock.fastForward(11_000);
+ assert.equal(await page.locator('#browseRibbonToggle.peeking').count(),0);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('bagday.reuse.ribbon-hint.last-shown')),null);
 });
 
 for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} listing controls fold and clear locality`,async t=>{
