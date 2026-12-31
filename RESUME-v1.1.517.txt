@@ -1,0 +1,4 @@
+v1.1.517 frontend
+Give or Sell opens with the first row visible and the remaining filters folded inside the same border.
+The handle counts active filters and bounces three times every 20 seconds while closed. Saving preferences folds the panel, and the saved-filter switch appears when criteria are saved.
+Resume with normal frontend publication. Seller badges and clearing stay outside the panel.

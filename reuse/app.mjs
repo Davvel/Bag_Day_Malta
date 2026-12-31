@@ -9,7 +9,7 @@ import {sellerSharing} from './seller-sharing.mjs?v=1.1.513';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.510';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.517';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.494';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -18,13 +18,18 @@ import {listingEmojiMatches,listingTitleIcon} from './item-dictionary.mjs?v=1.1.
 import {titleIcons} from './title-icons.mjs?v=1.1.252';
 import {detectLocality,matchLocality} from './location.mjs?v=1.1.252';
 import {createNextStepHint} from './next-step-hint.mjs?v=1.1.486';
-const $=s=>document.querySelector(s),content=$('#content'),browseControls=$('#browseControls'),loginDialog=$('#signinDialog'),itemDialog=$('#itemDialog'),detailsDialog=$('#detailsDialog');
+const $=s=>document.querySelector(s),content=$('#content'),loginDialog=$('#signinDialog'),itemDialog=$('#itemDialog'),detailsDialog=$('#detailsDialog');
 const browseRibbon=$('#browseRibbon'),browseRibbonToggle=$('#browseRibbonToggle');
 let localities=[],me=null,locality='',preferredLocality='',allLocalities=true,gpsLocality='',useGpsLocality=true,page=0,loading=false,afterLogin=null,feedRequest=0,locationHint='';
 let sponsorKey='';
 let bypassFilters=false, catalogueReady=false, homeListingLocality='';
 const preferencesDialog=$('#preferencesDialog'),filteredItemsDialog=$('#filteredItemsDialog');
-const preferences=createPreferences(preferencesDialog,()=>{bypassFilters=false;reloadFeed()}, {value:()=>sellerInput,apply:applySeller,clear:clearSeller});
+const preferences=createPreferences(preferencesDialog,()=>{bypassFilters=false;reloadFeed()}, {
+ value:()=>sellerInput,apply:applySeller,clear:clearSeller
+},()=>{
+ void setBrowseRibbonFolded(true);
+ browseRibbonToggle.focus({preventScroll:true});
+});
 const preferenceText=preferences.copy;
 let lastFeedRenderKey='', offeredRecoveryFor='';
 const endedListings=new Set();
@@ -130,29 +135,19 @@ function setAllLocalities(enabled){
 function focusBrowsePreferences(){
  (browseRibbon.inert?browseRibbonToggle:$('#openPreferences'))?.focus({preventScroll:true});
 }
-const ribbonHintDelay=10_000,ribbonHintCooldown=5*60_000;
-const ribbonHintKey='bagday.reuse.ribbon-hint.last-shown';
+const ribbonHintInterval=20_000;
 const ribbonReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-let ribbonEnteredAt=Date.now(),ribbonHintTimer,ribbonHintShown=false;
+let ribbonHintTimer;
 let ribbonPointer=null,swipedRibbon=false;
 function scheduleRibbonHint(){
  clearTimeout(ribbonHintTimer);
- if(ribbonHintShown||!browseRibbon.inert||document.hidden||ribbonReducedMotion.matches)return;
- let lastShown=0;
- try{lastShown=Number(localStorage.getItem(ribbonHintKey))||0}catch{}
- const now=Date.now();
- const due=Math.max(ribbonEnteredAt+ribbonHintDelay,lastShown+ribbonHintCooldown);
- if(now<due){
-  ribbonHintTimer=setTimeout(scheduleRibbonHint,due-now);
-  return;
- }
- if(ribbonPointer||document.querySelector('dialog[open], :active')){
-  ribbonHintTimer=setTimeout(scheduleRibbonHint,1000);
-  return;
- }
- ribbonHintShown=true;
- browseRibbonToggle.classList.add('peeking');
- try{localStorage.setItem(ribbonHintKey,String(now))}catch{}
+ if(!browseRibbon.inert||browseRibbonToggle.closest('[hidden]')||document.hidden||ribbonReducedMotion.matches)return;
+ ribbonHintTimer=setTimeout(()=>{
+  scheduleRibbonHint();
+  if(!ribbonPointer&&!document.querySelector('dialog[open], :active')){
+   browseRibbonToggle.classList.add('peeking');
+  }
+ },ribbonHintInterval);
 }
 function stopRibbonHint(){browseRibbonToggle.classList.remove('peeking')}
 document.addEventListener('visibilitychange',()=>{
@@ -165,9 +160,9 @@ ribbonReducedMotion.addEventListener('change',()=>{
 });
 window.addEventListener('pageshow',event=>{
  if(!event.persisted)return;
- ribbonEnteredAt=Date.now();
- ribbonHintShown=false;
- scheduleRibbonHint();
+ stopRibbonHint();
+ if(browseRibbon.inert)scheduleRibbonHint();
+ else void setBrowseRibbonFolded(true);
 });
 browseRibbonToggle.addEventListener('animationend',event=>{
  if(event.animationName==='ribbon-peek')stopRibbonHint();
@@ -183,7 +178,6 @@ async function setBrowseRibbonFolded(folded){
  }
  browseRibbon.inert=folded;
  browseRibbonToggle.setAttribute('aria-expanded',String(!folded));
- browseRibbonToggle.setAttribute('aria-label',folded?'Show filters':'Hide filters');
  browseRibbon.setAttribute('data-sliding','');
  browseRibbon.toggleAttribute('data-folded',folded);
  const transitions=browseRibbon.getAnimations();
@@ -220,8 +214,7 @@ function showFirstPreferences(){
  }
 }
 async function browse({prompt=true,load=true}={}){
- $('#browseControlsPanel').hidden=false;
- browseControls.innerHTML=`<form id="listingSearch" class="item-search" role="search" lang="${preferences.language}" autocomplete="off">
+ $('#browsePrimary').innerHTML=`<form id="listingSearch" class="item-search" role="search" lang="${preferences.language}" autocomplete="off">
    <label class="visually-hidden" for="listingTitleQuery">${esc(preferenceText.titleSearch)}</label>
    <input id="listingTitleQuery" type="search" value="${esc(titleQuery)}" maxlength="80" placeholder="${esc(preferenceText.titleSearch)}">
    <button class="quiet" type="submit" aria-label="${esc(preferenceText.search)}"><span class="title-search-icon" aria-hidden="true"></span></button>
@@ -235,8 +228,8 @@ async function browse({prompt=true,load=true}={}){
    </fieldset>
    <button id="give" type="button"><span aria-hidden="true">+</span> Add Item</button>
    <p id="locationHint" class="locality-context" role="status" hidden></p>
-  </div>
-  <div class="preference-results" lang="${preferences.language}">
+  </div>`;
+ $('#browseExtra').innerHTML=`<div class="preference-results" lang="${preferences.language}">
    <div class="preference-results-controls">
     <div class="listing-preference-actions">
      <button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span class="filter-preference-label"><span aria-hidden="true">⚙</span> ${esc(preferenceText.filterPreference)}</span><svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 3 5 5-5 5"/></svg></button>
@@ -282,6 +275,9 @@ async function browse({prompt=true,load=true}={}){
   </div>`;
  content.innerHTML=`<div id="myListingsStatus" hidden></div>
   <div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
+ browseRibbonToggle.lang=preferences.language;
+ $('#browseControlsPanel').hidden=false;
+ scheduleRibbonHint();
  sharing.bind($('#shareMyItems'));
  $('#clearSellerFrame').onclick=()=>clearSeller();
  syncSellerControls();
@@ -332,11 +328,6 @@ async function browse({prompt=true,load=true}={}){
   setSavedFiltersPrompt(open,{restoreFocus:!open});
  };
  savedFiltersSwitch.onchange=event=>{
-  if(event.target.checked&&!hasFilters(preferences.saved)){
-   syncResultsMode();
-   openFilterPreference();
-   return;
-  }
   bypassFilters=!event.target.checked;
   reloadFeed();
  };
@@ -552,7 +543,7 @@ function preferenceSummary(data,total,{criteria,selected,filtered}){
  $('#showAllItems').hidden=!canRecover||canDisableSaved;
  if(!canRecover){offeredRecoveryFor='';return}
  const filterKey=JSON.stringify([titleQuery,allLocalities,selected,onlyMine,filtered,criteria.offer,criteria.categoryIds,criteria.conditionIds]);
- if(offeredRecoveryFor!==filterKey&&$('#listingSortOptions').hidden&&!document.querySelector('dialog[open]')){
+ if(!browseRibbon.inert&&offeredRecoveryFor!==filterKey&&$('#listingSortOptions').hidden&&!document.querySelector('dialog[open]')){
   offeredRecoveryFor=filterKey;
   setResultsInfo(true);
  }
@@ -562,7 +553,14 @@ function preferenceSummary(data,total,{criteria,selected,filtered}){
 function syncResultsMode(){
  const toggle=$('#useSavedFilters');
  if(!toggle)return;
- toggle.checked=hasFilters(preferences.saved)&&!bypassFilters;
+ const saved=preferences.saved,hasSavedFilters=hasFilters(saved);
+ $('#savedFiltersControl').hidden=!hasSavedFilters;
+ toggle.checked=hasSavedFilters&&!bypassFilters;
+ const criteriaCount=toggle.checked?[
+  saved.offer!=='all',saved.categoryIds.length>0,saved.conditionIds.length>0
+ ].filter(Boolean).length:0;
+ const count=sellerSelection?1:Number(Boolean(titleQuery))+Number(!allLocalities)+Number(onlyMine)+criteriaCount;
+ browseRibbonToggle.querySelector('.browse-ribbon-label').textContent=count?`${preferenceText.filters} (${count})`:preferenceText.filters;
 }
 const pageSize=20;
 function renderFeedItems(items,owned,emptyHtml,{quiet,offset,total}){
@@ -644,7 +642,7 @@ async function feed({quiet=false}={}){
   lastFeedRenderKey=renderKey;preferenceSummary(data,total,{criteria,selected,filtered});
   const items=data.items;
   track('reuse_search',{has_search:titleQuery?1:0,search_scope:selected?'locality':'all',result_count:items.length,page_index:page});
-  const emptyHtml=total?'':`<div class="empty" lang="${preferences.language}"><h3>${esc(preferenceText.empty)}</h3></div>`;
+  const emptyHtml=`<div class="empty" lang="${preferences.language}"><h3>${esc(total?preferenceText.noFilterMatches:preferenceText.empty)}</h3></div>`;
   renderFeedItems(items,owned,emptyHtml,{quiet,offset:data.offset,total:data.total});
  }catch{
   if(requestNumber!==feedRequest||!target.isConnected)return;

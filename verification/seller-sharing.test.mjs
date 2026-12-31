@@ -23,17 +23,17 @@ before(async()=>{browser=await chromium.launch({headless:true,
 after(()=>browser?.close());
 
 async function setup(t,{signed=true,theme='dark',width=390,now=new Date(),matches={A:matchId},extraMarketplace=false,
- reducedMotion='reduce',hasTouch=false,mockClock=false}={}){
+ reducedMotion='reduce',hasTouch=false,mockClock=false,storedPreferences={promptSeen:true,offer:'free'}}={}){
  const context=await browser.newContext({viewport:{width,height:760},serviceWorkers:'block',reducedMotion,hasTouch});
  t.after(()=>context.close());
  const state={owner:signed?'owner':null,available:true,shareChecks:0,lookups:[],delay:0,shareError:false,
   matches,version:'v',manifestRequests:0,exportUnavailable:false,itemSeller:{username:'davvel',key:sellerKey}};
- await context.addInitScript(({theme})=>{
+ await context.addInitScript(({theme,storedPreferences})=>{
   localStorage.setItem('bag-day-appearance-v1',theme);
   localStorage.setItem('bag-day-analytics-consent-v1','denied');
   localStorage.setItem('bag-day-locality-v1','Żejtun');
-  localStorage.setItem('bagday.giveOrSell.preferences.v1',JSON.stringify({promptSeen:true,offer:'free'}));
- },{theme});
+  if(storedPreferences)localStorage.setItem('bagday.giveOrSell.preferences.v1',JSON.stringify(storedPreferences));
+ },{theme,storedPreferences});
  await context.route('**/*',route=>route.abort());
  await context.route(site+'/**',async route=>{
   const url=new URL(route.request().url());
@@ -96,18 +96,25 @@ async function setup(t,{signed=true,theme='dark',width=390,now=new Date(),matche
  page.setDefaultTimeout(6000);
  return {page,state,errors};
 }
+async function expandFilters(page){
+ const toggle=page.locator('#browseRibbonToggle');
+ if(await toggle.getAttribute('aria-expanded')==='false')await toggle.click();
+ await page.waitForFunction(()=>!document.querySelector('#browseRibbon').hasAttribute('data-sliding'));
+}
 
 test('seller searches preserve disabled filters, release stale banners and clear permanent links on refresh',async t=>{
  const {page,state,errors}=await setup(t);
  await page.goto(site+'/reuse/?other=kept');
  await page.getByText('General feed item',{exact:true}).waitFor();
  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ await expandFilters(page);
  await page.locator('#onlyMyItems').check();
  await page.locator('#allLocalities').uncheck();
  await page.locator('label[for="useSavedFilters"]').click();
  assert.equal(await page.locator('#useSavedFilters').isChecked(),false);
  const openPreferences=async()=>{
   await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+  await expandFilters(page);
   await page.locator('#openPreferences').click();
   await page.locator('#preferencesDialog').waitFor();
  };
@@ -254,6 +261,9 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} se
  };
  await page.goto(qr);
  await ready();
+ assert.equal(await page.locator('#browseRibbonToggle').getAttribute('aria-expanded'),'false');
+ await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ await expandFilters(page);
  assert.equal(new URL(page.url()).search,'?other=kept');
  assert.equal(await frame.evaluate(el=>getComputedStyle(el).borderTopStyle),'double');
  const headerBox=await header.boundingBox(),scrollBox=await page.locator('#reuseScroll').boundingBox();
@@ -270,7 +280,7 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} se
  assert.ok(await scroll.evaluate(el=>el.scrollTop>0));
  assert.deepEqual(await header.boundingBox(),headerBox);
  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
- await page.getByRole('button',{name:'Hide filters'}).click();
+ await page.locator('#browseRibbonToggle').click();
  const foldedHeader=await header.boundingBox(),foldedScroll=await scroll.boundingBox();
  assert.ok(foldedHeader.y+foldedHeader.height<=foldedScroll.y);
  assert.ok(foldedScroll.height>scrollBox.height);
@@ -331,6 +341,7 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} sa
  const bubble=page.getByRole('dialog',{name:'You’re viewing one seller. Clear seller view?'});
  const keep=bubble.getByRole('button',{name:'Keep viewing'});
  const clear=bubble.getByRole('button',{name:'Clear seller'});
+ await expandFilters(page);
 
  assert.equal(await saved.isChecked(),true);
  assert.equal(await saved.isEnabled(),true);
@@ -368,46 +379,37 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} sa
  assert.deepEqual(errors,[]);
 });
 
-test('the closed filter handle peeks once after ten seconds, with a five-minute cooldown across reloads',async t=>{
+test('the closed filter handle bounces three times every twenty seconds',async t=>{
  const {page,errors}=await setup(t,{reducedMotion:'no-preference',mockClock:true});
  const toggle=page.locator('#browseRibbonToggle');
  const ribbon=page.locator('#browseRibbon');
- const lastShown=()=>page.evaluate(()=>localStorage.getItem('bagday.reuse.ribbon-hint.last-shown'));
- const ready=async()=>{
-  await page.getByText('General feed item',{exact:true}).waitFor();
-  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
- };
+ const peek=page.locator('#browseRibbonToggle.peeking');
  await page.goto(site+'/reuse/');
- await ready();
- await toggle.click();
- assert.equal(await lastShown(),null);
- await page.clock.fastForward(10_000);
- await page.locator('#browseRibbonToggle.peeking').waitFor();
- const distance=await toggle.locator('.ribbon-handle').evaluate(handle=>
-  handle.getAnimations().find(animation=>animation.animationName==='ribbon-peek')?.effect.getKeyframes()[1].transform);
- assert.equal(distance,'translateY(15px)');
+ await page.getByText('General feed item',{exact:true}).waitFor();
+ await page.clock.fastForward(15_000);
+ assert.equal(await peek.count(),0);
+ const firstRow=await page.locator('#browsePrimary').boundingBox();
+ await page.clock.fastForward(5_000);
+ await peek.waitFor();
+ const motion=await toggle.locator('.ribbon-handle').evaluate(handle=>{
+  const {effect}=handle.getAnimations().find(animation=>animation.animationName==='ribbon-peek');
+  return [effect.getKeyframes()[1].transform,effect.getTiming().iterations];
+ });
+ assert.deepEqual(motion,['translateY(15px)',3]);
  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
  assert.equal(await ribbon.evaluate(panel=>panel.inert),true);
  assert.equal(await ribbon.evaluate(panel=>panel.getBoundingClientRect().height),0);
- const first=await lastShown();
- assert.ok(Number(first)>0);
- await page.locator('#browseRibbonToggle.peeking').waitFor({state:'hidden'});
-
- await page.reload();
- await ready();
+ assert.deepEqual(await page.locator('#browsePrimary').boundingBox(),firstRow);
+ await peek.waitFor({state:'hidden'});
+ await page.clock.fastForward(20_000);
+ await peek.waitFor();
+ await expandFilters(page);
+ await page.clock.fastForward(40_000);
+ assert.equal(await peek.count(),0);
  await toggle.click();
- await page.clock.fastForward(10_000);
- assert.equal(await lastShown(),first);
- assert.equal(await page.locator('#browseRibbonToggle.peeking').count(),0);
- await toggle.click();
- await page.clock.fastForward(5*60_000);
- assert.equal(await lastShown(),first);
- await toggle.click();
- await page.locator('#browseRibbonToggle.peeking').waitFor();
- const second=await lastShown();
- assert.ok(Number(second)-Number(first)>=5*60_000);
- await page.clock.fastForward(5*60_000);
- assert.equal(await lastShown(),second);
+ await page.waitForFunction(()=>!document.querySelector('#browseRibbon').hasAttribute('data-sliding'));
+ await page.clock.fastForward(20_000);
+ await peek.waitFor();
  assert.deepEqual(errors,[]);
 });
 
@@ -415,11 +417,55 @@ test('reduced motion skips the filter handle hint',async t=>{
  const {page}=await setup(t,{mockClock:true});
  await page.goto(site+'/reuse/');
  await page.getByText('General feed item',{exact:true}).waitFor();
- await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
- await page.locator('#browseRibbonToggle').click();
- await page.clock.fastForward(11_000);
+ assert.equal(await page.locator('#browseRibbonToggle').getAttribute('aria-expanded'),'false');
+ await page.clock.fastForward(40_000);
  assert.equal(await page.locator('#browseRibbonToggle.peeking').count(),0);
- assert.equal(await page.evaluate(()=>localStorage.getItem('bagday.reuse.ribbon-hint.last-shown')),null);
+});
+
+test('saved preference controls appear on save, count active groups, and persist when switched off',async t=>{
+ const {page,errors}=await setup(t,{storedPreferences:null,extraMarketplace:true});
+ await page.goto(site+'/reuse/');
+ const preferences=page.locator('#preferencesDialog');
+ const toggle=page.locator('#browseRibbonToggle');
+ const savedControl=page.locator('#savedFiltersControl');
+ await preferences.waitFor();
+ await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ await preferences.getByRole('button',{name:'Browse all'}).click();
+ await preferences.waitFor({state:'hidden'});
+ await page.getByText('Paid marketplace item',{exact:true}).waitFor();
+ await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+ assert.equal(await toggle.innerText(),'Filters');
+ await expandFilters(page);
+ assert.equal(await savedControl.isVisible(),false);
+ await page.locator('#openPreferences').click();
+ await preferences.locator('select[name="offer"]').selectOption('free');
+ await preferences.locator('.preference-disclosure summary').first().click();
+ const categories=preferences.locator('input[name="categoryIds"]');
+ await categories.nth(0).check();
+ await categories.nth(1).check();
+ await preferences.getByRole('button',{name:'Save and apply'}).click();
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+ assert.equal(await toggle.innerText(),'Filters (2)');
+ assert.equal(await toggle.evaluate(el=>document.activeElement===el),true);
+ await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ await expandFilters(page);
+ await page.locator('label[for="useSavedFilters"]').click();
+ assert.equal(await page.locator('#useSavedFilters').isChecked(),false);
+ assert.equal(await savedControl.isVisible(),true);
+ assert.equal(await toggle.innerText(),'Filters');
+ await page.getByText('Paid marketplace item',{exact:true}).waitFor();
+ await toggle.click();
+ await page.locator('#listingTitleQuery').fill('General');
+ await page.locator('#listingTitleQuery').press('Enter');
+ assert.equal(await toggle.innerText(),'Filters (1)');
+ await page.reload();
+ await page.waitForFunction(()=>document.querySelector('#browseRibbonToggle').innerText==='Filters (2)');
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+ await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ await expandFilters(page);
+ assert.equal(await savedControl.isVisible(),true);
+ assert.deepEqual(errors,[]);
 });
 
 for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} listing controls fold and clear locality`,async t=>{
@@ -433,7 +479,19 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
  const searchButton=page.locator('#listingSearch').getByRole('button',{name:'Search',exact:true});
  const mine=page.getByRole('checkbox',{name:'My Items',exact:true});
  const toggle=page.locator('#browseRibbonToggle');
+ const panel=page.locator('#browseControlsPanel');
  const settled=()=>page.waitForFunction(()=>!document.querySelector('#browseRibbon').hasAttribute('data-sliding'));
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+ assert.equal(await toggle.innerText(),'Filters (1)');
+ assert.equal(await page.locator('#browseRibbon').evaluate(el=>el.inert&&el.getBoundingClientRect().height===0),true);
+ const foldedPanel=await panel.boundingBox();
+ const firstRow=await page.locator('#browsePrimary').boundingBox();
+ const border=await panel.evaluate(el=>getComputedStyle(el).borderTop);
+ assert.match(border,/1px solid/);
+ await expandFilters(page);
+ assert.equal(await panel.evaluate(el=>getComputedStyle(el).borderTop),border);
+ assert.ok((await panel.boundingBox()).height>foldedPanel.height);
+ assert.deepEqual(await page.locator('#browsePrimary').boundingBox(),firstRow);
  assert.equal(await all.isChecked(),true);
  assert.equal(await locality.isVisible(),false);
  const searchBox=await search.boundingBox(),submitBox=await searchButton.boundingBox();
@@ -460,7 +518,7 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
  assert.equal(resultsBox.x,scopeBox.x);
  assert.ok(Math.abs((countBox.x+infoButtonBox.x+infoButtonBox.width)/2-resultsBox.x-resultsBox.width/2)<1);
  assert.ok(Math.abs(countBox.y+countBox.height/2-(shareBox.y+shareBox.height+filtersBox.y+filtersBox.height)/2)<1);
- if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,`listing-all-localities-${theme}-v1.1.515.png`)});
+ if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,`listing-expanded-${theme}-v1.1.517.png`)});
  await page.locator('#openSort').click();
  const sortBox=await page.locator('#listingSortOptions').boundingBox();
  assert.ok(sortBox.x>=0&&sortBox.x+sortBox.width<=width);
@@ -485,26 +543,28 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
  assert.equal(localityBox.x,scopeBox.x);
  assert.ok(clearBox.x+clearBox.width<=addBox.x);
  assert.equal(await locality.evaluate(select=>getComputedStyle(select).textOverflow),'ellipsis');
- if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,`listing-controls-${theme}-v1.1.515.png`)});
+ assert.equal(await toggle.innerText(),'Filters (3)');
  await page.getByRole('button',{name:'Show all localities'}).click();
  assert.equal(await all.isChecked(),true);
  assert.equal(await locality.isVisible(),false);
  assert.equal(await page.evaluate(()=>document.activeElement.id),'allLocalities');
  assert.equal(await search.inputValue(),'General');
  const before=await page.locator('#reuseScroll').boundingBox();
- await page.getByRole('button',{name:'Hide filters'}).click();
+ await toggle.click();
  await settled();
  const after=await page.locator('#reuseScroll').boundingBox();
  assert.ok(after.height>before.height);
  assert.equal(await page.locator('#browseRibbon').evaluate(panel=>panel.inert),true);
  assert.equal(await page.locator('header .section-title').isVisible(),true);
  assert.equal(await page.getByText('General feed item',{exact:true}).isVisible(),true);
- const showFilters=page.getByText('Show filters',{exact:true});
+ assert.deepEqual(await panel.boundingBox(),foldedPanel);
+ assert.deepEqual(await page.locator('#browsePrimary').boundingBox(),firstRow);
+ const showFilters=toggle.getByText('Filters (2)',{exact:true});
  const labelBox=await showFilters.boundingBox();
- const pillBox=await toggle.locator('.ribbon-handle').boundingBox();
- assert.ok(labelBox.y>=pillBox.y+pillBox.height);
- assert.ok(Math.abs(labelBox.x+labelBox.width/2-pillBox.x-pillBox.width/2)<1);
- if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,`listing-collapsed-${theme}-v1.1.515.png`)});
+ const chevronBox=await toggle.locator('svg').boundingBox();
+ assert.ok(labelBox.x+labelBox.width<=chevronBox.x);
+ assert.ok(Math.abs(labelBox.y+labelBox.height/2-chevronBox.y-chevronBox.height/2)<1);
+ if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,`listing-collapsed-${theme}-v1.1.517.png`)});
  await showFilters.click();
  assert.equal(await toggle.getAttribute('aria-expanded'),'true');
  await settled();
@@ -530,8 +590,9 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
  await page.locator('#sellerQuery').press('Enter');
  const seller=page.locator('#clearSellerFrame');
  await seller.waitFor();
- assert.equal(await mine.isDisabled(),true);
- await toggle.click();
+ assert.equal(await page.locator('#onlyMyItems').isDisabled(),true);
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+ assert.equal(await toggle.innerText(),'Filters (1)');
  await seller.click();
  assert.equal(await seller.isVisible(),false);
  assert.equal(await page.evaluate(()=>document.activeElement.id),'browseRibbonToggle');
@@ -541,7 +602,6 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
   await toggle.press('Enter');
   await settled();
   await page.getByRole('checkbox',{name:'Show My Items',exact:true}).waitFor();
-  if(process.env.BAGDAY_RIBBON_QA)await page.screenshot({path:resolve(process.env.BAGDAY_RIBBON_QA,'listing-wide-v1.1.515.png')});
  }
  assert.deepEqual(errors,[]);
 });
@@ -551,6 +611,7 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} sh
  await page.goto(site+'/reuse/?seller='+sellerKey);
  await page.locator('#feed .item-row').nth(9).waitFor();
  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ await expandFilters(page);
  await page.locator('#openPreferences').click();
  if(process.env.BAGDAY_QA_OUTPUT)await page.screenshot({path:resolve(process.env.BAGDAY_QA_OUTPUT,`seller-filter-${theme}-v1.1.504.png`)});
  await page.locator('#preferencesDialog').getByRole('button',{name:'Close preferences',exact:true}).click();

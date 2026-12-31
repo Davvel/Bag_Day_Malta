@@ -1,6 +1,6 @@
 import {esc} from './client.mjs?v=1.1.496';
 import {CATEGORIES, CONDITIONS, LISTING_LANGUAGES, SORT_OPTIONS} from './listing-preference-options.mjs?v=1.1.494';
-import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.510';
+import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.517';
 
 export const PREFERENCE_KEY = 'bagday.giveOrSell.preferences.v1';
 export const SORT_KEY = 'bagday.giveOrSell.sort.v1';
@@ -21,7 +21,7 @@ export function sanitizePreferences(value) {
 export const hasFilters = ({offer,categoryIds,conditionIds}) =>
  Boolean(offer !== 'all' || categoryIds.length || conditionIds.length);
 
-export function createPreferences(dialog, onSave, seller) {
+export function createPreferences(dialog, onSave, seller, onApply = () => {}) {
  const requested = new URLSearchParams(location.search).get('lang');
  const language = LISTING_LANGUAGES.includes(requested) ? requested : preferencesLanguage();
  const copy = preferencesCopy[language], labelIndex = LISTING_LANGUAGES.indexOf(language);
@@ -134,6 +134,7 @@ export function createPreferences(dialog, onSave, seller) {
     if(!saved.promptSeen)remember(saved,false);
     close();
     seller.apply(value,{unchanged:value===initialSeller,preferencesChanged:false});
+    onApply();
     return;
    }
    const data = new FormData(form);
@@ -143,10 +144,12 @@ export function createPreferences(dialog, onSave, seller) {
     if(changed)remember(next,false);
     close();
     seller.apply('',{preferencesChanged:changed});
+    onApply();
     return;
    }
    remember(next);
    close();
+   onApply();
   };
   if (first) history.pushState({...history.state,giveOrSellPreferences:true},'');
   dialog.showModal();

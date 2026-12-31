@@ -8,7 +8,7 @@ export function preferencesLanguage(languages = navigator.languages || [navigato
 export const preferencesCopy = {
  en: {
   otherItemsFiltered:'Other Items exist which are filtered out.', keepFilter:'Keep filter', showAll:'Show all', closeFilteredItems:'Close filter prompt',
-  filterPreference:'Filter Preference', panelTitle:'Give or Sell Preferences', close:'Close preferences', firstTitle:'What would you like to see?',
+  filters:'Filters', filterPreference:'Filter Preference', panelTitle:'Give or Sell Preferences', close:'Close preferences', firstTitle:'What would you like to see?',
   intro:'We’ll save your choices in this browser. You can change them anytime under Filter Preference.',
   titleSearch:'Search by title', search:'Search', onlyMine:'My items', signInMine:'Sign in to see only your items.',
   resultsInfo:'About these results', showAllResults:'Show all items', noFilterMatches:'No items match these filters.', clearTitle:'Clear the title search.', disableSaved:'To see all items switch off the filter', clearMine:'Untick Show only my items.', moreLocalities:'Tick All localities.', offer:'Offer', category:'Category', condition:'Condition', sort:'Sort by',
@@ -28,7 +28,7 @@ export const preferencesCopy = {
  },
  mt: {
   otherItemsFiltered:'Hemm oġġetti oħra barra mill-filtri.', keepFilter:'Żomm il-filtru', showAll:'Uri kollox', closeFilteredItems:'Agħlaq il-messaġġ dwar il-filtru',
-  filterPreference:'Preferenza tal-filtri', panelTitle:'Preferenzi ta’ Agħti jew Bigħ', close:'Agħlaq il-preferenzi', firstTitle:'X’tixtieq tara?',
+  filters:'Filtri', filterPreference:'Preferenza tal-filtri', panelTitle:'Preferenzi ta’ Agħti jew Bigħ', close:'Agħlaq il-preferenzi', firstTitle:'X’tixtieq tara?',
   intro:'L-għażliet jinżammu f’dan il-brawżer. Tista’ tibdilhom fi kwalunkwe ħin fil-Preferenza tal-filtri.',
   titleSearch:'Fittex skont it-titlu', search:'Fittex', onlyMine:'L-oġġetti tiegħi', signInMine:'Idħol biex tara l-oġġetti tiegħek biss.',
   resultsInfo:'Dwar dawn ir-riżultati', showAllResults:'Uri l-oġġetti kollha', noFilterMatches:'L-ebda oġġett ma jaqbel ma’ dawn il-filtri.', clearTitle:'Ħassar it-tfittxija fit-titlu.', disableSaved:'Biex tara l-oġġetti kollha, itfi l-filtru', clearMine:'Neħħi l-marka minn Uri l-oġġetti tiegħi biss.', moreLocalities:'Immarka l-lokalitajiet kollha.', offer:'Offerta', category:'Kategorija', condition:'Kundizzjoni', sort:'Ordna skont',
@@ -48,7 +48,7 @@ export const preferencesCopy = {
  },
  it: {
   otherItemsFiltered:'Altri oggetti sono esclusi dai filtri.', keepFilter:'Mantieni filtro', showAll:'Mostra tutto', closeFilteredItems:'Chiudi il messaggio sui filtri',
-  filterPreference:'Preferenza filtri', panelTitle:'Preferenze di Regala o Vendi', close:'Chiudi preferenze', firstTitle:'Cosa vorresti vedere?',
+  filters:'Filtri', filterPreference:'Preferenza filtri', panelTitle:'Preferenze di Regala o Vendi', close:'Chiudi preferenze', firstTitle:'Cosa vorresti vedere?',
   intro:'Le tue scelte vengono salvate in questo browser. Puoi modificarle in qualsiasi momento in Preferenza filtri.',
   titleSearch:'Cerca per titolo', search:'Cerca', onlyMine:'I miei oggetti', signInMine:'Accedi per vedere solo i tuoi oggetti.',
   resultsInfo:'Informazioni sui risultati', showAllResults:'Mostra tutti gli oggetti', noFilterMatches:'Nessun oggetto corrisponde a questi filtri.', clearTitle:'Cancella la ricerca per titolo.', disableSaved:'Per vedere tutti gli oggetti, disattiva il filtro', clearMine:'Deseleziona Mostra solo i miei oggetti.', moreLocalities:'Seleziona Tutte le località.', offer:'Offerta', category:'Categoria', condition:'Condizioni', sort:'Ordina per',
