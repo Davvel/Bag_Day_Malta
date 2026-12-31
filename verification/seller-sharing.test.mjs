@@ -7,7 +7,6 @@ import {chromium} from 'playwright';
 const root=resolve(import.meta.dirname,'..');
 const site='https://bagday.test';
 const sellerKey='seller-0123456789abcdef01234567';
-const ownLink='https://bagdaymalta.eu/reuse/?seller=seller-1234567890abcdef12345678';
 const png=readFileSync(resolve(root,'icons/icon-192.png'));
 const qr=process.env.BAGDAY_TEST_QR?readFileSync(process.env.BAGDAY_TEST_QR).toString('base64'):png.toString('base64');
 const empty={items:[],total:0,seller:null,banner:null};
@@ -60,7 +59,7 @@ async function setup(t,{signed=true,theme='dark',width=390}={}){
   if(path==='/public/reuse/seller-items'){
    const body=request.postDataJSON();
    state.lookups.push({body,url:request.url()});
-   const match=[sellerKey,'davvel','+356 9912 3456'].includes(body.value.toLowerCase());
+   const match=[sellerKey,'davvel','35699123456'].includes(body.value.toLowerCase());
    const delay=state.delay;
    if(delay)await new Promise(r=>setTimeout(r,delay));
    return json(match?{items:sellerItems,total:sellerItems.length,seller:{username:'davvel'},banner:state.banner?{
@@ -72,9 +71,8 @@ async function setup(t,{signed=true,theme='dark',width=390}={}){
    const owner=state.owner,available=state.available,failed=state.shareError;
    state.shareChecks++;
    if(state.delay)await new Promise(r=>setTimeout(r,state.delay));
-   return json(failed?{error:{message:'Try again later'}}:{user_id:owner,available,display_name:'Our shop',link:ownLink,qr_png:qr,poster_enabled:false},failed?503:200).catch(()=>{});
+   return json(failed?{error:{message:'Try again later'}}:{user_id:owner,available,qr_png:qr},failed?503:200).catch(()=>{});
   }
-  if(path==='/reuse/seller-share/email')return json({sent:request.postDataJSON().user_id===state.owner});
   if(path==='/auth/public/config')return json({google_client_id:'fixture.apps.googleusercontent.com',nonce:'fixture'});
   if(path==='/auth/public/google'){state.owner='owner';return json({})}
   if(path==='/auth/public/logout'){state.owner=null;return json({})}
@@ -95,39 +93,66 @@ test('seller searches preserve disabled filters, release stale banners and clear
  await page.getByText('General feed item',{exact:true}).waitFor();
  await page.locator('#onlyMyItems').check();
  await page.locator('#allLocalities').uncheck();
+ const openPreferences=async()=>{
+  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+  await page.locator('#openPreferences').click();
+  await page.locator('#preferencesDialog').waitFor();
+ };
+ const panel=page.locator('#preferencesDialog');
  const seller=page.locator('#sellerQuery');
+ const apply=()=>panel.getByRole('button',{name:'Save and apply'}).click();
+ await openPreferences();
+ assert.equal(await panel.locator('.seller-filter-divider').textContent(),'OR');
+ assert.equal(await page.locator('#browseControls .seller-filter-divider').count(),0);
+ assert.equal(await panel.locator('.preference-disclosure').last().evaluate(field=>
+  field.getBoundingClientRect().bottom<=document.querySelector('.seller-filter-divider').getBoundingClientRect().top),true);
  await seller.fill('DAVVEL');
- assert.equal(await page.locator('#listingScopeFilters').evaluate(e=>e.disabled),true);
- assert.equal(await page.locator('#listingSearch').evaluate(e=>e.inert),true);
+ assert.equal(await panel.locator('#ordinaryPreferenceFields').evaluate(e=>e.disabled&&e.inert),true);
+ assert.equal(state.lookups.length,0);
  await seller.press('Enter');
  await page.locator('#feed .item-row').nth(9).waitFor();
+ assert.equal(await page.locator('#listingScopeFilters').evaluate(e=>e.disabled),true);
+ assert.equal(await page.locator('#listingSearch').evaluate(e=>e.inert),true);
  await page.locator('[data-sponsor-id="SHOP"]').waitFor();
  assert.equal(await page.locator('.sponsor-slide').count(),1);
+ await openPreferences();
+ await seller.fill('cancelled');
+ await panel.getByRole('button',{name:'Cancel',exact:true}).click();
+ assert.equal(await page.locator('#feed .item-row').count(),10);
+ await openPreferences();
+ assert.equal(await seller.inputValue(),'DAVVEL');
  await seller.fill('dav');
+ await apply();
  await page.locator('[data-sponsor-id="SHOP"]').waitFor({state:'detached'});
- assert.equal(await page.locator('#feed .item-row').count(),0);
- await seller.press('Enter');
  await page.getByText('No available items found for this seller.').waitFor();
- await seller.fill('+356 9912 3456');
- await seller.press('Enter');
+ await openPreferences();
+ await seller.fill('35699123456');
+ await apply();
  await page.locator('#feed .item-row').nth(9).waitFor();
  assert.ok(state.lookups.every(lookup=>!lookup.url.includes('9912')));
  state.delay=350;
+ await openPreferences();
  await seller.fill('DAVVEL');
- await seller.press('Enter');
- await page.getByRole('button',{name:'Clear seller'}).click();
+ await apply();
+ await openPreferences();
+ await panel.getByRole('button',{name:'Clear seller'}).click();
+ assert.equal(await panel.locator('#ordinaryPreferenceFields').evaluate(e=>e.disabled),false);
+ await apply();
  await page.getByText('General feed item',{exact:true}).waitFor();
  assert.equal(await page.locator('#onlyMyItems').isChecked(),true);
  assert.equal(await page.locator('#allLocalities').isChecked(),false);
  state.delay=0;
  await page.goto(site+'/reuse/?seller='+sellerKey+'&other=kept');
  await page.locator('#feed .item-row').nth(9).waitFor();
+ await openPreferences();
  assert.equal(await seller.inputValue(),'davvel');
  await seller.fill('   ');
+ await apply();
  await page.getByText('General feed item',{exact:true}).waitFor();
  assert.equal(new URL(page.url()).search,'?other=kept');
  await page.reload();
  await page.getByText('General feed item',{exact:true}).waitFor();
+ await openPreferences();
  assert.equal(await seller.inputValue(),'');
  assert.equal(state.shareChecks,0);
  assert.deepEqual(errors,[]);
@@ -137,7 +162,10 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} sh
  const {page,state,errors}=await setup(t,{signed:false,theme,width});
  await page.goto(site+'/reuse/?seller='+sellerKey);
  await page.locator('#feed .item-row').nth(9).waitFor();
- if(process.env.BAGDAY_QA_OUTPUT)await page.screenshot({path:resolve(process.env.BAGDAY_QA_OUTPUT,`seller-filter-${theme}-v1.1.503.png`)});
+ await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ await page.locator('#openPreferences').click();
+ if(process.env.BAGDAY_QA_OUTPUT)await page.screenshot({path:resolve(process.env.BAGDAY_QA_OUTPUT,`seller-filter-${theme}-v1.1.504.png`)});
+ await page.locator('#preferencesDialog .bag-close').click();
  const button=page.locator('#shareMyItems'),dialog=page.locator('#sellerShareDialog');
  assert.equal(await button.evaluate(e=>e.classList.contains('share-signed-out')),true);
  assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
@@ -153,7 +181,7 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} sh
  assert.equal(state.shareChecks,0);
  state.available=false;
  await button.click();
- await page.getByText('Add an item to Give or Sell to activate your personal QR code and shareable link.').waitFor();
+ await page.getByText('Add an item to Give or Sell to activate your personal QR code.').waitFor();
  await page.locator('#listingNoticeDismiss').click();
  state.shareError=true;
  await button.click();
@@ -163,40 +191,22 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} sh
  await button.click();
  await dialog.waitFor();
  assert.equal(state.shareChecks,3);
- assert.equal(await page.locator('#sellerShareLink').inputValue(),ownLink);
- assert.equal(await page.locator('#sellerPoster').isVisible(),false);
+ const preview=dialog.locator('#sellerShareQr');
+ await preview.evaluate(image=>image.decode());
+ const sticker=await preview.getAttribute('src');
+ assert.deepEqual(await preview.evaluate(image=>[image.naturalWidth,image.naturalHeight]),[1240,1580]);
+ assert.equal(await dialog.locator('a,button').count(),2);
+ assert.equal(await dialog.getByText('Permanent seller link').count(),0);
  assert.equal(await dialog.evaluate(e=>e.scrollWidth>e.clientWidth),false);
  assert.equal(await page.locator('#browseControls').evaluate(e=>e.scrollWidth>e.clientWidth),false);
  assert.equal(await dialog.locator('.bag-close').getAttribute('aria-label'),'Close sharing');
- if(process.env.BAGDAY_QA_OUTPUT)await page.screenshot({path:resolve(process.env.BAGDAY_QA_OUTPUT,`seller-sharing-${theme}-v1.1.503.png`)});
- await page.evaluate(()=>{
-  Object.defineProperties(navigator,{
-   clipboard:{value:{writeText:async value=>{window.copiedSellerLink=value}},configurable:true},
-   share:{value:async data=>{window.sharedSellerLink=data.text;window.sharedSellerFile=data.files[0].type},configurable:true},
-   canShare:{value:()=>true,configurable:true}
-  });
- });
- await page.locator('#sellerShareCopy').click();
- await page.getByText('Link copied.').waitFor();
- assert.equal(await page.evaluate(()=>window.copiedSellerLink),ownLink);
- await page.locator('#sellerShareWhatsApp').click();
- assert.deepEqual(await page.evaluate(()=>[window.sharedSellerLink,window.sharedSellerFile]),[ownLink,'image/png']);
- assert.equal(await page.locator('#sellerEmailDraft').getAttribute('href'),'mailto:?subject=My%20items%20on%20Bag%20Day%20Malta&body='+encodeURIComponent(ownLink));
- await page.evaluate(()=>{
-  Object.defineProperty(navigator,'canShare',{value:()=>false,configurable:true});
-  for(const id of ['sellerWhatsAppDraft','sellerEmailDraft']){
-   document.querySelector('#'+id).addEventListener('click',event=>{event.preventDefault();window.shareFallback=event.currentTarget.href});
-  }
- });
- await page.locator('#sellerShareEmail').click();
- assert.match(await page.evaluate(()=>window.shareFallback),/^mailto:/);
- await page.locator('#sellerShareWhatsApp').click();
- assert.equal(await page.evaluate(()=>window.shareFallback),'https://wa.me/?text='+encodeURIComponent(ownLink));
+ if(process.env.BAGDAY_QA_OUTPUT)await page.screenshot({path:resolve(process.env.BAGDAY_QA_OUTPUT,`seller-sharing-${theme}-v1.1.504.png`)});
  const downloadEvent=page.waitForEvent('download');
- await page.locator('#sellerShareDownload').click();
- assert.equal((await downloadEvent).suggestedFilename(),'Bag-Day-Malta-Seller-QR-v1.1.503.png');
- await page.locator('#sellerShareRegistered').click();
- await page.getByText('Sent to your registered email.').waitFor();
+ await dialog.getByRole('link',{name:'Download QR code'}).click();
+ const download=await downloadEvent;
+ assert.equal(download.suggestedFilename(),'Bag-Day-Malta-Seller-QR-v1.1.504.png');
+ assert.equal(readFileSync(await download.path()).toString('base64'),sticker.split(',')[1]);
+ if(process.env.BAGDAY_QA_OUTPUT&&theme==='dark')await download.saveAs(resolve(process.env.BAGDAY_QA_OUTPUT,'seller-sticker-qa-v1.1.504.png'));
  await dialog.locator('.bag-close').click();
  await page.waitForFunction(()=>document.activeElement?.id==='shareMyItems');
  await button.click();

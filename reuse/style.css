@@ -994,25 +994,16 @@ body .top.bagday-section-header .section-title strong {
 #shareMyItems{display:flex;align-items:center;justify-content:center;gap:.3rem;color:var(--ink);background:var(--soft);border-color:var(--row-border)}
 #shareMyItems svg{flex:none;width:1rem;height:1rem}
 #shareMyItems.share-signed-out{background:#606970;border-color:#8b949b;color:#fff}
-#listingScopeFilters:disabled,#listingPreferenceControls[inert],#listingSearch[inert]{opacity:.64}
+#listingScopeFilters:disabled,#listingSearch[inert],#useSavedFilters:disabled~.saved-filters-track,.ordinary-preference-fields[inert]{opacity:.64}
+.ordinary-preference-fields{display:grid;gap:.55rem}
 .seller-filter-divider{display:flex;align-items:center;gap:.55rem;color:var(--ink);font-size:.67rem;font-weight:750;margin:.25rem 0}
 .seller-filter-divider::before,.seller-filter-divider::after{content:'';flex:1;background:#fff;height:1px}
 [data-theme="light"] .seller-filter-divider::before,[data-theme="light"] .seller-filter-divider::after{box-shadow:0 0 0 1px var(--row-border)}
-.seller-filter{display:grid;grid-template-columns:auto minmax(0,1fr) 44px;gap:.3rem;align-items:center;margin:0}
-.seller-filter label{font-size:.78rem;font-weight:750}
 .seller-search-field{position:relative;min-width:0}
-.seller-filter input{width:100%;font-size:16px;min-height:44px;padding:.45rem 45px .45rem .45rem}
-.seller-filter input:placeholder-shown{padding-inline-end:.4rem}
-.seller-filter button{height:44px;padding:0;display:grid;place-items:center}
-.seller-filter #clearSeller{position:absolute;inset:0 0 0 auto;width:44px;background:transparent;border-color:transparent;font-size:1.55rem;font-weight:500}
-#sellerShareDialog{padding:0}
-.seller-share-body{text-align:center}
-.seller-share-body label{color:var(--muted);font-size:.8rem}
-.seller-share-logo{max-width:10rem;max-height:4rem;margin:auto;object-fit:contain}
-.seller-share-qr{display:block;width:min(14rem,55vw);height:auto;margin:0 auto .65rem;background:#fff;image-rendering:pixelated}
-#sellerShareLink{width:100%;min-height:0;margin:.3rem 0 .65rem;resize:none;font-size:.81rem;overflow-wrap:anywhere}
-.seller-share-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
-.seller-share-actions>*{margin:0;min-height:44px;padding:.35rem;font-size:.8rem;overflow-wrap:anywhere}
-.seller-poster{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.4rem;margin-top:.7rem}
-.seller-poster select{width:auto;min-height:44px}
-.seller-share-status{min-height:1.2em;margin:.45rem 0 0;font-size:.83rem;color:var(--ink)}
+#sellerQuery{width:100%;font-size:16px;min-height:44px;padding-inline-end:45px}
+#sellerQuery:placeholder-shown{padding-inline-end:.65rem}
+#clearSeller{position:absolute;inset:0 0 0 auto;width:44px;height:44px;padding:0;background:transparent;border-color:transparent;font-size:1.55rem;font-weight:500}
+#sellerShareDialog{width:min(25rem,calc(100% - 24px));padding:0}
+.seller-share-body{display:grid;justify-items:center;gap:.65rem}
+.seller-share-qr{display:block;width:min(100%,19rem);max-height:54dvh;height:auto;object-fit:contain}
+#sellerShareDownload{width:min(100%,19rem);min-height:44px;margin:0}

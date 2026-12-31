@@ -5,11 +5,11 @@ import {TITLE_MIN,TITLE_MAX,titleLength,titleSlice} from './title-text.mjs?v=1.1
 import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.252';
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.503';
-import {sellerSharing} from './seller-sharing.mjs?v=1.1.503';
+import {sellerSharing} from './seller-sharing.mjs?v=1.1.504';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.502';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.504';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.494';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -23,7 +23,7 @@ let localities=[],me=null,locality='',preferredLocality='',allLocalities=true,gp
 let sponsorKey='';
 let bypassFilters=false, catalogueReady=false, homeListingLocality='';
 const preferencesDialog=$('#preferencesDialog'),filteredItemsDialog=$('#filteredItemsDialog');
-const preferences=createPreferences(preferencesDialog,()=>{bypassFilters=false;reloadFeed()});
+const preferences=createPreferences(preferencesDialog,()=>{bypassFilters=false;reloadFeed()}, {value:()=>sellerInput,apply:applySeller});
 const preferenceText=preferences.copy;
 let lastFeedRenderKey='', offeredRecoveryFor='';
 const endedListings=new Set();
@@ -107,13 +107,13 @@ async function needLogin(next,reason){if(!me)return signIn(next,reason);return n
 function showLocationHint(){const hint=$('#locationHint');if(hint){hint.textContent=locationHint;hint.hidden=allLocalities||!locationHint}}
 function reloadFeed(){page=0;syncResultsMode();void(catalogueReady?feed():start())}
 function showFirstPreferences(){
- if(!sellerInput.trim()&&!preferences.saved.promptSeen&&!detailsDialog.open&&!loginDialog.open&&!itemDialog.open){
+ if(!sellerSelection&&!preferences.saved.promptSeen&&!detailsDialog.open&&!loginDialog.open&&!itemDialog.open){
   setResultsInfo(false);setSortMenu(false);preferences.open({first:true});
  }
 }
 async function browse({prompt=true,load=true}={}){
  browseControls.hidden=false;
- browseControls.innerHTML=`<div class="locality-filters"><fieldset id="listingScopeFilters" class="seller-filter-group"><legend class="visually-hidden">Listing scope</legend>
+ browseControls.innerHTML=`<div class="locality-filters"><fieldset id="listingScopeFilters"><legend class="visually-hidden">Listing scope</legend>
  <label id="localityChoice" ${allLocalities?'hidden':''}><span>Collection locality</span><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select></label>
   <div class="listing-scope">
    <label class="check all-localities"><input id="allLocalities" type="checkbox" ${allLocalities?'checked':''}><span>All localities<small class="nearby-hint">Untick to see items nearby.</small></span></label>
@@ -141,7 +141,7 @@ async function browse({prompt=true,load=true}={}){
     </div>
    </div>
    </div>
-   <div id="listingPreferenceControls" class="preference-results-controls seller-filter-group">
+   <div class="preference-results-controls">
     <div class="listing-preference-actions">
      <button id="openPreferences" class="quiet" type="button" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> ${esc(preferenceText.filterPreference)}</button>
      <div id="listingSort" class="listing-sort">
@@ -161,27 +161,9 @@ async function browse({prompt=true,load=true}={}){
    </div>
   </div>
   <p id="preferencesStorageNotice" class="field-hint" hidden>${esc(preferenceText.storage)}</p>
- </div>
- <div class="seller-filter-divider" aria-hidden="true">OR</div>
- <form id="sellerSearch" class="seller-filter" role="search" aria-label="Find a seller" autocomplete="off">
-  <label for="sellerQuery">Seller</label>
-  <div class="seller-search-field"><input id="sellerQuery" type="text" placeholder="Exact username or mobile number" maxlength="100"
-    autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search" value="${esc(sellerInput)}">
-   <button id="clearSeller" type="button" class="quiet" aria-label="Clear seller" hidden>×</button></div>
-  <button id="applySeller" type="submit" class="quiet" aria-label="Search for seller"><span class="title-search-icon" aria-hidden="true"></span></button>
- </form>`;
+ </div>`;
  content.innerHTML=`<div id="myListingsStatus" hidden></div><div id="feed" class="item-list"></div><div class="pagination"><button id="prev" class="quiet" hidden>← Previous</button><button id="next" class="quiet" hidden>More items →</button></div>`;
  sharing.bind($('#shareMyItems'));
- const sellerField=$('#sellerQuery');
- sellerField.oninput=()=>editSeller(sellerField.value);
- $('#clearSeller').onclick=()=>{sellerField.value='';editSeller('');sellerField.focus()};
- $('#sellerSearch').onsubmit=event=>{
-  event.preventDefault();
-  const value=sellerField.value.trim();
-  if(!value)return;
-  if(!sellerSelection?.link){sellerInput=sellerField.value=value;sellerSelection={value,link:false}}
-  reloadFeed();
- };
  syncSellerControls();
  const search=$('#listingTitleQuery');
  $('#listingSearch').onsubmit=event=>{
@@ -263,28 +245,28 @@ function renderSponsors(){
  window.BAG_DAY_SPONSORS.render(chosen.name,new Date(day+'T00:00:00Z'));
 }
 function syncSellerControls(){
- const active=!!sellerInput.trim();
+ const active=!!sellerSelection;
  $('#listingScopeFilters').disabled=active;
- $('#listingPreferenceControls').inert=active;
+ $('#openSort').disabled=active;
+ $('#useSavedFilters').disabled=active;
  $('#listingSearch').inert=active;
- $('#clearSeller').hidden=!sellerInput;
- $('#applySeller').disabled=!active;
  renderAccountStatus();
 }
-function editSeller(value){
- const wasActive=!!sellerInput.trim();
- sellerInput=value;
- sellerSelection=null;
- sellerLookup?.abort();
- window.BAG_DAY_SPONSORS?.setSellerBanner?.(null);
- const current=new URL(location.href);
- if(current.searchParams.has('seller')){
-  current.searchParams.delete('seller');
-  history.replaceState(history.state,'',current);
+function applySeller(value,{unchanged=false,preferencesChanged=false}={}){
+ if(!unchanged){
+  sellerInput=value;
+  sellerSelection=value?{value,link:false}:null;
+  window.BAG_DAY_SPONSORS?.setSellerBanner?.(null);
+  const current=new URL(location.href);
+  if(current.searchParams.has('seller')){
+   current.searchParams.delete('seller');
+   history.replaceState(history.state,'',current);
+  }
  }
+ if(preferencesChanged)bypassFilters=false;
  syncSellerControls();
  setSortMenu(false);
- if(wasActive||value.trim())reloadFeed();
+ reloadFeed();
 }
 async function defaultToGps(){
  const detected=await detectLocality(localities,window.WASTE_DATA?.localities||[]);
@@ -437,12 +419,7 @@ async function feed({quiet=false}={}){
   target.innerHTML=`<p class="muted" lang="${preferences.language}">${esc(preferenceText.loading)}</p>`;
  }
  try{
-  if(sellerInput.trim()){
-   if(!selection){
-    lastFeedRenderKey='';
-    target.replaceChildren();
-    return;
-   }
+  if(selection){
    const controller=new AbortController();
    sellerLookup=controller;
    const lookup=()=>request(`/public/reuse/seller-items?limit=${pageSize}&offset=${page*pageSize}`,{
@@ -456,8 +433,7 @@ async function feed({quiet=false}={}){
     if(requestNumber!==feedRequest||!target.isConnected)return;
    }
    const username=data.seller?.username;
-   if(selection.link&&username)sellerInput=$('#sellerQuery').value=username;
-   if(data.total===0&&selection.link)sellerInput=$('#sellerQuery').value='Seller link';
+   if(selection.link)sellerInput=username||'Seller link';
    window.BAG_DAY_SPONSORS?.setSellerBanner?.(data.banner);
    const owned=new Map((me?.items||[]).filter(item=>item.status==='LIVE').map(item=>[item.item_id,item]));
    const renderKey=JSON.stringify(['seller',username,data.total,page,data.items]);
@@ -660,7 +636,7 @@ function renderAccountStatus(){
  const status=$('#myListingsStatus');
  if(!status)return;
  status.replaceChildren();status.hidden=true;
- if(sellerInput.trim()||!onlyMine||!me)return;
+ if(sellerSelection||!onlyMine||!me)return;
  const contributor=me.contributor;
  if(contributor?.status==='SUSPENDED'){
   status.hidden=false;
@@ -1175,7 +1151,7 @@ $('#signout').onclick=()=>run(async()=>{
 });
 $('#closeSignin').onclick=()=>{track('reuse_signin_cancel');afterLogin=null;loginDialog.close()};
 async function start(){
- const linked=sellerInput.trim()?null:new URLSearchParams(location.search).get('item');
+ const linked=sellerSelection?null:new URLSearchParams(location.search).get('item');
  const accountLink=location.hash==='#mine'||location.hash==='#join';
  try{
  const [ls]=await Promise.all([request('/public/reuse/localities'),refreshMe()]);
@@ -1186,9 +1162,9 @@ async function start(){
  homeListingLocality=preferredLocality;
  locality=preferredLocality;allLocalities=true;gpsLocality='';useGpsLocality=true;page=0;locationHint='';renderSponsors();
  if(accountLink&&me)onlyMine=true;
- await browse({prompt:!linked&&!accountLink&&!sellerInput.trim()});
+ await browse({prompt:!linked&&!accountLink&&!sellerSelection});
  if(linked){const {items}=await request('/public/reuse/items?'+new URLSearchParams({item_id:linked,limit:'1'}));if(items[0])openDetails(items[0]);else{message('This listing is no longer available.');showFirstPreferences()}}
- if(accountLink&&!me&&!sellerInput.trim())await setOnlyMine(true);
+ if(accountLink&&!me&&!sellerSelection)await setOnlyMine(true);
  }catch{
   if(!$('#feed'))await browse({prompt:!linked&&!accountLink,load:false});
   $('#feed').innerHTML=`<div class="empty" lang="${preferences.language}"><h3>${esc(preferenceText.error)}</h3><button id="retry" type="button">${esc(preferenceText.retry)}</button></div>`;
@@ -1228,7 +1204,7 @@ window.addEventListener('pagehide',()=>{
 });
 window.addEventListener('pageshow',event=>{
  if(event.persisted){
-  if(sellerInput.trim()){refreshVisibleState();return}
+  if(sellerSelection){refreshVisibleState();return}
   const search=$('#listingTitleQuery');
   if(search)search.value='';
   if(bypassFilters||titleQuery){

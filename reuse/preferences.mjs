@@ -21,7 +21,7 @@ export function sanitizePreferences(value) {
 export const hasFilters = ({offer,categoryIds,conditionIds}) =>
  Boolean(offer !== 'all' || categoryIds.length || conditionIds.length);
 
-export function createPreferences(dialog, onSave) {
+export function createPreferences(dialog, onSave, seller) {
  const requested = new URLSearchParams(location.search).get('lang');
  const language = LISTING_LANGUAGES.includes(requested) ? requested : preferencesLanguage();
  const copy = preferencesCopy[language], labelIndex = LISTING_LANGUAGES.indexOf(language);
@@ -45,11 +45,11 @@ export function createPreferences(dialog, onSave) {
   }
  } catch { storageUnavailable = true; }
 
- function remember(value) {
+ function remember(value, notify=true) {
   saved = sanitizePreferences({...value,promptSeen:true});
   try { localStorage.setItem(PREFERENCE_KEY,JSON.stringify(saved)); }
   catch { storageUnavailable = true; }
-  onSave();
+  if(notify)onSave();
  }
  function checkedOptions(name, options) {
   return Object.keys(options).map(id => `<label class="preference-check"><input type="checkbox" name="${name}" value="${id}">${esc(label(options,id))}</label>`).join('');
@@ -79,17 +79,25 @@ export function createPreferences(dialog, onSave) {
  function open({first = false} = {}) {
   if(dialog.open) return;
   firstVisit = first;
+  const initialSeller=seller?.value()||'';
   dialog.lang = language;
   dialog.innerHTML = `<header class="bagday-dialog-header"><h2 id="preferencesTitle">${esc(first?copy.firstTitle:copy.panelTitle)}</h2>
    <button type="button" class="bag-close" aria-label="${esc(copy.close)}"></button></header>
    <form id="preferencesForm">
    <div class="reuse-dialog-body preference-fields">
     ${first?`<p>${esc(copy.intro)}</p>`:''}
+    <fieldset id="ordinaryPreferenceFields" class="ordinary-preference-fields"><legend class="visually-hidden">${esc(copy.panelTitle)}</legend>
     <label>${esc(copy.offer)}<select name="offer"><option value="all">${esc(copy.offerAll)}</option><option value="free">${esc(copy.offerFree)}</option></select></label>
     <fieldset class="preference-disclosure"><legend class="visually-hidden">${esc(copy.category)}</legend><details><summary>${esc(copy.category)} <span class="preference-selection"></span><span class="preference-chevron" aria-hidden="true"></span></summary>
      <div class="preference-choices">${checkedOptions('categoryIds',CATEGORIES)}</div></details></fieldset>
     <fieldset class="preference-disclosure"><legend class="visually-hidden">${esc(copy.condition)}</legend><details><summary>${esc(copy.condition)} <span class="preference-selection"></span><span class="preference-chevron" aria-hidden="true"></span></summary>
      <div class="preference-choices">${checkedOptions('conditionIds',CONDITIONS)}</div></details></fieldset>
+    </fieldset>
+    ${seller?`<div class="seller-filter-divider" aria-hidden="true">OR</div>
+     <label for="sellerQuery">Seller</label><div class="seller-search-field">
+      <input id="sellerQuery" type="text" placeholder="Exact username or mobile number" maxlength="100"
+       autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" value="${esc(initialSeller)}">
+      <button id="clearSeller" type="button" class="quiet" aria-label="Clear seller" hidden>×</button></div>`:''}
     ${storageUnavailable?`<p class="notice">${esc(copy.storage)}</p>`:''}
    </div>
    <footer class="form-actions preferences-actions">
@@ -102,10 +110,39 @@ export function createPreferences(dialog, onSave) {
   form.querySelector('[data-dismiss]').onclick = close;
   const reset = form.querySelector('[data-reset]');
   if (reset) reset.onclick = () => fill(form,defaults());
+  const sellerField=form.querySelector('#sellerQuery');
+  if(sellerField){
+   const group=form.querySelector('#ordinaryPreferenceFields');
+   const clear=form.querySelector('#clearSeller');
+   const update=()=>{
+    const active=!!sellerField.value.trim();
+    group.disabled=group.inert=active;
+    if(reset)reset.disabled=active;
+    clear.hidden=!sellerField.value;
+   };
+   sellerField.oninput=update;
+   clear.onclick=()=>{sellerField.value='';update();sellerField.focus()};
+   update();
+  }
   form.onsubmit = event => {
    event.preventDefault();
+   const value=sellerField?.value.trim()||'';
+   if(value){
+    if(!saved.promptSeen)remember(saved,false);
+    close();
+    seller.apply(value,{unchanged:value===initialSeller,preferencesChanged:false});
+    return;
+   }
    const data = new FormData(form);
-   remember({...Object.fromEntries(data),categoryIds:data.getAll('categoryIds'),conditionIds:data.getAll('conditionIds')});
+   const next=sanitizePreferences({promptSeen:true,offer:data.get('offer'),categoryIds:data.getAll('categoryIds'),conditionIds:data.getAll('conditionIds')});
+   if(initialSeller){
+    const changed=JSON.stringify(next)!==JSON.stringify(saved);
+    if(changed)remember(next,false);
+    close();
+    seller.apply('',{preferencesChanged:changed});
+    return;
+   }
+   remember(next);
    close();
   };
   if (first) history.pushState({...history.state,giveOrSellPreferences:true},'');

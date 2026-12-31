@@ -1,0 +1,4 @@
+v1.1.504 frontend with v1.1.87 API
+Seller is inside Filter Preference. Share my items previews and downloads one branded PNG.
+Nine frontend tests passed. The sticker decoded in simulated black and white down to 288 px.
+Resume with BagDay-Seller-Sharing-Handover-v1.1.504.md for the PowerShell handover and physical POS scan.
