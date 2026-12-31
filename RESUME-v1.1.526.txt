@@ -1,0 +1,4 @@
+v1.1.526 frontend
+The circled clear controls sit inside the active Offer, Category and Condition fields.
+The dropdown arrows retain their own space.
+Resume with normal frontend publication.

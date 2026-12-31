@@ -490,6 +490,12 @@ test('saved preference controls appear on save, count active groups, and persist
  assert.equal(await clearCategory.isVisible(),false);
  assert.equal(await clearCondition.isVisible(),false);
  await offer.selectOption('free');
+ const inside=async (field,clear)=>{
+  const control=await field.boundingBox(),button=await clear.boundingBox();
+  assert.ok(button.x>=control.x&&button.x+button.width<=control.x+control.width);
+  assert.ok(button.y>=control.y&&button.y+button.height<=control.y+control.height);
+ };
+ await inside(offer,clearOffer);
  await clearOffer.click();
  assert.equal(await offer.inputValue(),'all');
  assert.equal(await clearOffer.isVisible(),false);
@@ -497,6 +503,12 @@ test('saved preference controls appear on save, count active groups, and persist
  await preferences.locator('.preference-disclosure summary').first().click();
  const categories=preferences.locator('input[name="categoryIds"]');
  await categories.nth(0).check();
+ const categorySummary=preferences.locator('.preference-disclosure summary').first();
+ await inside(categorySummary,clearCategory);
+ await categorySummary.locator('.preference-chevron').click();
+ assert.equal(await categorySummary.evaluate(el=>el.parentElement.open),false);
+ assert.equal(await categories.nth(0).isChecked(),true);
+ await categorySummary.locator('.preference-chevron').click();
  await clearCategory.click();
  assert.equal(await categories.nth(0).isChecked(),false);
  assert.equal(await clearCategory.isVisible(),false);
@@ -505,6 +517,7 @@ test('saved preference controls appear on save, count active groups, and persist
  await preferences.locator('.preference-disclosure summary').last().click();
  const condition=preferences.locator('input[name="conditionIds"]').first();
  await condition.check();
+ await inside(preferences.locator('.preference-disclosure summary').last(),clearCondition);
  await clearCondition.click();
  assert.equal(await condition.isChecked(),false);
  assert.equal(await clearCondition.isVisible(),false);

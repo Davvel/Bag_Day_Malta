@@ -1127,8 +1127,26 @@ body .top.bagday-section-header .section-title strong {
 }
 #listingScopeFilters:disabled,#listingSearch[inert],.own-listings:has(input:disabled),.ordinary-preference-fields[inert]{opacity:.64}
 .ordinary-preference-fields{display:grid;gap:.55rem}
-.preference-field-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start}
-.preference-offer-row{align-items:end}
+.preference-field-row{position:relative}
+.preference-field-row > .bag-close{position:absolute;inset:0 0 auto auto}
+.preference-offer-row > .bag-close{inset: auto 0 0 auto}
+.preference-field-row:has(> .bag-close:not([hidden])) summary{padding-inline-end:44px}
+.preference-offer-row:has(> .bag-close:not([hidden])) select{
+ appearance:none;
+ padding-inline-end:64px;
+}
+.preference-offer-row:has(> .bag-close:not([hidden])) label::after{
+ content:"";
+ position:absolute;
+ inset-inline-end:48px;
+ inset-block-end:19px;
+ width:.5rem;
+ height:.5rem;
+ border-inline-end:2px solid var(--ink);
+ border-block-end:2px solid var(--ink);
+ transform:rotate(45deg);
+ pointer-events:none;
+}
 .preference-field-row .bag-close::before{inline-size:26px;block-size:26px}
 .preference-field-row .bag-close::after{inline-size:12px;block-size:12px}
 .seller-filter-divider{display:flex;align-items:center;gap:.55rem;color:var(--ink);font-size:.67rem;font-weight:750;margin:.25rem 0}
