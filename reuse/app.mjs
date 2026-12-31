@@ -252,13 +252,17 @@ function syncSellerControls(){
  $('#listingSearch').inert=active;
  renderAccountStatus();
 }
-function applySeller(value,{unchanged=false,preferencesChanged=false}={}){
+function applySeller(value,{unchanged=false,preferencesChanged=false,sellerKey=null}={}){
  if(!unchanged){
   sellerInput=value;
-  sellerSelection=value?{value,link:false}:null;
+  sellerSelection=value?{value:sellerKey||value,link:!!sellerKey}:null;
   window.BAG_DAY_SPONSORS?.setSellerMatchId?.(null);
   const current=new URL(location.href);
-  if(current.searchParams.has('seller')){
+  if(sellerKey){
+   current.searchParams.set('seller',sellerKey);
+   current.searchParams.delete('item');
+   history.replaceState(history.state,'',current);
+  }else if(current.searchParams.has('seller')){
    current.searchParams.delete('seller');
    history.replaceState(history.state,'',current);
   }
@@ -538,13 +542,39 @@ function bindContacts(container,item){
   },'Use your Google account to contact the seller.'),button);
  }
 }
+async function showListingSeller(row,item,owned){
+ const viewer=owned?me?.user?.user_id:null;
+ const route=(owned?'/reuse/items/':'/public/reuse/items/')+encodeURIComponent(item.item_id)+'/seller';
+ try{
+  const {seller}=await request(route);
+  if(!detailsDialog.open||!row.isConnected||(owned&&me?.user?.user_id!==viewer))return;
+  if(!seller||typeof seller.username!=='string'||!/^seller-[a-f0-9]{24}$/.test(seller.key))return;
+  const url=new URL('./',location.href);
+  url.searchParams.set('seller',seller.key);
+  const link=row.querySelector('a');
+  link.textContent=seller.username;
+  link.href=url.href;
+  link.setAttribute('aria-label','View items by '+seller.username);
+  link.onclick=event=>{
+   if(event.defaultPrevented||event.button!==0||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
+   event.preventDefault();
+   detailsDialog.close();
+   applySeller(seller.username,{sellerKey:seller.key});
+   $('#reuseScroll').scrollTop=0;
+   $('#openPreferences').focus({preventScroll:true});
+  };
+  row.hidden=false;
+ }catch{
+  // Seller navigation is optional. The item and its contact or editing controls are still usable.
+ }
+}
 function openDetails(item){
  setResultsInfo(false);setSortMenu(false);
  const ownItem=me?.items?.find(own=>own.item_id===item.item_id);
  const owned=!!ownItem;if(owned)item=ownItem;
  const link=null;
  const state=owned?(item.report_hidden?'HIDDEN AFTER REPORTS':item.status==='LIVE'?'':item.status==='PENDING'?'AWAITING APPROVAL':item.status):'';
- detailsDialog.innerHTML=`<header class="bagday-dialog-header"><h2 id="detailTitle" title="${titleText(item)}">${titleText(item)}</h2>${item.asking_price?`<span class="detail-header-price">${priceBadge(item)}</span>`:''}<button type="button" id="closeDetails" class="bag-close" aria-label="Close item details"></button></header><div class="reuse-dialog-body">${state?`<div class="detail-status"><span class="pill ${owned&&item.status==='PENDING'?'pending':owned&&item.status==='REJECTED'?'rejected':''}">${esc(state)}</span></div>`:''}<div class="listing-detail-visual${hasListingPhoto(item)?' has-photo':''}"><button type="button" class="quiet listing-visual-button" id="openListingVisual" aria-label="Enlarge item image">${symbolMark(item,true)}</button></div><div class="listing-detail-meta"><div class="detail-location item-meta">${itemMetadata(item,owned,true)}</div><div class="listing-detail-reference">${item.item_ref?`<span class="listing-reference">Item ref: ${esc(item.item_ref)}</span>`:''}${deletionCountdown(item,'detail-expiry')}</div></div><p class="detail-description">${esc(item.description||'')}</p>${attributeDetails(item)}<p id="detailError" class="notice" role="alert" hidden></p>${owned&&item.decision_note?`<p class="notice small">${esc(item.decision_note)}</p>`:''}${!owned?`<div class="listing-report"><button type="button" id="openListingReport" class="quiet" aria-controls="listingReport">Report a fake or inappropriate listing</button><form id="listingReport" hidden><label>What’s wrong with this listing?<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button>Send report</button></form></div>`:''}</div><footer class="detail-footer">${!owned&&(hasPhone(item)||item.contact_phone)?`<div class="detail-contact" data-contact-id="${esc(item.item_id)}">${contactButtons()}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="detail-link" id="detailAdvert">Open original advert ↗</a>`:''}${owned?`<div class="detail-actions"><div class="item-actions">${['LIVE','PENDING','REJECTED'].includes(item.status)?'<button type="button" class="quiet" id="editDetail">Edit</button>':''}${['LIVE','PENDING'].includes(item.status)?`<button type="button" id="takeDetail">Mark as ${listingEndWord(item)}</button><button type="button" class="quiet" id="withdrawDetail">Withdraw</button>`:''}</div></div>`:''}</footer>`;
+ detailsDialog.innerHTML=`<header class="bagday-dialog-header"><h2 id="detailTitle" title="${titleText(item)}">${titleText(item)}</h2>${item.asking_price?`<span class="detail-header-price">${priceBadge(item)}</span>`:''}<button type="button" id="closeDetails" class="bag-close" aria-label="Close item details"></button></header><div class="reuse-dialog-body">${state?`<div class="detail-status"><span class="pill ${owned&&item.status==='PENDING'?'pending':owned&&item.status==='REJECTED'?'rejected':''}">${esc(state)}</span></div>`:''}<div class="listing-detail-visual${hasListingPhoto(item)?' has-photo':''}"><button type="button" class="quiet listing-visual-button" id="openListingVisual" aria-label="Enlarge item image">${symbolMark(item,true)}</button></div><div class="listing-detail-meta"><div class="detail-location item-meta">${itemMetadata(item,owned,true)}</div><div class="listing-detail-seller" hidden><span>Seller:</span> <a></a></div><div class="listing-detail-reference">${item.item_ref?`<span class="listing-reference">Item ref: ${esc(item.item_ref)}</span>`:''}${deletionCountdown(item,'detail-expiry')}</div></div><p class="detail-description">${esc(item.description||'')}</p>${attributeDetails(item)}<p id="detailError" class="notice" role="alert" hidden></p>${owned&&item.decision_note?`<p class="notice small">${esc(item.decision_note)}</p>`:''}${!owned?`<div class="listing-report"><button type="button" id="openListingReport" class="quiet" aria-controls="listingReport">Report a fake or inappropriate listing</button><form id="listingReport" hidden><label>What’s wrong with this listing?<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button>Send report</button></form></div>`:''}</div><footer class="detail-footer">${!owned&&(hasPhone(item)||item.contact_phone)?`<div class="detail-contact" data-contact-id="${esc(item.item_id)}">${contactButtons()}</div>`:''}${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer" class="detail-link" id="detailAdvert">Open original advert ↗</a>`:''}${owned?`<div class="detail-actions"><div class="item-actions">${['LIVE','PENDING','REJECTED'].includes(item.status)?'<button type="button" class="quiet" id="editDetail">Edit</button>':''}${['LIVE','PENDING'].includes(item.status)?`<button type="button" id="takeDetail">Mark as ${listingEndWord(item)}</button><button type="button" class="quiet" id="withdrawDetail">Withdraw</button>`:''}</div></div>`:''}</footer>`;
  $('#closeDetails').onclick=()=>detailsDialog.close();
  $('#openListingVisual').onclick=()=>{
   $('#expandedListingVisual').innerHTML=symbolMark(item,true);
@@ -577,6 +607,7 @@ function openDetails(item){
  if($('#detailAdvert')){const click=()=>track('reuse_advert_click');$('#detailAdvert').addEventListener('click',click);$('#detailAdvert').addEventListener('auxclick',e=>{if(e.button===1)click()})}
  if(owned){if($('#editDetail'))$('#editDetail').onclick=()=>{detailsDialog.close();itemForm(item)};if($('#takeDetail'))$('#takeDetail').onclick=event=>confirmEndItem(item,'TAKEN',event.currentTarget);if($('#withdrawDetail'))$('#withdrawDetail').onclick=event=>confirmEndItem(item,'WITHDRAW',event.currentTarget)}
  if(!detailsDialog.open)detailsDialog.showModal();detailsDialog.querySelector('.reuse-dialog-body').scrollTop=0;
+ void showListingSeller(detailsDialog.querySelector('.listing-detail-seller'),item,owned);
  // A reopened listing must revalidate availability before revealing its number.
  if(!owned)track('reuse_item_open',{has_phone:hasPhone(item)?1:0,has_url:link?1:0});
 }

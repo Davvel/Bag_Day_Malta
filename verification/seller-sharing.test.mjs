@@ -14,7 +14,7 @@ const empty={items:[],total:0,seller:null,sponsor_match_id:null};
 const localities=[{locality_id:'Z',name:'Żejtun'},{locality_id:'K',name:'Kalkara'}];
 const submitted_at=new Date().toISOString(),delete_at=new Date(Date.now()+86400000).toISOString();
 const makeItem=(item_id,title,locality_id,asking_price=0)=>({item_id,title,asking_price,locality_id,submitted_at,delete_at,
- contact_mode:'LINK',external_url:'https://example.test/advert',title_translations:{}});
+ owner_name:'David',contact_mode:'LINK',external_url:'https://example.test/advert',title_translations:{}});
 const marketplace=makeItem('market','General feed item','Z');
 const sellerItems=Array.from({length:10},(_,i)=>makeItem('shop-'+i,'Clearance item '+i,'K',5));
 let browser;
@@ -26,7 +26,7 @@ async function setup(t,{signed=true,theme='dark',width=390,now=new Date(),matche
  const context=await browser.newContext({viewport:{width,height:760},serviceWorkers:'block',reducedMotion:'reduce'});
  t.after(()=>context.close());
  const state={owner:signed?'owner':null,available:true,shareChecks:0,lookups:[],delay:0,shareError:false,
-  matches,version:'v',manifestRequests:0,exportUnavailable:false};
+  matches,version:'v',manifestRequests:0,exportUnavailable:false,itemSeller:{username:'davvel',key:sellerKey}};
  await context.addInitScript(({theme})=>{
   localStorage.setItem('bag-day-appearance-v1',theme);
   localStorage.setItem('bag-day-analytics-consent-v1','denied');
@@ -61,8 +61,9 @@ async function setup(t,{signed=true,theme='dark',width=390,now=new Date(),matche
   const request=route.request(),url=new URL(request.url()),path=url.pathname.replace('/api/v1','');
   const json=(data,status=200)=>route.fulfill({status,headers,json:data});
   if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
-  if(path==='/reuse/me')return state.owner?json({user:{user_id:state.owner},items:[{...marketplace,status:'LIVE',revision:1}],listing_limit:3}):json({},401);
+  if(path==='/reuse/me')return state.owner?json({user:{user_id:state.owner},contributor:{display_name:'David',status:'APPROVED'},items:[{...marketplace,status:'LIVE',revision:1}],listing_limit:3}):json({},401);
   if(path==='/public/reuse/feed-preferences.json')return json({format_version:1,feature:'reuse-public-json-v1',revision:1,items:[marketplace],localities});
+  if(/^\/(?:public\/)?reuse\/items\/[^/]+\/seller$/.test(path))return json({seller:state.itemSeller});
   if(path==='/public/community-adverts')return json({format_version:1,locality_targeting:true,maximum_sponsor_positions:3,items:[]});
   if(path==='/public/reuse/seller-items'){
    const body=request.postDataJSON();
@@ -97,6 +98,7 @@ test('seller searches preserve disabled filters, release stale banners and clear
  const {page,state,errors}=await setup(t);
  await page.goto(site+'/reuse/?other=kept');
  await page.getByText('General feed item',{exact:true}).waitFor();
+ await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
  await page.locator('#onlyMyItems').check();
  await page.locator('#allLocalities').uncheck();
  const openPreferences=async()=>{
@@ -163,6 +165,40 @@ test('seller searches preserve disabled filters, release stale banners and clear
  await openPreferences();
  assert.equal(await seller.inputValue(),'');
  assert.equal(state.shareChecks,0);
+ assert.deepEqual(errors,[]);
+});
+
+for(const [theme,width,signed] of [['dark',390,true],['light',320,false]])test(`mobile ${theme} item details link to the unique seller`,async t=>{
+ const {page,state,errors}=await setup(t,{signed,theme,width});
+ await page.goto(site+'/reuse/?other=kept');
+ const item=page.locator('#feed .item-row').first(),dialog=page.locator('#detailsDialog');
+ await item.waitFor();
+ await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ await item.click();
+ const seller=dialog.locator('.listing-detail-seller');
+ const handle=seller.getByRole('link',{name:'View items by davvel'});
+ await handle.waitFor();
+ assert.equal((await seller.textContent()).trim(),'Seller: davvel');
+ assert.match(await dialog.locator('.detail-location').textContent(),/By David.*Żejtun/);
+ assert.equal(await dialog.evaluate(el=>el.scrollWidth>el.clientWidth),false);
+ assert.equal(new URL(await handle.getAttribute('href')).searchParams.get('seller'),sellerKey);
+ if(process.env.BAGDAY_QA_OUTPUT)await page.screenshot({path:resolve(process.env.BAGDAY_QA_OUTPUT,`listing-seller-${theme}-v1.1.506.png`)});
+ await dialog.locator('#closeDetails').click();
+ state.itemSeller=null;
+ const missing=page.waitForResponse(response=>response.url().endsWith('/items/market/seller'));
+ await item.click();
+ await missing;
+ assert.equal(await seller.isVisible(),false);
+ await dialog.locator('#closeDetails').click();
+ state.itemSeller={username:'davvel',key:sellerKey};
+ await item.click();
+ if(signed)await handle.click();
+ else await handle.press('Enter');
+ await dialog.waitFor({state:'hidden'});
+ await page.locator('#feed .item-row').nth(9).waitFor();
+ assert.deepEqual(state.lookups.at(-1).body,{value:sellerKey,link:true});
+ assert.equal(new URL(page.url()).searchParams.get('other'),'kept');
+ assert.equal(new URL(page.url()).searchParams.get('seller'),sellerKey);
  assert.deepEqual(errors,[]);
 });
 

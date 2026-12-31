@@ -1,0 +1,4 @@
+v1.1.506 frontend with API v1.1.89
+Item details show Seller: davvel below the seller name and locality when a unique handle exists.
+Mobile browser verification covers the label, ambiguous or missing handles, and opening current seller listings.
+Resume with BagDay-Listing-Seller-Handover-v1.1.506.md for the PowerShell handover and live verification.
