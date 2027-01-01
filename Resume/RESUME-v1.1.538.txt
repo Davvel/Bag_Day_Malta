@@ -1,0 +1,2 @@
+Give or Sell v1.1.538
+QR label defaults use the current Seller Alias or Bag Day seller. Saved first lines matching former account name defaults are replaced when opening the dialog. Custom text and line 2 are preserved.

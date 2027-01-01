@@ -5,7 +5,7 @@ import {TITLE_MIN,TITLE_MAX,titleLength,titleSlice} from './title-text.mjs?v=1.1
 import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.252';
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.503';
-import {sellerSharing} from './seller-sharing.mjs?v=1.1.533';
+import {sellerSharing} from './seller-sharing.mjs?v=1.1.538';
 import {sellerProfile} from './seller-profile.mjs?v=1.1.535';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
@@ -92,7 +92,7 @@ function listingLimitNotice(restoreFocus){
 function account(){
  const signed=!!me;$('#signin').hidden=signed;$('#myProfile').hidden=!signed;
  if(signed)$('#myProfile').textContent=preferences.copy.myProfile||'My profile';
- sharing.setOwner(me?.user.user_id||null,me?.seller_profile?.alias||'Bag Day seller');
+ sharing.setOwner(me?.user.user_id||null,me?.seller_profile?.alias,[me?.contributor?.display_name,me?.user?.display_name]);
  profile.refresh();
  if(!signed&&onlyMine){
   onlyMine=false;

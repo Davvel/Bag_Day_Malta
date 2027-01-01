@@ -46,7 +46,7 @@ export function sellerSharing({dialog,previewDialog,request,signIn,notice}){
  const form=dialog.querySelector('#sellerShareLabels'),error=dialog.querySelector('#sellerShareError');
  const generate=form.querySelector('button[type="submit"]');
  const fields=[form.elements.line1,form.elements.line2];
- let button,owner=null,generation=0,pending=null,displayName='',rawQr=null,previewRevision=0,returnFocus=null;
+ let button,owner=null,generation=0,pending=null,displayName='',legacyNames=[],rawQr=null,previewRevision=0,returnFocus=null;
  const defaults=()=>[displayName,DEFAULT_LINE_2];
  const storageKey=()=>`bagday.reuse.qr-labels.${owner}`;
  const labels=()=>fields.map(field=>field.value);
@@ -54,7 +54,10 @@ export function sellerSharing({dialog,previewDialog,request,signIn,notice}){
  function savedLabels(){
   try{
    const saved=JSON.parse(localStorage.getItem(storageKey()));
-   if(Array.isArray(saved)&&saved.length===2&&saved.every(value=>typeof value==='string'))return saved.map(value=>value.slice(0,80));
+   if(Array.isArray(saved)&&saved.length===2&&saved.every(value=>typeof value==='string')){
+    const [first,second]=saved.map(value=>value.slice(0,80));
+    return [legacyNames.includes(first.trim().toLowerCase())?displayName:first,second];
+   }
   }catch{}
   return defaults();
  }
@@ -112,8 +115,10 @@ export function sellerSharing({dialog,previewDialog,request,signIn,notice}){
   updateButton();
  }
 
- function setOwner(id,name){
-  displayName=typeof name==='string'?name.trim().slice(0,80):'';
+ function setOwner(id,alias,oldNames=[]){
+  displayName=alias?.trim().slice(0,80)||'Bag Day seller';
+  legacyNames=oldNames.filter(name=>typeof name==='string'&&name.trim())
+   .map(name=>name.trim().slice(0,80).toLowerCase());
   if(id===owner)return;
   owner=id;
   reset();
