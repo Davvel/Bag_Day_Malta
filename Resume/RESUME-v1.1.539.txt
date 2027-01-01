@@ -1,0 +1,2 @@
+Give or Sell v1.1.539
+Seller name and mobile searches with no match show a speech bubble in the results. Updated the seller search placeholder.

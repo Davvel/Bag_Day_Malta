@@ -10,7 +10,7 @@ import {sellerProfile} from './seller-profile.mjs?v=1.1.535';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.533';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.539';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.494';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -693,7 +693,10 @@ async function feed({quiet=false}={}){
    $('#resultCount').textContent=preferenceText.countAll(data.total);
    $('#showResultsInfo').hidden=true;
    summary.hidden=!data.total;
-   renderFeedItems(data.items,owned,'<div class="empty"><h3>No available items found for this seller.</h3></div>',{quiet,offset:page*pageSize,total:data.total});
+   const emptySellerHtml=selection.link
+    ?'<div class="empty"><h3>No available items found for this seller.</h3></div>'
+    :'<div class="results-info-bubble seller-not-found" role="status" lang="en">Seller not found. Please give Seller exact name or mobile number</div>';
+   renderFeedItems(data.items,owned,emptySellerHtml,{quiet,offset:page*pageSize,total:data.total});
    return;
   }
   const published=await loadPublicFeed();

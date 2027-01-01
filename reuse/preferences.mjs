@@ -114,7 +114,7 @@ export function createPreferences(dialog, onSave, seller, onApply = () => {}) {
     </fieldset>
     ${seller?`<div class="seller-filter-divider" aria-hidden="true">OR</div>
      <label for="sellerQuery">Seller</label><div class="seller-search-field">
-      <input id="sellerQuery" type="text" placeholder="Exact username or mobile number" maxlength="100"
+      <input id="sellerQuery" type="text" placeholder="Exact Seller Name or mobile number" maxlength="100"
        autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" value="${esc(initialSeller)}">
       <button id="clearSeller" type="button" class="bag-close" aria-label="Clear seller" hidden></button></div>`:''}
     ${storageUnavailable?`<p class="notice">${esc(copy.storage)}</p>`:''}
