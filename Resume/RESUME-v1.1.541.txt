@@ -1,0 +1,2 @@
+Give or Sell v1.1.541
+Zero matching listings now open the centered filter recovery dialog with the active filter summary. Keep filters or dismiss the dialog to retain them. Show all items clears the current view filters.

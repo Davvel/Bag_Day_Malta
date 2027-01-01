@@ -238,11 +238,11 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
   height:min(620px, calc(min(var(--usable-height, 100dvh), 100dvh) - var(--sponsor-dock-height) - 24px));
 }
 dialog:is(#signinDialog,.item-details){padding:0}
-:is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,#sellerShareDialog,#sellerSharePreview,#sellerProfileDialog,#sellerAliasDialog,.item-details)) > .bagday-dialog-header{
+:is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,#filteredItemsDialog,#sellerShareDialog,#sellerSharePreview,#sellerProfileDialog,#sellerAliasDialog,.item-details)) > .bagday-dialog-header{
   --dialog-header-surface:#18374d;
   --dialog-header-divider:var(--line);
 }
-[data-theme="light"] :is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,#sellerShareDialog,#sellerSharePreview,#sellerProfileDialog,#sellerAliasDialog,.item-details)) > .bagday-dialog-header{--dialog-header-surface:#e5eff6}
+[data-theme="light"] :is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,#filteredItemsDialog,#sellerShareDialog,#sellerSharePreview,#sellerProfileDialog,#sellerAliasDialog,.item-details)) > .bagday-dialog-header{--dialog-header-surface:#e5eff6}
 .wizard-fixed{flex:none;background:var(--panel);border-bottom:1px solid var(--line)}
 .wizard-fixed .bagday-dialog-header{
   grid-template-columns:44px minmax(0,1fr) 44px;
@@ -1021,6 +1021,7 @@ body .top.bagday-section-header .section-title strong {
 .listing-help-actions > button span{text-align:center;color:var(--accent);font-size:1.1rem}
 #filteredItemsDialog{width:min(23rem,calc(100% - 24px));padding:0}
 #filteredItemsDialog h2{white-space:normal;overflow-wrap:anywhere}
+#filteredItemsDetails{margin:0 0 .85rem;overflow-wrap:anywhere}
 #filteredItemsDialog .form-actions{margin-block:0}
 #preferencesDialog{width:min(28rem,calc(100% - 24px));padding:0;max-height:calc(var(--usable-height,100dvh) - 24px);overflow:hidden}
 #preferencesDialog[open]{display:flex;flex-direction:column}

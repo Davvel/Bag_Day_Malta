@@ -476,6 +476,9 @@ function bindFilteredItemsPrompt(){
  button.onclick=()=>{
   setResultsInfo(false);
   setSortMenu(false);
+  $('#filteredItemsTitle').textContent=button.textContent;
+  $('#filteredItemsDetails').hidden=true;
+  $('#showAllFromNotice').textContent=preferenceText.showAll;
   filteredItemsDialog.showModal();
  };
  filteredItemsDialog.querySelector('.bag-close').onclick=()=>filteredItemsDialog.close();
@@ -601,7 +604,6 @@ function preferenceSummary(data,total,{criteria,selected,filtered}){
  $('#filteredItemsNote').hidden=!(narrowed&&data.total<total);
  const showAllLabel=preferenceText.showAllCount(total);
  $('#openFilteredItems').textContent=showAllLabel;
- $('#filteredItemsTitle').textContent=showAllLabel;
  $('#preferencesStorageNotice').hidden=!preferences.storageUnavailable;
  const labels=[
   titleQuery?`“${titleQuery}”`:'',
@@ -625,9 +627,15 @@ function preferenceSummary(data,total,{criteria,selected,filtered}){
  $('#showAllItems').hidden=!narrowed;
  if(!canRecover){offeredRecoveryFor='';return}
  const filterKey=JSON.stringify([titleQuery,allLocalities,selected,onlyMine,filtered,criteria.offer,criteria.categoryIds,criteria.conditionIds]);
- if(!browseRibbon.inert&&offeredRecoveryFor!==filterKey&&$('#listingSortOptions').hidden&&!document.querySelector('dialog[open]')){
+ if(offeredRecoveryFor!==filterKey&&$('#listingSortOptions').hidden&&!document.querySelector('dialog[open]')){
   offeredRecoveryFor=filterKey;
-  setResultsInfo(true);
+  setResultsInfo(false);
+  const details=$('#filteredItemsDetails');
+  details.textContent=labels.join(' · ');
+  details.hidden=!labels.length;
+  $('#filteredItemsTitle').textContent=preferenceText.noFilterMatches;
+  $('#showAllFromNotice').textContent=preferenceText.showAllResults;
+  filteredItemsDialog.showModal();
  }
 }
 
