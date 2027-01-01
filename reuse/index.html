@@ -1,8 +1,8 @@
 <!doctype html>
 <html data-screen="reuse" lang="en" data-theme="dark">
-<head><script src="../app-config.js?v=1.1.535"></script>
+<head><script src="../app-config.js?v=1.1.536"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#0b1421"><meta name="color-scheme" content="dark light"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Give or Sell · Bag Day Malta</title>
-<link rel="icon" href="../icons/favicon-32.png"><link rel="stylesheet" href="../css/filter-ribbon.css?v=1.1.511"><link rel="stylesheet" href="style.css?v=1.1.535">
+<link rel="icon" href="../icons/favicon-32.png"><link rel="stylesheet" href="../css/filter-ribbon.css?v=1.1.511"><link rel="stylesheet" href="style.css?v=1.1.536">
 <link rel="stylesheet" href="../css/pick-list.css?v=1.1.528">
 <script>(()=>{try{if(localStorage.getItem('bag-day-appearance-v1')==='light'){document.documentElement.dataset.theme='light';document.querySelector('meta[name="theme-color"]').content='#edf3f0';}}catch{}})();</script>
 <link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.252"><script src="../js/zoom-awareness.js?v=1.1.252"></script><link rel="stylesheet" href="../css/zoom-awareness.css?v=1.1.252"><link rel="stylesheet" href="../css/brand.css?v=1.1.252"><script defer src="../js/home-link.js?v=1.1.252"></script><link rel="stylesheet" href="../css/public-layout.css?v=1.1.252"><link rel="stylesheet" href="/css/section-header.css?v=1.1.252"><link rel="stylesheet" href="/css/close-button.css?v=1.1.307"><link rel="stylesheet" href="../css/dialog-header.css?v=1.1.430"></head>
@@ -63,7 +63,19 @@
 </dialog>
 <dialog id="sellerAliasDialog" aria-labelledby="sellerAliasTitle" aria-describedby="sellerAliasIntro">
  <header class="bagday-dialog-header"><h2 id="sellerAliasTitle"></h2><button id="closeSellerAlias" type="button" class="bag-close" aria-label="Close seller name"></button></header>
- <div class="reuse-dialog-body seller-profile-body"><p id="sellerAliasIntro"></p><p id="sellerAliasHint" class="muted"></p><p id="sellerAliasPrivacy" class="muted"></p><form id="sellerAliasForm"><label id="sellerAliasLabel" for="sellerAliasInput"></label><input id="sellerAliasInput" name="alias" type="text" minlength="3" maxlength="40" autocomplete="nickname" required><p id="sellerAliasError" class="notice" role="alert" hidden></p><div class="form-actions"><button id="cancelSellerAlias" class="quiet" type="button"></button><button id="saveSellerAlias" type="submit"></button></div></form></div>
+ <div class="reuse-dialog-body seller-profile-body">
+  <form id="sellerAliasForm">
+   <div class="seller-profile-card">
+    <p id="sellerAliasIntro" class="muted"></p>
+    <label id="sellerAliasLabel" for="sellerAliasInput"></label>
+    <input id="sellerAliasInput" name="alias" type="text" minlength="3" maxlength="40" autocomplete="nickname" aria-describedby="sellerAliasHint sellerAliasPrivacy" required>
+    <p id="sellerAliasHint" class="muted"></p>
+    <p id="sellerAliasPrivacy" class="muted"></p>
+    <p id="sellerAliasError" class="notice" role="alert" hidden></p>
+   </div>
+   <div class="form-actions"><button id="cancelSellerAlias" class="quiet" type="button"></button><button id="saveSellerAlias" type="submit"></button></div>
+  </form>
+ </div>
 </dialog>
 <dialog id="sellerShareDialog" aria-labelledby="sellerShareTitle">
  <header class="bagday-dialog-header"><h2 id="sellerShareTitle">Share my items</h2><button class="bag-close" type="button" aria-label="Close sharing"></button></header>

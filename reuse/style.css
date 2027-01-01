@@ -238,11 +238,11 @@ html[data-screen=reuse][data-zoomed=true] :is(main,dialog,.sponsor-viewport){tou
   height:min(620px, calc(min(var(--usable-height, 100dvh), 100dvh) - var(--sponsor-dock-height) - 24px));
 }
 dialog:is(#signinDialog,.item-details){padding:0}
-:is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,#sellerShareDialog,#sellerSharePreview,#sellerProfileDialog,.item-details)) > .bagday-dialog-header{
+:is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,#sellerShareDialog,#sellerSharePreview,#sellerProfileDialog,#sellerAliasDialog,.item-details)) > .bagday-dialog-header{
   --dialog-header-surface:#18374d;
   --dialog-header-divider:var(--line);
 }
-[data-theme="light"] :is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,#sellerShareDialog,#sellerSharePreview,#sellerProfileDialog,.item-details)) > .bagday-dialog-header{--dialog-header-surface:#e5eff6}
+[data-theme="light"] :is(.wizard-fixed,.wizard-pane,dialog:is(#signinDialog,#sellerShareDialog,#sellerSharePreview,#sellerProfileDialog,#sellerAliasDialog,.item-details)) > .bagday-dialog-header{--dialog-header-surface:#e5eff6}
 .wizard-fixed{flex:none;background:var(--panel);border-bottom:1px solid var(--line)}
 .wizard-fixed .bagday-dialog-header{
   grid-template-columns:44px minmax(0,1fr) 44px;
@@ -1185,26 +1185,28 @@ body .top.bagday-section-header .section-title strong {
 }
 .seller-frame-label h2{margin:0;min-width:0;overflow-wrap:anywhere;font-size:clamp(.9rem,4vw,1.08rem);line-height:1.2}
 .seller-view .empty{padding-inline:.4rem}
-:is(#sellerShareDialog,#sellerSharePreview,#sellerProfileDialog){width:min(25rem,calc(100% - 24px));padding:0}
+:is(#sellerShareDialog,#sellerSharePreview,#sellerProfileDialog,#sellerAliasDialog){width:min(25rem,calc(100% - 24px));padding:0}
 .seller-share-body{display:grid;justify-items:center;gap:.65rem}
 #sellerShareLabels{width:100%;gap:.6rem}
 .seller-share-label-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.4rem}
 .seller-share-label-actions button{padding-inline:.65rem;font-size:.8rem}
 .seller-share-qr{display:block;width:min(100%,19rem);max-height:54dvh;height:auto;object-fit:contain}
 .seller-profile-body{display:grid;gap:1rem}
-#sellerProfileDialog .seller-profile-body{gap:12px;padding:12px 14px 14px;overflow-wrap:anywhere}
+:is(#sellerProfileDialog,#sellerAliasDialog) .seller-profile-body{gap:12px;padding:12px 14px 14px;overflow-wrap:anywhere}
 .profile-account,.seller-profile-card{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
 .profile-account{gap:2px}
 .seller-profile-card{padding:12px;border:1px solid var(--row-border,var(--line));border-radius:14px;background:var(--panel)}
 .seller-profile-card h3{display:flex;align-items:center;gap:8px;margin:0;font-size:1rem}
-#sellerProfileDialog .muted{margin:0;font-size:.875rem;line-height:1.35}
+:is(#sellerProfileDialog,#sellerAliasDialog) .muted{margin:0;font-size:.875rem;line-height:1.35}
 .seller-profile-alias{font-size:1.1rem}
 .seller-profile-alias.missing{color:#ffcb70;font-size:.94rem}
 [data-theme=light] .seller-profile-alias.missing{color:#895000}
-#sellerProfileDialog .seller-profile-body button{min-height:44px;margin:2px 0 0}
-#editSellerAlias{background:#64dfce;color:#063733;border:1px solid #42bcab}
-[data-theme=light] #editSellerAlias{background:#007569;color:white;border-color:#007569}
+:is(#sellerProfileDialog,#sellerAliasDialog) .seller-profile-body button{min-height:44px;margin:2px 0 0}
+:is(#editSellerAlias,#saveSellerAlias){background:#64dfce;color:#063733;border:1px solid #42bcab}
+[data-theme=light] :is(#editSellerAlias,#saveSellerAlias){background:#007569;color:white;border-color:#007569}
 #sellerProfileSignOut.quiet{background:transparent;color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 55%,transparent)}
 #sellerAliasForm{display:grid;gap:.7rem}
+#sellerAliasLabel{margin-top:4px;font-weight:700}
+#sellerAliasForm .form-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
 #sellerAliasForm input{width:100%;min-height:44px}
 #sellerShareDownload{width:min(100%,19rem);min-height:44px;margin:0}

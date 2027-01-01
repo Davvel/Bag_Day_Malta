@@ -1,0 +1,2 @@
+Give or Sell v1.1.536
+Matched the Choose and Change Alias dialog to My Profile using the shared header, compact layout, card and turquoise primary action.
