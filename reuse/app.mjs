@@ -9,7 +9,7 @@ import {sellerSharing} from './seller-sharing.mjs?v=1.1.524';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.527';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.528';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.494';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -401,7 +401,7 @@ function removeSellerFromAddress({removeItem=false}={}){
  if(removeItem)current.searchParams.delete('item');
  history.replaceState(history.state,'',current);
 }
-function applySeller(value,{unchanged=false,preferencesChanged=false,sellerKey=null}={}){
+function applySeller(value,{unchanged=false,preferencesChanged=false,sellerKey=null,clearAll=false}={}){
  if(!unchanged){
   sellerInput=value;
   sellerName=sellerKey?value:'';
@@ -411,6 +411,7 @@ function applySeller(value,{unchanged=false,preferencesChanged=false,sellerKey=n
  }
  if(preferencesChanged)bypassFilters=false;
  if(!$('#feed'))return;
+ if(clearAll)resetBrowseFilters();
  syncSellerControls();
  setSortMenu(false);
  reloadFeed();
@@ -469,7 +470,7 @@ function bindFilteredItemsPrompt(){
  };
 }
 
-function showAllItems(){
+function resetBrowseFilters(){
  setResultsInfo(false);
  titleQuery='';
  $('#listingTitleQuery').value='';
@@ -478,6 +479,9 @@ function showAllItems(){
  allLocalities=true;
  syncLocalityControls();
  renderAccountStatus();
+}
+function showAllItems(){
+ resetBrowseFilters();
  bypassFilters=true;
  reloadFeed();
  focusBrowsePreferences();

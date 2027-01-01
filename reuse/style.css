@@ -1020,18 +1020,19 @@ body .top.bagday-section-header .section-title strong {
 .preference-fields{display:grid;gap:.55rem;padding-block:.65rem;overflow:auto;overscroll-behavior:contain}
 .preference-fields p,.preference-fields label{margin:0}
 .preference-fields fieldset{margin:0;padding:0;border:0;min-inline-size:0}
-.preference-fields summary{
+.preference-fields .pick-list-toggle{
  display:flex;align-items:center;gap:.65rem;list-style:none;cursor:pointer;min-height:44px;
+ width:100%;text-align:start;font:inherit;color:var(--ink);
  padding:.55rem .65rem;background:var(--soft);border:1px solid var(--line);border-radius:8px;
 }
-.preference-fields summary::-webkit-details-marker{display:none}
 .preference-selection{margin-inline-start:auto;color:var(--muted)}
+.pick-list-toggle > span:first-child{margin-inline-end:auto}
 .preference-chevron{
  width:.55rem;height:.55rem;flex:none;margin-inline-end:.2rem;
  border-block-start:2px solid var(--muted);border-inline-end:2px solid var(--muted);rotate:45deg;
 }
-.preference-fields details[open] .preference-chevron{rotate:135deg}
-.preference-choices{display:grid;gap:.125rem;padding:.3rem .6rem}
+.preference-fields [data-open] .preference-chevron{rotate:135deg}
+.preference-fields .pick-list-options{margin-block-start:.3rem;padding:.3rem .6rem;border:1px solid var(--line)}
 .preference-fields .preference-check{display:flex;align-items:center;gap:.5rem;min-height:44px}
 .preference-check input{width:1.15rem;height:1.15rem;margin:0;flex:none}
 .preference-check input:focus:not(:focus-visible){outline:none}
@@ -1129,24 +1130,7 @@ body .top.bagday-section-header .section-title strong {
 .ordinary-preference-fields{display:grid;gap:.55rem}
 .preference-field-row{position:relative}
 .preference-field-row > .bag-close{position:absolute;inset:0 0 auto auto}
-.preference-offer-row > .bag-close{inset: auto 0 0 auto}
-.preference-field-row:has(> .bag-close:not([hidden])) summary{padding-inline-end:44px}
-.preference-offer-row:has(> .bag-close:not([hidden])) select{
- appearance:none;
- padding-inline-end:64px;
-}
-.preference-offer-row:has(> .bag-close:not([hidden])) label::after{
- content:"";
- position:absolute;
- inset-inline-end:48px;
- inset-block-end:19px;
- width:.5rem;
- height:.5rem;
- border-inline-end:2px solid var(--ink);
- border-block-end:2px solid var(--ink);
- transform:rotate(45deg);
- pointer-events:none;
-}
+.preference-field-row:has(> .bag-close:not([hidden])) .pick-list-toggle{padding-inline-end:44px}
 .preference-field-row .bag-close::before{inline-size:26px;block-size:26px}
 .preference-field-row .bag-close::after{inline-size:12px;block-size:12px}
 .seller-filter-divider{display:flex;align-items:center;gap:.55rem;color:var(--ink);font-size:.67rem;font-weight:750;margin:.25rem 0}

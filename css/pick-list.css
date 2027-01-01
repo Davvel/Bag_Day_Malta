@@ -1,0 +1,16 @@
+.pick-list-panel{
+ display:grid;
+ grid-template-rows:0fr;
+ transition:grid-template-rows .8s ease-in-out;
+}
+[data-pick-list][data-open] .pick-list-panel{grid-template-rows:1fr}
+.pick-list-clip{min-height:0;overflow:hidden}
+.pick-list-options{
+ margin-block-start:.3rem;
+ padding:.3rem .6rem;
+ border:1px solid var(--line);
+ border-radius:8px;
+}
+.pick-list-close{display:none}
+[data-pick-list][data-open] .pick-list-close{display:inline}
+@media(prefers-reduced-motion:reduce){.pick-list-panel{transition:none}}

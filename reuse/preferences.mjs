@@ -1,6 +1,7 @@
 import {esc} from './client.mjs?v=1.1.496';
+import {attachPickLists} from '../js/pick-list.mjs?v=1.1.528';
 import {CATEGORIES, CONDITIONS, LISTING_LANGUAGES, SORT_OPTIONS} from './listing-preference-options.mjs?v=1.1.494';
-import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.527';
+import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.528';
 
 export const PREFERENCE_KEY = 'bagday.giveOrSell.preferences.v1';
 export const SORT_KEY = 'bagday.giveOrSell.sort.v1';
@@ -62,7 +63,7 @@ export function createPreferences(dialog, onSave, seller, onApply = () => {}) {
  }
  function fill(form, values) {
   const fields = form.elements;
-  fields.offer.value = values.offer;
+  for (const field of fields.offer) field.checked = field.value === values.offer;
   for (const field of form.querySelectorAll('input[type="checkbox"]')) {
    field.checked = values[field.name].includes(field.value);
   }
@@ -70,7 +71,7 @@ export function createPreferences(dialog, onSave, seller, onApply = () => {}) {
  }
  function syncClearButtons(form) {
   for (const row of form.querySelectorAll('.preference-field-row')) {
-   const button = row.querySelector('button');
+   const button = row.querySelector('.bag-close');
    const selection = row.querySelector('.preference-selection');
    if (selection) {
     const count = row.querySelectorAll('input:checked').length;
@@ -78,15 +79,28 @@ export function createPreferences(dialog, onSave, seller, onApply = () => {}) {
     button.hidden = count === 0;
    } else {
     button.hidden = form.elements.offer.value === 'all';
+    row.querySelector('.pick-list-label').textContent = button.hidden ? copy.offerAll : copy.offerFree;
    }
   }
  }
  const clearButton = label => `<button type="button" class="bag-close" aria-label="${esc(label)}" title="${esc(label)}" hidden></button>`;
+ function picker(id, title, clearLabel, options, mode='multiple') {
+  return `<div class="preference-field-row" data-pick-list="${mode}">
+   <button class="pick-list-toggle" type="button" data-pick-toggle aria-expanded="false" aria-controls="pick-${id}"${mode==='single'?` aria-label="${esc(copy.offer)}"`:''}>
+    <span><span class="pick-list-label">${esc(title)}</span> <span class="pick-list-close">(<u>${esc(copy.closeList)}</u>)</span></span>
+    ${mode==='multiple'?'<span class="preference-selection"></span>':''}<span class="preference-chevron" aria-hidden="true"></span>
+   </button>
+   ${clearButton(clearLabel)}
+   <div id="pick-${id}" class="pick-list-panel" inert><div class="pick-list-clip"><fieldset class="pick-list-options">
+    <legend class="visually-hidden">${esc(mode==='single'?copy.offer:title)}</legend>${options}
+   </fieldset></div></div></div>`;
+ }
  function close() { dialog.close(); }
  function open({first = false} = {}) {
   if(dialog.open) return;
   firstVisit = first;
   const initialSeller=seller?.value()||'';
+  let clearAll=false;
   dialog.lang = language;
   dialog.innerHTML = `<header class="bagday-dialog-header"><h2 id="preferencesTitle">${esc(first?copy.firstTitle:copy.panelTitle)}</h2>
    <button type="button" class="bag-close" aria-label="${esc(copy.close)}"></button></header>
@@ -94,11 +108,9 @@ export function createPreferences(dialog, onSave, seller, onApply = () => {}) {
    <div class="reuse-dialog-body preference-fields">
     ${first?`<p>${esc(copy.intro)}</p>`:''}
     <fieldset id="ordinaryPreferenceFields" class="ordinary-preference-fields"><legend class="visually-hidden">${esc(copy.panelTitle)}</legend>
-    <div class="preference-field-row preference-offer-row"><label>${esc(copy.offer)}<select name="offer"><option value="all">${esc(copy.offerAll)}</option><option value="free">${esc(copy.offerFree)}</option></select></label>${clearButton(copy.clearOffer)}</div>
-    <div class="preference-field-row"><fieldset class="preference-disclosure"><legend class="visually-hidden">${esc(copy.category)}</legend><details><summary>${esc(copy.category)} <span class="preference-selection"></span><span class="preference-chevron" aria-hidden="true"></span></summary>
-     <div class="preference-choices">${checkedOptions('categoryIds',CATEGORIES)}</div></details></fieldset>${clearButton(copy.clearCategory)}</div>
-    <div class="preference-field-row"><fieldset class="preference-disclosure"><legend class="visually-hidden">${esc(copy.condition)}</legend><details><summary>${esc(copy.condition)} <span class="preference-selection"></span><span class="preference-chevron" aria-hidden="true"></span></summary>
-     <div class="preference-choices">${checkedOptions('conditionIds',CONDITIONS)}</div></details></fieldset>${clearButton(copy.clearCondition)}</div>
+    ${picker('offer',copy.offerAll,copy.clearOffer,`<label class="preference-check"><input name="offer" type="radio" value="all">${esc(copy.offerAll)}</label><label class="preference-check"><input name="offer" type="radio" value="free">${esc(copy.offerFree)}</label>`,'single')}
+    ${picker('category',copy.category,copy.clearCategory,checkedOptions('categoryIds',CATEGORIES))}
+    ${picker('condition',copy.condition,copy.clearCondition,checkedOptions('conditionIds',CONDITIONS))}
     </fieldset>
     ${seller?`<div class="seller-filter-divider" aria-hidden="true">OR</div>
      <label for="sellerQuery">Seller</label><div class="seller-search-field">
@@ -108,33 +120,39 @@ export function createPreferences(dialog, onSave, seller, onApply = () => {}) {
     ${storageUnavailable?`<p class="notice">${esc(copy.storage)}</p>`:''}
    </div>
    <footer class="form-actions preferences-actions">
-    <button type="submit">${esc(copy.save)}</button><button type="button" class="quiet" data-dismiss>${esc(first?copy.skip:copy.cancel)}</button>
-    ${first?'':`<button type="button" class="quiet" data-reset>${esc(copy.reset)}</button>`}
+    <button type="submit">${esc(copy.save)}</button>
+    ${first?`<button type="button" class="quiet" data-dismiss>${esc(copy.skip)}</button>`:`<button type="button" class="quiet" data-reset>${esc(copy.clearAll)}</button>`}
    </footer></form>`;
   const form = dialog.querySelector('form');
+  const closeLists=attachPickLists(dialog);
   fill(form, saved);
   form.onchange = () => syncClearButtons(form);
   for (const row of form.querySelectorAll('.preference-field-row')) {
-   const select = row.querySelector('select');
-   row.querySelector('button').onclick = () => {
-    if (select) select.value = 'all';
+   row.querySelector('.bag-close').onclick = () => {
+    if (row.dataset.pickList === 'single') form.elements.offer.value = 'all';
     else for (const field of row.querySelectorAll('input:checked')) field.checked = false;
     syncClearButtons(form);
-    (select || row.querySelector('summary')).focus({preventScroll:true});
+    row.querySelector('[data-pick-toggle]').focus({preventScroll:true});
    };
   }
   dialog.querySelector('.bagday-dialog-header .bag-close').onclick = close;
-  form.querySelector('[data-dismiss]').onclick = close;
+  const dismiss = form.querySelector('[data-dismiss]');
+  if(dismiss)dismiss.onclick = close;
   const reset = form.querySelector('[data-reset]');
-  if (reset) reset.onclick = () => fill(form,defaults());
   const sellerField=form.querySelector('#sellerQuery');
+  if (reset) reset.onclick = () => {
+   clearAll=true;
+   closeLists();
+   fill(form,defaults());
+   if(sellerField){sellerField.value='';sellerField.oninput();}
+  };
   if(sellerField){
    const group=form.querySelector('#ordinaryPreferenceFields');
    const clear=form.querySelector('#clearSeller');
    const update=()=>{
     const active=!!sellerField.value.trim();
     group.disabled=group.inert=active;
-    if(reset)reset.disabled=active;
+    if(active)closeLists();
     clear.hidden=!sellerField.value;
    };
    sellerField.oninput=update;
@@ -147,6 +165,14 @@ export function createPreferences(dialog, onSave, seller, onApply = () => {}) {
   form.onsubmit = event => {
    event.preventDefault();
    const value=sellerField?.value.trim()||'';
+   if(clearAll&&seller){
+    const data=new FormData(form);
+    remember(value?defaults():{offer:data.get('offer'),categoryIds:data.getAll('categoryIds'),conditionIds:data.getAll('conditionIds')},false);
+    close();
+    seller.apply(value,{clearAll:true,preferencesChanged:true});
+    onApply();
+    return;
+   }
    if(value){
     if(!saved.promptSeen)remember(saved,false);
     close();

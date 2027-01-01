@@ -1,0 +1,4 @@
+v1.1.528 frontend
+Custom Filters uses matching animated, framed pickers for Offer, Category and Condition.
+Clear all stages a full reset, committed by Save and apply. The project includes a reusable multi-pick lists skill.
+Resume with normal frontend publication.
