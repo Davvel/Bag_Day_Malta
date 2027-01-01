@@ -53,7 +53,13 @@
 
   function draw(target, days, weeks) {
     target.segments.forEach((segment, index) => segment.classList.toggle('filled', index < days));
-    target.number.textContent = weeks;
+    target.node.dataset.milestone = weeks >= 52 ? 'gold' : weeks >= 25 ? 'silver' : weeks >= 10 ? 'bronze' : 'green';
+    drawNumber(target.number, weeks);
+  }
+  function drawNumber(number, weeks) {
+    const text = String(weeks);
+    number.textContent = text;
+    number.style.setProperty('--week-number-scale', Math.min(1, 2.1 / text.length));
   }
   function drawMini() {
     const waitingForReward = !reducedMotion() && (pendingCelebration || celebrationRunning);
@@ -117,7 +123,7 @@
   }
   function rollNumber(weeks) {
     const incoming = document.createElement('strong');
-    incoming.textContent = weeks;
+    drawNumber(incoming, weeks);
     large.number.after(incoming);
     const timing = {duration:rollTime, easing:'cubic-bezier(.25,.65,.25,1)', fill:'both'};
     large.number.animate([{transform:'translateY(0)'},{transform:'translateY(-110%)'}], timing);
@@ -162,7 +168,7 @@
       ], {duration:reboundTime+60,easing:'ease-out'});
       await wait(reboundTime);
     }
-    large.node.animate([{transform:'scale(1)'},{transform:'scale(1.07)',filter:'drop-shadow(0 0 14px #4de59d)'},{transform:'scale(1)'}], {duration:560,easing:'ease-out'});
+    large.node.animate([{transform:'scale(1)'},{transform:'scale(1.07)',filter:'drop-shadow(0 0 14px var(--week-glow, #4de59d))'},{transform:'scale(1)'}], {duration:560,easing:'ease-out'});
     celebrateWithConfetti();
     rollNumber(state.weeks);
     await wait(rollTime);

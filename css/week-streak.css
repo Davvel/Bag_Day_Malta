@@ -3,6 +3,15 @@
   place-items: center;
   font-variant-numeric: tabular-nums;
 }
+.week-ring[data-milestone=bronze]{
+  --week-filled:#de9b67;--week-inner:#985b37;--week-face:#d79160;--week-edge:#f6c39a;--week-glow:#e3a675;
+}
+.week-ring[data-milestone=silver]{
+  --week-filled:#c7d4e2;--week-inner:#718499;--week-face:#adbfce;--week-edge:#edf5fc;--week-glow:#c7d4e2;
+}
+.week-ring[data-milestone=gold]{
+  --week-filled:#f1ca58;--week-inner:#a97519;--week-face:#e5b734;--week-edge:#ffe99b;--week-glow:#f1ca58;
+}
 
 .week-ring svg,
 .week-ring strong { grid-area: 1 / 1; }
@@ -15,8 +24,10 @@
   transform-box: view-box;
   transform-origin: center;
 }
-.week-ring path.filled { stroke: #58e3a8; }
+.week-ring path.filled { stroke: var(--week-filled,#58e3a8); }
 .week-ring-small { width: 34px; }
+#councilPanel .week-ring-small strong{font-size:calc(.77rem * var(--week-number-scale,1))}
+.week-ring strong{color:#fff;white-space:nowrap}
 #councilPanel .home-quick-actions button { grid-template-rows: 34px auto; }
 .week-ring-intro svg { animation: week-ring-intro .5s ease-in-out 3; }
 @keyframes week-ring-intro {
@@ -34,11 +45,11 @@
 .week-ring-large .week-wedge.filled {
   fill: url(#weekWedgeEarned);
   stroke: #f8fffc;
-  filter: drop-shadow(0 0 2px #40dba76b);
+  filter: drop-shadow(0 0 2px color-mix(in srgb,var(--week-glow,#40dba7) 42%,transparent));
 }
 .week-ring-large .week-wedge.next-wedge {
-  stroke: #c9ffea;
-  filter: drop-shadow(0 0 2px #4fc4a392);
+  stroke: var(--week-edge,#c9ffea);
+  filter: drop-shadow(0 0 2px color-mix(in srgb,var(--week-glow,#4fc4a3) 57%,transparent));
   animation: week-next-wiggle 1.52s ease-in-out infinite;
 }
 @keyframes week-next-wiggle {
@@ -52,7 +63,9 @@
   position: absolute;
   z-index: -1;
   inset: -14px;
-  background: radial-gradient(circle closest-side, #3cebad00 46%, #3cebad38 62%, #50ffc477 78%, #3cebad00 100%);
+  background: radial-gradient(circle closest-side, transparent 46%,
+    color-mix(in srgb,var(--week-glow,#3cebad) 22%,transparent) 62%,
+    color-mix(in srgb,var(--week-glow,#50ffc4) 47%,transparent) 78%, transparent 100%);
   pointer-events: none;
   animation: week-halo-breathe 1.5s ease-in-out infinite;
 }
@@ -64,15 +77,15 @@
   50% { opacity: 0; }
 }
 @keyframes week-wedge-breathe {
-  0%, 100% { filter: drop-shadow(0 0 3px #8dffdb) drop-shadow(0 0 9px #31efacc9); }
-  50% { filter: drop-shadow(0 0 3px #8dffdb00) drop-shadow(0 0 9px #31efac00); }
+  0%, 100% { filter: drop-shadow(0 0 3px var(--week-edge,#8dffdb)) drop-shadow(0 0 9px color-mix(in srgb,var(--week-glow,#31efac) 79%,transparent)); }
+  50% { filter: drop-shadow(0 0 3px transparent) drop-shadow(0 0 9px transparent); }
 }
 .week-idle-inner { stop-color: #3a5666; }
 .week-idle-face { stop-color: #577587; }
 .week-idle-edge { stop-color: #7895a3; }
-.week-earned-inner { stop-color: #1d9e76; }
-.week-earned-face { stop-color: #47d9a1; }
-.week-earned-edge { stop-color: #9af4c9; }
+.week-earned-inner { stop-color: var(--week-inner,#1d9e76); }
+.week-earned-face { stop-color: var(--week-face,#47d9a1); }
+.week-earned-edge { stop-color: var(--week-edge,#9af4c9); }
 .week-number-window {
   grid-area: 1 / 1;
   display: grid;
@@ -80,7 +93,7 @@
   padding-inline: .04em;
   font: 850 clamp(2.5rem, 12vw, 4.25rem)/1.1 system-ui;
 }
-.week-number-window strong { font: inherit; }
+.week-number-window strong { font: inherit; font-size:calc(clamp(2.5rem,12vw,4.25rem) * var(--week-number-scale,1)); }
 
 #weekStreakDialog {
   box-sizing: border-box;
@@ -147,5 +160,5 @@
   .week-ring-intro svg { animation: none; }
   .week-ring-large .week-wedge.next-wedge { animation: none; }
   .week-ring-large.week-complete::before { animation: none; opacity: .35; }
-  .week-ring-large.week-complete .week-wedge.filled { animation: none; filter: drop-shadow(0 0 3px #4fc4a380); }
+  .week-ring-large.week-complete .week-wedge.filled { animation: none; filter: drop-shadow(0 0 3px color-mix(in srgb,var(--week-glow,#4fc4a3) 50%,transparent)); }
 }

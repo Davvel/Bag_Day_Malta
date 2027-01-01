@@ -1,0 +1,4 @@
+v1.1.529 frontend
+Weeks shows the full count in the existing rings and uses green, bronze, silver and gold milestones.
+Give or Sell uses Clear Filter and Show All for the filtered-items notice.
+Resume with normal frontend publication.

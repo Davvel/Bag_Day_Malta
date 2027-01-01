@@ -106,6 +106,7 @@ test('Show all items clears My Items, search, locality, and active saved filters
  const {page}=await setup(t,{extraMarketplace:true});
  await page.goto(site+'/reuse/');
  await page.getByText('General feed item',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Clear Filter and Show All',exact:true}).waitFor();
  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
  await expandFilters(page);
  const mine=page.locator('#onlyMyItems');

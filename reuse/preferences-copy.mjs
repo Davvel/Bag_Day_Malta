@@ -9,7 +9,7 @@ export const preferencesCopy = {
  en: {
   clearAll:'Clear all', closeList:'Close List',
   clearOffer:'Clear offer', clearCategory:'Clear category', clearCondition:'Clear condition',
-  otherItemsFiltered:'Other Items exist which are filtered out.', keepFilter:'Keep filter', showAll:'Show all', closeFilteredItems:'Close filter prompt',
+  otherItemsFiltered:'Clear Filter and Show All', keepFilter:'Keep filter', showAll:'Show all', closeFilteredItems:'Close filter prompt',
   filters:'Filters', filterPreference:'Filter Preference', panelTitle:'Custom Filters', close:'Close preferences', firstTitle:'What would you like to see?',
   intro:'We’ll save your choices in this browser. You can change them anytime under Filter Preference.',
   titleSearch:'Search by title', search:'Search', onlyMine:'My items', signInMine:'Sign in to see only your items.',
@@ -31,7 +31,7 @@ export const preferencesCopy = {
  mt: {
   clearAll:'Neħħi kollox', closeList:'Agħlaq il-lista',
   clearOffer:'Neħħi l-filtru tal-offerta', clearCategory:'Neħħi l-filtru tal-kategorija', clearCondition:'Neħħi l-filtru tal-kundizzjoni',
-  otherItemsFiltered:'Hemm oġġetti oħra barra mill-filtri.', keepFilter:'Żomm il-filtru', showAll:'Uri kollox', closeFilteredItems:'Agħlaq il-messaġġ dwar il-filtru',
+  otherItemsFiltered:'Neħħi l-filtru u uri kollox', keepFilter:'Żomm il-filtru', showAll:'Uri kollox', closeFilteredItems:'Agħlaq il-messaġġ dwar il-filtru',
   filters:'Filtri', filterPreference:'Preferenza tal-filtri', panelTitle:'Filtri personalizzati', close:'Agħlaq il-preferenzi', firstTitle:'X’tixtieq tara?',
   intro:'L-għażliet jinżammu f’dan il-brawżer. Tista’ tibdilhom fi kwalunkwe ħin fil-Preferenza tal-filtri.',
   titleSearch:'Fittex skont it-titlu', search:'Fittex', onlyMine:'L-oġġetti tiegħi', signInMine:'Idħol biex tara l-oġġetti tiegħek biss.',
@@ -53,7 +53,7 @@ export const preferencesCopy = {
  it: {
   clearAll:'Cancella tutto', closeList:'Chiudi elenco',
   clearOffer:'Rimuovi il filtro offerta', clearCategory:'Rimuovi il filtro categoria', clearCondition:'Rimuovi il filtro condizioni',
-  otherItemsFiltered:'Altri oggetti sono esclusi dai filtri.', keepFilter:'Mantieni filtro', showAll:'Mostra tutto', closeFilteredItems:'Chiudi il messaggio sui filtri',
+  otherItemsFiltered:'Rimuovi il filtro e mostra tutto', keepFilter:'Mantieni filtro', showAll:'Mostra tutto', closeFilteredItems:'Chiudi il messaggio sui filtri',
   filters:'Filtri', filterPreference:'Preferenza filtri', panelTitle:'Filtri personalizzati', close:'Chiudi preferenze', firstTitle:'Cosa vorresti vedere?',
   intro:'Le tue scelte vengono salvate in questo browser. Puoi modificarle in qualsiasi momento in Preferenza filtri.',
   titleSearch:'Cerca per titolo', search:'Cerca', onlyMine:'I miei oggetti', signInMine:'Accedi per vedere solo i tuoi oggetti.',

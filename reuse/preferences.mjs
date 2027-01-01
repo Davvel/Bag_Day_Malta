@@ -1,7 +1,7 @@
 import {esc} from './client.mjs?v=1.1.496';
 import {attachPickLists} from '../js/pick-list.mjs?v=1.1.528';
 import {CATEGORIES, CONDITIONS, LISTING_LANGUAGES, SORT_OPTIONS} from './listing-preference-options.mjs?v=1.1.494';
-import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.528';
+import {preferencesCopy, preferencesLanguage} from './preferences-copy.mjs?v=1.1.529';
 
 export const PREFERENCE_KEY = 'bagday.giveOrSell.preferences.v1';
 export const SORT_KEY = 'bagday.giveOrSell.sort.v1';
