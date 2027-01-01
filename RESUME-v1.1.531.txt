@@ -1,0 +1,4 @@
+v1.1.531 frontend
+Give or Sell remembers the saved filter switch when refreshed or reopened.
+Show all items remembers No and preserves the saved criteria for later use.
+Resume with normal frontend publication.

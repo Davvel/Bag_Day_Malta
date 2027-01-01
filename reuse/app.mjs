@@ -23,9 +23,17 @@ const browseRibbon=$('#browseRibbon'),browseRibbonToggle=$('#browseRibbonToggle'
 const browseControlsPanel=$('#browseControlsPanel');
 let localities=[],me=null,locality='',preferredLocality='',allLocalities=true,gpsLocality='',useGpsLocality=true,page=0,loading=false,afterLogin=null,feedRequest=0,locationHint='';
 let sponsorKey='';
-let bypassFilters=false, catalogueReady=false, homeListingLocality='';
+const savedFilterSwitchKey='bagday.giveOrSell.bypassFilters.v1';
+function readFilterBypass(fallback=false){
+ try{return localStorage.getItem(savedFilterSwitchKey)==='true'}catch{return fallback}
+}
+let bypassFilters=readFilterBypass(), catalogueReady=false, homeListingLocality='';
+function setFilterBypass(bypass){
+ bypassFilters=bypass;
+ try{localStorage.setItem(savedFilterSwitchKey,String(bypass))}catch{}
+}
 const preferencesDialog=$('#preferencesDialog'),filteredItemsDialog=$('#filteredItemsDialog');
-const preferences=createPreferences(preferencesDialog,()=>{bypassFilters=false;reloadFeed()}, {
+const preferences=createPreferences(preferencesDialog,()=>{setFilterBypass(false);reloadFeed()}, {
  value:()=>sellerInput,apply:applySeller,clear:clearSeller
 },()=>{
  void setBrowseRibbonFolded(true);
@@ -335,12 +343,12 @@ async function browse({prompt=true,load=true}={}){
   setSavedFiltersPrompt(open,{restoreFocus:!open});
  };
  savedFiltersSwitch.onchange=event=>{
-  bypassFilters=!event.target.checked;
+  setFilterBypass(!event.target.checked);
   reloadFeed();
  };
  $('#keepSellerViewing').onclick=()=>setSavedFiltersPrompt(false,{restoreFocus:true});
  $('#confirmSavedFiltersClear').onclick=()=>{
-  bypassFilters=true;
+  setFilterBypass(true);
   clearSeller({focus:false});
   savedFiltersSwitch.focus({preventScroll:true});
  };
@@ -410,7 +418,7 @@ function applySeller(value,{unchanged=false,preferencesChanged=false,sellerKey=n
   window.BAG_DAY_SPONSORS?.setSellerMatchId?.(null);
   removeSellerFromAddress({removeItem:!!sellerKey});
  }
- if(preferencesChanged)bypassFilters=false;
+ if(preferencesChanged)setFilterBypass(false);
  if(!$('#feed'))return;
  if(clearAll)resetBrowseFilters();
  syncSellerControls();
@@ -532,7 +540,7 @@ function resetBrowseFilters(){
 }
 function showAllItems(){
  resetBrowseFilters();
- bypassFilters=true;
+ setFilterBypass(true);
  if(sellerSelection){clearSeller();return}
  reloadFeed();
  focusBrowsePreferences();
@@ -1475,11 +1483,14 @@ window.addEventListener('pagehide',()=>{
 });
 window.addEventListener('pageshow',event=>{
  if(event.persisted){
+  const restoredBypass=readFilterBypass(bypassFilters);
+  const switchChanged=restoredBypass!==bypassFilters;
+  bypassFilters=restoredBypass;
   if(sellerSelection){clearSeller({focus:false});return}
   const search=$('#listingTitleQuery');
   if(search)search.value='';
-  if(bypassFilters||titleQuery){
-   bypassFilters=false;titleQuery='';reloadFeed();return;
+  if(switchChanged||titleQuery){
+   titleQuery='';reloadFeed();return;
   }
  }
  refreshVisibleState();

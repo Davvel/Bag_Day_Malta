@@ -126,6 +126,20 @@ test('Show all items clears My Items, search, locality, and active saved filters
  assert.equal(await search.inputValue(),'');
  assert.equal(await saved.isChecked(),false);
  assert.equal(await page.locator('#savedFiltersControl').isVisible(),true);
+ await page.reload();
+ await page.getByText('Paid marketplace item',{exact:true}).waitFor();
+ assert.equal(await saved.isChecked(),false);
+ await page.goto(site+'/reuse/?reopened=1');
+ await page.getByText('Paid marketplace item',{exact:true}).waitFor();
+ assert.equal(await saved.isChecked(),false);
+ await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ await expandFilters(page);
+ await page.locator('label[for="useSavedFilters"]').click();
+ await page.getByText('Paid marketplace item',{exact:true}).waitFor({state:'hidden'});
+ await page.reload();
+ await page.getByText('General feed item',{exact:true}).waitFor();
+ assert.equal(await saved.isChecked(),true);
+ assert.equal(await page.getByText('Paid marketplace item',{exact:true}).isVisible(),false);
 });
 
 test('Give or Sell help opens from both locations and reuses search, pricing, and filter reset',async t=>{
@@ -608,11 +622,14 @@ test('saved preference controls appear on save, count active groups, and persist
  await page.locator('#listingTitleQuery').press('Enter');
  assert.equal(await toggle.innerText(),'Filters (1)');
  await page.reload();
- await page.waitForFunction(()=>document.querySelector('#browseRibbonToggle').innerText==='Filters (2)');
+ await page.getByText('Paid marketplace item',{exact:true}).waitFor();
  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
  await expandFilters(page);
  assert.equal(await savedControl.isVisible(),true);
+ assert.equal(await page.locator('#useSavedFilters').isChecked(),false);
+ await page.locator('label[for="useSavedFilters"]').click();
+ assert.equal(await toggle.innerText(),'Filters (2)');
  await page.locator('#listingTitleQuery').fill('General');
  await page.locator('#listingTitleQuery').press('Enter');
  await page.locator('#allLocalities').uncheck();
