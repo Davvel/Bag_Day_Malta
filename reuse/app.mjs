@@ -9,7 +9,7 @@ import {sellerSharing} from './seller-sharing.mjs?v=1.1.524';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.529';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.530';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.494';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -225,7 +225,7 @@ function showFirstPreferences(){
 async function browse({prompt=true,load=true}={}){
  $('#browsePrimary').innerHTML=`<form id="listingSearch" class="item-search" role="search" lang="${preferences.language}" autocomplete="off">
    <label class="visually-hidden" for="listingTitleQuery">${esc(preferenceText.titleSearch)}</label>
-   <input id="listingTitleQuery" type="search" value="${esc(titleQuery)}" maxlength="80" placeholder="${esc(preferenceText.titleSearch)}">
+   <input id="listingTitleQuery" type="search" value="${esc(titleQuery)}" maxlength="80" placeholder="${esc(preferenceText.searchPlaceholder)}">
    <button class="quiet" type="submit" aria-label="${esc(preferenceText.search)}"><span class="title-search-icon" aria-hidden="true"></span></button>
   </form>
   <div class="listing-top-actions">
@@ -235,7 +235,7 @@ async function browse({prompt=true,load=true}={}){
      <div id="localityChoice" ${allLocalities?'hidden':''}><select id="browseLocality" aria-label="Collection locality" aria-describedby="locationHint">${locality?'':'<option value="" selected disabled>Choose a locality</option>'}${choices(locality)}</select><button id="clearBrowseLocality" class="bag-close" type="button" aria-label="Show all localities" title="Show all localities"></button></div>
     </div>
    </fieldset>
-   <button id="give" type="button"><span aria-hidden="true">+</span> Add Item</button>
+   <button id="give" type="button">${esc(preferenceText.sellItem)}</button>
    <p id="locationHint" class="locality-context" role="status" hidden></p>
   </div>`;
  $('#browseExtra').innerHTML=`<div class="preference-results" lang="${preferences.language}">
@@ -307,6 +307,7 @@ async function browse({prompt=true,load=true}={}){
  $('#showResultsInfo').onclick=()=>{setSortMenu(false);setResultsInfo($('#listingResultsInfo').hidden)};
  $('#showAllItems').onclick=showAllItems;
  bindFilteredItemsPrompt();
+ bindListingHelp();
  $('#openSort').onclick=()=>{setResultsInfo(false);setSortMenu($('#listingSortOptions').hidden)};
  const sortOptions=$('#listingSortOptions');
  sortOptions.onclick=event=>{
@@ -469,6 +470,55 @@ function bindFilteredItemsPrompt(){
   showAllItems();
  };
 }
+function bindListingHelp(){
+ const dialog=$('#listingHelpDialog');
+ const close=dialog.querySelector('.bag-close');
+ const actions=dialog.querySelector('.listing-help-actions');
+ let opener;
+ dialog.lang=preferences.language;
+ $('#listingHelpTitle').textContent=preferenceText.helpTitle;
+ close.setAttribute('aria-label',preferenceText.closeHelp);
+ const dismiss=()=>{
+  dialog.close();
+  opener?.focus({preventScroll:true});
+ };
+ close.onclick=dismiss;
+ dialog.oncancel=event=>{event.preventDefault();dismiss()};
+ for(const button of [$('#openListingHelp'),$('#openListingHelpBottom')]){
+  button.lang=preferences.language;
+  button.textContent=preferenceText.needHelp;
+  button.onclick=()=>{
+   opener=button;
+   setResultsInfo(false);
+   setSortMenu(false);
+   dialog.showModal();
+  };
+ }
+ const choices=[
+  ['⌕',preferenceText.helpFind,()=>{
+   if(sellerSelection)clearSeller({focus:false});
+   $('#listingTitleQuery').focus();
+  }],
+  ['♡',preferenceText.helpGive,()=>give('give_button','free')],
+  ['€',preferenceText.helpSell,()=>give('give_button','paid')],
+  ['☷',preferenceText.helpMine,()=>{
+   if(sellerSelection)clearSeller({focus:false});
+   return setOnlyMine(true);
+  }],
+  ['☰',preferenceText.helpAll,showAllItems]
+ ];
+ actions.replaceChildren(...choices.map(([icon,label,action])=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='quiet';
+  const symbol=document.createElement('span');
+  symbol.textContent=icon;
+  symbol.setAttribute('aria-hidden','true');
+  button.append(symbol,label);
+  button.onclick=()=>{dialog.close();void action()};
+  return button;
+ }));
+}
 
 function resetBrowseFilters(){
  setResultsInfo(false);
@@ -483,6 +533,7 @@ function resetBrowseFilters(){
 function showAllItems(){
  resetBrowseFilters();
  bypassFilters=true;
+ if(sellerSelection){clearSeller();return}
  reloadFeed();
  focusBrowsePreferences();
 }
@@ -533,6 +584,9 @@ function preferenceSummary(data,total,{criteria,selected,filtered}){
  $('#resultCount').textContent=narrowed?preferenceText.count(data.total,total):preferenceText.countAll(data.total);
  $('#resultsSummary').hidden=false;
  $('#filteredItemsNote').hidden=!(narrowed&&data.total<total);
+ const showAllLabel=preferenceText.showAllCount(total);
+ $('#openFilteredItems').textContent=showAllLabel;
+ $('#filteredItemsTitle').textContent=showAllLabel;
  $('#preferencesStorageNotice').hidden=!preferences.storageUnavailable;
  const labels=[
   titleQuery?`“${titleQuery}”`:'',
@@ -697,7 +751,7 @@ function approvalLabel(item){
  const labels={PENDING:'Waiting For Approval',REJECTED:'Rejected'};
  return labels[item.status]?`<span class="approval-label approval-${item.status.toLowerCase()}">${labels[item.status]}</span>`:'';
 }
-function deletionLabel(value,today){return 'Remaining Days: '+(daysUntilDeletion(value,today)??'unavailable')}
+function deletionLabel(value,today){return preferenceText.listingExpiry(daysUntilDeletion(value,today))}
 function deletionCountdown(item,className=''){
  return `<span class="remaining-days${className?' '+className:''}" data-delete-at="${esc(item.delete_at)}">${deletionLabel(item.delete_at)}</span>`;
 }
@@ -873,7 +927,7 @@ function renderAccountStatus(){
   status.innerHTML='<details class="review-help"><summary>Items are reviewed before publication</summary><p>You can have up to ten active items. Tap an item to see its status and manage it.</p></details>';
  }
 }
-async function give(entry_point='give_button'){
+async function give(entry_point='give_button',initialPriceMode=''){
  if(loading||itemDialog.open)return;
  track('reuse_give_click',{entry_point});
  await needLogin(()=>run(async()=>{
@@ -884,7 +938,7 @@ async function give(entry_point='give_button'){
   const active=me.items.filter(i=>['LIVE','PENDING'].includes(i.status)&&Date.parse(i.delete_at)>Date.now()).length;
   if(active>=me.listing_limit){listingLimitNotice();return}
   const reservation=await request('/reuse/references',{method:'POST',body:{}});
-  itemForm(null,reservation);
+  itemForm(null,reservation,initialPriceMode);
  }));
 }
 function enrolment(old){track('reuse_enrolment_start');const name=old?.display_name||me.user.display_name,chosen=old?.locality_id||locality||preferredLocality;
@@ -932,12 +986,13 @@ function bindAttributes(old){
  }
  return ()=>Object.fromEntries(optionalAttributes.map(a=>[a.key,a.multiple?a.options.filter(o=>selected[a.key].includes(o[0])).map(o=>o[0]):selected[a.key]]));
 }
-function itemForm(old,reservation){
+function itemForm(old,reservation,initialPriceMode=''){
  disposeItemForm();
  track('reuse_item_form_open',{operation:old?'edit':'create'});
  itemDialog.setAttribute('aria-labelledby','itemTitle');
  const savedPrice=old?.asking_price;
  const savedPaid=Number.isInteger(savedPrice)&&savedPrice>=1&&savedPrice<=MAX_ASKING_PRICE;
+ let priceMode=old?(savedPrice===0?'free':savedPaid?'paid':''):initialPriceMode;
  let photo=old?.photo_jpeg||null, icon=photo?'':splitEmojis(old?.item_emojis||'')[0]||'', step=0, preparing=false;
  let iconChosen=Boolean(icon);
  let suggestedFor='';
@@ -955,7 +1010,7 @@ function itemForm(old,reservation){
  const panels=[
   `<label class="visually-hidden" for="listingTitle" lang="${preferences.language}">${esc(preferenceText.itemTitle)}</label><input name="title" id="listingTitle" required placeholder="${esc(titleExample)}" value="${esc(old?itemTitle(old):'')}">`,
   `<div class="wizard-image-preview"><div id="listingVisual" class="wizard-preview"></div><p id="listingImageHelp" class="wizard-image-help" role="status" hidden>Want a different image? Pick another icon or use a photo.</p></div><button id="useListingImage" type="button"><span id="useListingImageLabel">Use this icon</span> <span aria-hidden="true">→</span></button><div class="wizard-visual"><button id="chooseListingIcon" type="button" class="quiet wizard-choice" aria-controls="listingIconPicker" aria-expanded="false"><span>Change icon</span></button><label class="wizard-camera wizard-choice"><span class="wizard-choice-symbol" aria-hidden="true">📷</span><span id="listingPhotoLabel">Use a photo instead</span><input id="listingPhoto" type="file" accept="image/*" capture="environment"></label></div>`,
-  `<div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" autocomplete="off" required> Free</label><label><input type="radio" name="priceMode" value="paid" autocomplete="off" required> Set a price</label></div><label id="listingPriceLabel" ${savedPaid?'':'hidden'}>Asking price (€)<input type="text" id="listingPrice" inputmode="numeric" autocomplete="off" aria-describedby="listingPriceHint" value="${savedPaid?savedPrice:''}"><span id="listingPriceHint" class="field-hint" role="status" hidden></span></label>`,
+  `<div class="wizard-prices"><label><input type="radio" name="priceMode" value="free" autocomplete="off" required> Free</label><label><input type="radio" name="priceMode" value="paid" autocomplete="off" required> Set a price</label></div><label id="listingPriceLabel" ${priceMode==='paid'?'':'hidden'}>Asking price (€)<input type="text" id="listingPrice" inputmode="numeric" autocomplete="off" aria-describedby="listingPriceHint" value="${savedPaid?savedPrice:''}"><span id="listingPriceHint" class="field-hint" role="status" hidden></span></label>`,
   `<label class="wizard-description" lang="${preferences.language}">${esc(preferenceText.description)}<textarea name="description" rows="3" maxlength="500">${esc(old?.description||'')}</textarea></label>${classificationFields()}${attributeFields()}`,
   `<label>Locality<select name="locality_id" required><option value="">Choose a locality</option>${choices(old?.locality_id||homeListingLocality)}</select></label><div class="listing-phone-field"><label for="phone">Phone number</label><div class="listing-phone-row"><button type="button" class="quiet listing-country" id="listingCountry" aria-controls="listingCountryPicker" aria-expanded="false"><span class="listing-country-flag" aria-hidden="true"></span><span class="listing-country-name"></span><strong></strong><span class="listing-country-chevron" aria-hidden="true"></span></button><input id="phone" type="tel" inputmode="tel" autocomplete="tel-national" required maxlength="32" aria-describedby="listingPhoneHint listingPhoneWarning"></div><p id="listingPhoneWarning" class="field-hint listing-phone-warning" role="status" hidden></p><p id="listingPhoneHint" class="field-hint">Use a WhatsApp number so buyers can message you. Share pickup details in the private chat.</p></div>`
  ];
@@ -1013,7 +1068,6 @@ function itemForm(old,reservation){
  const markers=[...itemDialog.querySelectorAll('.wizard-progress button')];
  const price=$('#listingPrice'),priceHint=$('#listingPriceHint');
  const priceDigits=/^[0-9]{0,4}$/;
- let priceMode=savedPrice===0?'free':savedPaid?'paid':'';
  let lastPrice=price.value;
  function limitTitleInsertion(event,text){
   if(!text)return;
@@ -1411,7 +1465,7 @@ function refreshVisibleState(){
  renderSponsors();refreshDeletionCountdowns();
  if(document.hidden||!$('#feed'))return;
  if(sellerSelection){if(!sellerLookup)void feed({quiet:true});return}
- if(!detailsDialog.open&&!itemDialog.open&&!loginDialog.open&&!preferencesDialog.open&&!filteredItemsDialog.open&&!$('#sellerShareDialog').open&&!window.BAG_DAY_VIEWPORT?.gesturesBlocked()&&!document.activeElement?.matches('input,textarea,select'))run(()=>feed({quiet:true}));
+ if(!detailsDialog.open&&!itemDialog.open&&!loginDialog.open&&!preferencesDialog.open&&!filteredItemsDialog.open&&!$('#listingHelpDialog').open&&!$('#sellerShareDialog').open&&!window.BAG_DAY_VIEWPORT?.gesturesBlocked()&&!document.activeElement?.matches('input,textarea,select'))run(()=>feed({quiet:true}));
 }
 window.addEventListener('pagehide',()=>{
  feedRequest++;

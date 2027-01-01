@@ -1,0 +1,4 @@
+v1.1.530 frontend
+Give or Sell has two Need help entry points and five actions that reuse the existing flows.
+Updated the reset link, search placeholder, item expiry wording and Sell an Item button.
+Resume with normal frontend publication.

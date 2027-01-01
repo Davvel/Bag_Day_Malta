@@ -871,11 +871,14 @@ body .top.bagday-section-header .section-title strong {
  background:linear-gradient(#e7f2fc,#c6deef);
 }
 .listing-sort{position:absolute;z-index:6;inset:auto 7px -26px auto}
-#openSort{
+#openListingHelp{position:absolute;z-index:6;inset:auto auto -26px 7px}
+#browseControlsPanel:has(#browseRibbon:not([data-folded])) #openListingHelp{display:none}
+#openSort,.listing-help-short{
  position:relative;min-height:24px;padding:0 .6rem;border-color:var(--row-border);
  border-radius:5px;font-size:.73rem;line-height:1;
 }
-#openSort::after{content:"";position:absolute;inset:-8px 0}
+#openSort::after,.listing-help-short::after{content:"";position:absolute;inset:-8px 0}
+.listing-help-short::after{inset-block:-10px}
 #openSort[aria-expanded="true"]{background:var(--soft);border-color:var(--accent)}
 .listing-sort-options {
  position:absolute;
@@ -999,7 +1002,7 @@ body .top.bagday-section-header .section-title strong {
  text-decoration:underline;
 }
 #showAllItems{display:block;margin:.55rem auto 0;min-height:44px;font-size:.81rem}
-.filtered-items-note{text-align:center;margin-block:.6rem 1rem}
+.filtered-items-note{display:grid;justify-items:center;gap:.25rem;text-align:center;margin-block:.6rem 1rem}
 .filtered-items-note button{
  min-height:44px;
  border:0;
@@ -1011,6 +1014,10 @@ body .top.bagday-section-header .section-title strong {
  text-underline-offset:.18em;
 }
 .filtered-items-note button:hover{color:var(--ink)}
+#listingHelpDialog{width:min(27rem,calc(100% - 24px));padding:0}
+.listing-help-actions{display:grid;gap:.5rem}
+.listing-help-actions > button{display:grid;grid-template-columns:1.35rem 1fr;align-items:center;gap:.55rem;text-align:start}
+.listing-help-actions > button span{text-align:center;color:var(--accent);font-size:1.1rem}
 #filteredItemsDialog{width:min(23rem,calc(100% - 24px));padding:0}
 #filteredItemsDialog h2{white-space:normal;overflow-wrap:anywhere}
 #filteredItemsDialog .form-actions{margin-block:0}
@@ -1095,7 +1102,6 @@ body .top.bagday-section-header .section-title strong {
  font-size:.85rem;
 }
 #give:hover{filter:brightness(1.12)}
-#give>span{font-size:1.05em}
 .listing-account-actions{grid-area:account}
 .listing-account-actions .own-listings,#shareMyItems{
  display:flex;align-items:center;justify-content:center;gap:.2rem;

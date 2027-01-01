@@ -63,6 +63,7 @@ async function setup(t,{signed=true,theme='dark',width=390,now=new Date(),matche
   const json=(data,status=200)=>route.fulfill({status,headers,json:data});
   if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
   if(path==='/reuse/me')return state.owner?json({user:{user_id:state.owner},contributor:{display_name:'David',status:'APPROVED'},items:[{...marketplace,status:'LIVE',revision:1}],listing_limit:3}):json({},401);
+  if(path==='/reuse/references')return json({item_id:'draft-item',reservation:'fixture'});
   if(path==='/public/reuse/feed-preferences.json')return json({format_version:1,feature:'reuse-public-json-v1',revision:1,
    items:extraMarketplace?[marketplace,makeItem('paid-market','Paid marketplace item','Z',5)]:[marketplace],localities});
   if(/^\/(?:public\/)?reuse\/items\/[^/]+\/seller$/.test(path))return json({seller:state.itemSeller});
@@ -106,7 +107,7 @@ test('Show all items clears My Items, search, locality, and active saved filters
  const {page}=await setup(t,{extraMarketplace:true});
  await page.goto(site+'/reuse/');
  await page.getByText('General feed item',{exact:true}).waitFor();
- await page.getByRole('button',{name:'Clear Filter and Show All',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Show all 2 items',exact:true}).waitFor();
  await page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
  await expandFilters(page);
  const mine=page.locator('#onlyMyItems');
@@ -125,6 +126,58 @@ test('Show all items clears My Items, search, locality, and active saved filters
  assert.equal(await search.inputValue(),'');
  assert.equal(await saved.isChecked(),false);
  assert.equal(await page.locator('#savedFiltersControl').isVisible(),true);
+});
+
+test('Give or Sell help opens from both locations and reuses search, pricing, and filter reset',async t=>{
+ const {page,errors}=await setup(t,{width:320,extraMarketplace:true});
+ await page.goto(site+'/reuse/');
+ await page.getByText('General feed item',{exact:true}).waitFor();
+ const top=page.locator('#openListingHelp'),bottom=page.locator('#openListingHelpBottom');
+ const dialog=page.getByRole('dialog',{name:'What would you like to do?'});
+ const settled=()=>page.waitForFunction(()=>!window.BAG_DAY_VIEWPORT.gesturesBlocked());
+ const search=page.locator('#listingTitleQuery');
+ await settled();
+ assert.equal(await search.getAttribute('placeholder'),'What are you looking for?');
+ assert.match(await page.locator('#feed .remaining-days').first().innerText(),/^Listing expires in /);
+ await top.click();
+ await dialog.waitFor();
+ await settled();
+ await dialog.getByRole('button',{name:'Find something I need'}).click();
+ await dialog.waitFor({state:'hidden'});
+ assert.equal(await search.evaluate(el=>document.activeElement===el),true);
+ await settled();
+ await bottom.click();
+ await dialog.waitFor();
+ await page.keyboard.press('Escape');
+ await page.waitForFunction(()=>document.activeElement?.id==='openListingHelpBottom');
+ for(const [label,mode] of [['Give something away for free','free'],['Sell something I no longer need','paid']]){
+  await settled();
+  await top.click();
+  await dialog.waitFor();
+  await settled();
+  await dialog.getByRole('button',{name:label}).click();
+  await page.locator('#itemDialog').waitFor();
+  assert.equal(await page.locator(`#itemDialog input[name="priceMode"][value="${mode}"]`).isChecked(),true);
+  assert.equal(await page.locator('#listingPrice').inputValue(),'');
+  await settled();
+  await page.locator('#closeItemWizard').click();
+  await page.locator('#itemDialog').waitFor({state:'hidden'});
+ }
+ await settled();
+ await top.click();
+ await dialog.waitFor();
+ await settled();
+ await dialog.getByRole('button',{name:'See the items I am offering'}).click();
+ await page.locator('#sellerFrameHeader').getByRole('heading',{name:'David',exact:true}).waitFor();
+ assert.equal(await page.locator('#onlyMyItems').isChecked(),true);
+ await settled();
+ await bottom.click();
+ await dialog.waitFor();
+ await settled();
+ await dialog.getByRole('button',{name:'See all available items'}).click();
+ await page.getByText('Paid marketplace item',{exact:true}).waitFor();
+ assert.equal(await page.locator('#useSavedFilters').isChecked(),false);
+ assert.deepEqual(errors,[]);
 });
 
 test('seller searches preserve disabled filters, release stale banners and clear permanent links on refresh',async t=>{
@@ -609,7 +662,7 @@ for(const [theme,width] of [['dark',390],['light',320]])test(`mobile ${theme} li
  assert.equal(await locality.isVisible(),false);
  const searchBox=await search.boundingBox(),submitBox=await searchButton.boundingBox();
  assert.ok(submitBox.x>searchBox.x&&submitBox.x+submitBox.width<=searchBox.x+searchBox.width);
- const addBox=await page.getByRole('button',{name:'Add Item',exact:true}).boundingBox();
+ const addBox=await page.getByRole('button',{name:'Sell an Item',exact:true}).boundingBox();
  const shareBox=await page.getByRole('button',{name:'Share QR',exact:true}).boundingBox();
  const mineBox=await mine.boundingBox();
  const mineText=await page.locator('.own-listings-text').boundingBox();

@@ -7,6 +7,12 @@ export function preferencesLanguage(languages = navigator.languages || [navigato
 
 export const preferencesCopy = {
  en: {
+  needHelp:'Need help?', helpTitle:'What would you like to do?', closeHelp:'Close help',
+  helpFind:'Find something I need', helpGive:'Give something away for free', helpSell:'Sell something I no longer need',
+  helpMine:'See the items I am offering', helpAll:'See all available items',
+  searchPlaceholder:'What are you looking for?', sellItem:'Sell an Item',
+  showAllCount:total=>total===1?'Show 1 item':`Show all ${total} items`,
+  listingExpiry:days=>days==null?'Listing expiry unavailable':days===0?'Listing expires today':`Listing expires in ${days} ${days===1?'day':'days'}`,
   clearAll:'Clear all', closeList:'Close List',
   clearOffer:'Clear offer', clearCategory:'Clear category', clearCondition:'Clear condition',
   otherItemsFiltered:'Clear Filter and Show All', keepFilter:'Keep filter', showAll:'Show all', closeFilteredItems:'Close filter prompt',
@@ -29,6 +35,12 @@ export const preferencesCopy = {
   near:'Showing approximate distances between locality centres.'
  },
  mt: {
+  needHelp:'Għajnuna?', helpTitle:'X’tixtieq tagħmel?', closeHelp:'Agħlaq l-għajnuna',
+  helpFind:'Sib xi ħaġa li għandi bżonn', helpGive:'Agħti xi ħaġa b’xejn', helpSell:'Bigħ xi ħaġa li m’għandix bżonn',
+  helpMine:'Ara l-oġġetti li qed noffri', helpAll:'Ara l-oġġetti kollha disponibbli',
+  searchPlaceholder:'X’qed tfittex?', sellItem:'Bigħ oġġett',
+  showAllCount:total=>total===1?'Uri l-oġġett':`Uri l-oġġetti kollha (${total})`,
+  listingExpiry:days=>days==null?'Id-data tal-iskadenza mhix disponibbli':days===0?'Il-listing jiskadi llum':`Il-listing jiskadi fi ${days} ${days===1?'ġurnata':'ġranet'}`,
   clearAll:'Neħħi kollox', closeList:'Agħlaq il-lista',
   clearOffer:'Neħħi l-filtru tal-offerta', clearCategory:'Neħħi l-filtru tal-kategorija', clearCondition:'Neħħi l-filtru tal-kundizzjoni',
   otherItemsFiltered:'Neħħi l-filtru u uri kollox', keepFilter:'Żomm il-filtru', showAll:'Uri kollox', closeFilteredItems:'Agħlaq il-messaġġ dwar il-filtru',
@@ -51,6 +63,12 @@ export const preferencesCopy = {
   near:'Id-distanzi huma approssimattivi bejn iċ-ċentri tal-lokalitajiet.'
  },
  it: {
+  needHelp:'Aiuto?', helpTitle:'Cosa vorresti fare?', closeHelp:'Chiudi aiuto',
+  helpFind:'Trova qualcosa che mi serve', helpGive:'Regala qualcosa', helpSell:'Vendi qualcosa che non mi serve più',
+  helpMine:'Vedi gli oggetti che offro', helpAll:'Vedi tutti gli oggetti disponibili',
+  searchPlaceholder:'Che cosa cerchi?', sellItem:'Vendi un oggetto',
+  showAllCount:total=>total===1?'Mostra 1 oggetto':`Mostra tutti gli oggetti (${total})`,
+  listingExpiry:days=>days==null?'Scadenza annuncio non disponibile':days===0?'L’annuncio scade oggi':`L’annuncio scade tra ${days} ${days===1?'giorno':'giorni'}`,
   clearAll:'Cancella tutto', closeList:'Chiudi elenco',
   clearOffer:'Rimuovi il filtro offerta', clearCategory:'Rimuovi il filtro categoria', clearCondition:'Rimuovi il filtro condizioni',
   otherItemsFiltered:'Rimuovi il filtro e mostra tutto', keepFilter:'Mantieni filtro', showAll:'Mostra tutto', closeFilteredItems:'Chiudi il messaggio sui filtri',
