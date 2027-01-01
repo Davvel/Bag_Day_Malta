@@ -1,0 +1,2 @@
+Give or Sell v1.1.537
+The See My Items heading uses the signed-in seller alias and falls back to the localized My Items label.

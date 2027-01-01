@@ -401,7 +401,7 @@ function syncListingFrame(){
  $('#sellerFrameHeader').hidden=!active;
  const heading=$('#sellerFrameTitle');
  const title=sellerSelection?(sellerName?'Seller: '+sellerName:'Seller'):
-  (me?.contributor?.display_name?.trim()||preferenceText.onlyMine);
+  (me?.seller_profile?.alias?.trim()||preferenceText.onlyMine);
  if(heading.textContent!==title)heading.textContent=title;
  const clear=$('#clearSellerFrame');
  clear.title=sellerSelection?'Clear seller':'Clear My Items';
