@@ -1,0 +1,3 @@
+Give or Sell v1.1.534
+Fixed seller-profile.mjs selector argument order. The exception stopped app.mjs before start().
+Updated frontend version and cache references. Reproduced locally, then checked profile initialization and refresh with simulated signed-out and signed-in states against the dialog markup. Syntax checks passed. Browser verification pending.
