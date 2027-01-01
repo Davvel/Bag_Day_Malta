@@ -1,13 +1,13 @@
 <!doctype html>
 <html data-screen="reuse" lang="en" data-theme="dark">
-<head><script src="../app-config.js?v=1.1.531"></script>
+<head><script src="../app-config.js?v=1.1.533"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#0b1421"><meta name="color-scheme" content="dark light"><meta name="referrer" content="strict-origin-when-cross-origin"><title>Give or Sell · Bag Day Malta</title>
-<link rel="icon" href="../icons/favicon-32.png"><link rel="stylesheet" href="../css/filter-ribbon.css?v=1.1.511"><link rel="stylesheet" href="style.css?v=1.1.530">
+<link rel="icon" href="../icons/favicon-32.png"><link rel="stylesheet" href="../css/filter-ribbon.css?v=1.1.511"><link rel="stylesheet" href="style.css?v=1.1.533">
 <link rel="stylesheet" href="../css/pick-list.css?v=1.1.528">
 <script>(()=>{try{if(localStorage.getItem('bag-day-appearance-v1')==='light'){document.documentElement.dataset.theme='light';document.querySelector('meta[name="theme-color"]').content='#edf3f0';}}catch{}})();</script>
 <link rel="stylesheet" href="../css/sponsor-carousel.css?v=1.1.252"><script src="../js/zoom-awareness.js?v=1.1.252"></script><link rel="stylesheet" href="../css/zoom-awareness.css?v=1.1.252"><link rel="stylesheet" href="../css/brand.css?v=1.1.252"><script defer src="../js/home-link.js?v=1.1.252"></script><link rel="stylesheet" href="../css/public-layout.css?v=1.1.252"><link rel="stylesheet" href="/css/section-header.css?v=1.1.252"><link rel="stylesheet" href="/css/close-button.css?v=1.1.307"><link rel="stylesheet" href="../css/dialog-header.css?v=1.1.430"></head>
 <body>
-<header class="top bagday-section-header"><a class="quick-home" data-home-link href="../" aria-label="Home" title="Home"><img src="../icons/bagday-home.svg" width="26" height="26" alt=""></a><div class="section-title"><strong>Give or Sell</strong><span>Find a new home for unused items</span></div><div class="header-actions"><button id="signin" type="button" class="quiet">Sign in</button><button id="signout" type="button" class="quiet" hidden>Sign Out</button></div></header>
+<header class="top bagday-section-header"><a class="quick-home" data-home-link href="../" aria-label="Home" title="Home"><img src="../icons/bagday-home.svg" width="26" height="26" alt=""></a><div class="section-title"><strong>Give or Sell</strong><span>Find a new home for unused items</span></div><div class="header-actions"><button id="signin" type="button" class="quiet">Sign in</button><button id="myProfile" type="button" class="quiet" hidden>My profile</button></div></header>
 <div id="browseControlsPanel" hidden>
   <section id="browseControls" aria-label="Listing filters">
     <div id="browsePrimary"></div>
@@ -42,6 +42,19 @@
 </dialog>
 <dialog id="signinDialog" aria-labelledby="signinTitle" aria-describedby="signinReason"><header class="bagday-dialog-header"><h2 id="signinTitle">Sign in to continue</h2><button id="closeSignin" type="button" class="bag-close" aria-label="Close sign in"></button></header><div class="reuse-dialog-body"><p id="signinReason">Use your Google account to continue.</p><div id="googleButton"></div><p id="signinError" class="notice" role="alert" hidden></p></div></dialog>
 <dialog id="preferencesDialog" aria-labelledby="preferencesTitle"></dialog>
+<dialog id="sellerProfileDialog" aria-labelledby="sellerProfileTitle">
+ <header class="bagday-dialog-header"><h2 id="sellerProfileTitle">My Profile</h2><button id="sellerProfileClose" type="button" class="bag-close" aria-label="Close profile"></button></header>
+ <div class="reuse-dialog-body seller-profile-body">
+  <p id="sellerProfileGoogle"></p>
+  <section class="seller-profile-section" aria-labelledby="sellerProfileSection"><h3 id="sellerProfileSection"></h3><div class="seller-profile-card"><strong id="sellerProfileAliasLabel"></strong><p id="sellerProfileDescription"></p><p id="sellerProfileAlias" class="seller-profile-alias"></p><button id="editSellerAlias" type="button" class="quiet"></button><p id="sellerProfileCopy" class="muted"></p></div></section>
+  <section class="seller-profile-section"><h3 id="sellerProfileQrTitle"></h3><button id="sellerProfileQr" type="button" class="quiet"></button><p id="sellerProfileQrHint" class="muted"></p></section>
+  <button id="sellerProfileSignOut" type="button" class="quiet"></button>
+ </div>
+</dialog>
+<dialog id="sellerAliasDialog" aria-labelledby="sellerAliasTitle" aria-describedby="sellerAliasIntro">
+ <header class="bagday-dialog-header"><h2 id="sellerAliasTitle"></h2><button id="closeSellerAlias" type="button" class="bag-close" aria-label="Close seller name"></button></header>
+ <div class="reuse-dialog-body seller-profile-body"><p id="sellerAliasIntro"></p><p id="sellerAliasHint" class="muted"></p><p id="sellerAliasPrivacy" class="muted"></p><form id="sellerAliasForm"><label id="sellerAliasLabel" for="sellerAliasInput"></label><input id="sellerAliasInput" name="alias" type="text" minlength="3" maxlength="40" autocomplete="nickname" required><p id="sellerAliasError" class="notice" role="alert" hidden></p><div class="form-actions"><button id="cancelSellerAlias" class="quiet" type="button"></button><button id="saveSellerAlias" type="submit"></button></div></form></div>
+</dialog>
 <dialog id="sellerShareDialog" aria-labelledby="sellerShareTitle">
  <header class="bagday-dialog-header"><h2 id="sellerShareTitle">Share my items</h2><button class="bag-close" type="button" aria-label="Close sharing"></button></header>
  <div class="reuse-dialog-body seller-share-body">
@@ -80,5 +93,5 @@
  <header class="bagday-dialog-header"><h2 id="listingVisualTitle">Item preview</h2><button id="closeListingVisual" type="button" class="bag-close" aria-label="Close item preview" autofocus></button></header>
  <div id="expandedListingVisual" class="reuse-dialog-body"></div>
 </dialog>
-<script src="../js/local-preview-data.js?v=1.1.252"></script><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.503"></script><script src="../js/sponsors.js?v=1.1.505"></script><script src="vendor/libphonenumber-min.js?v=1.13.19"></script><script src="../js/help-preferences.js?v=1.1.307"></script><script type="module" src="app.mjs?v=1.1.531"></script>
+<script src="../js/local-preview-data.js?v=1.1.252"></script><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.503"></script><script src="../js/sponsors.js?v=1.1.505"></script><script src="vendor/libphonenumber-min.js?v=1.13.19"></script><script src="../js/help-preferences.js?v=1.1.307"></script><script type="module" src="app.mjs?v=1.1.533"></script>
 </body></html>

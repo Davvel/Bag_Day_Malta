@@ -46,7 +46,7 @@ export function sellerSharing({dialog,previewDialog,request,signIn,notice}){
  const form=dialog.querySelector('#sellerShareLabels'),error=dialog.querySelector('#sellerShareError');
  const generate=form.querySelector('button[type="submit"]');
  const fields=[form.elements.line1,form.elements.line2];
- let button,owner=null,generation=0,pending=null,displayName='',rawQr=null,previewRevision=0;
+ let button,owner=null,generation=0,pending=null,displayName='',rawQr=null,previewRevision=0,returnFocus=null;
  const defaults=()=>[displayName,DEFAULT_LINE_2];
  const storageKey=()=>`bagday.reuse.qr-labels.${owner}`;
  const labels=()=>fields.map(field=>field.value);
@@ -119,7 +119,8 @@ export function sellerSharing({dialog,previewDialog,request,signIn,notice}){
   reset();
  }
 
- async function check(){
+ async function check(focusTarget=button){
+  returnFocus=focusTarget||button;
   if(!owner){await signIn();return}
   if(pending||dialog.open)return;
   const controller=new AbortController(),started=generation;
@@ -128,7 +129,7 @@ export function sellerSharing({dialog,previewDialog,request,signIn,notice}){
   try{
    const data=await request('/reuse/seller-share',{signal:controller.signal});
    if(started!==generation||data.user_id!==owner)return;
-   if(!data.available){notice('Share my items',EMPTY_MESSAGE,()=>button?.focus());return}
+   if(!data.available){notice('Share my items',EMPTY_MESSAGE,()=>returnFocus?.focus?.({preventScroll:true}));return}
    rawQr=data.qr_png;
    fill(savedLabels());
    dialog.showModal();
@@ -136,7 +137,7 @@ export function sellerSharing({dialog,previewDialog,request,signIn,notice}){
    if(started!==generation)return;
    const requestFailed=error.status!==undefined;
    const title=requestFailed?'Could not check your items':'Could not create your QR code';
-   notice(title,requestFailed?error.message:'Try again to prepare your sticker.',()=>button?.focus(),{label:'Retry',run:check});
+   notice(title,requestFailed?error.message:'Try again to prepare your sticker.',()=>returnFocus?.focus?.({preventScroll:true}),{label:'Retry',run:()=>check(returnFocus)});
   }finally{
    if(pending===controller){pending=null;updateButton()}
   }
@@ -151,6 +152,6 @@ export function sellerSharing({dialog,previewDialog,request,signIn,notice}){
   }
  };
  dialog.oncancel=event=>{event.preventDefault();close()};
- dialog.onclose=()=>{if(!dialog.open)button?.focus({preventScroll:true})};
- return {setOwner,reset,bind(node){button=node;button.onclick=check;updateButton()}};
+ dialog.onclose=()=>{if(!dialog.open)returnFocus?.focus?.({preventScroll:true});returnFocus=null};
+ return {setOwner,reset,open(node){void check(node||button)},bind(node){button=node;button.onclick=()=>check(button);updateButton()}};
 }

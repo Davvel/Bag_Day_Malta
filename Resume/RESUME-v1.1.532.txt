@@ -1,0 +1,4 @@
+v1.1.532 frontend
+Give or Sell Filters now keeps the teal keyboard focus cue without the extra blue outer ring.
+Static diff check passed; no automated tests run.
+Manual mobile review is pending because the browser tool blocked local preview; resume with visual review in both themes, then normal frontend publication.

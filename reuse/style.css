@@ -723,6 +723,7 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
   height:24px;
   padding-inline:.45rem;
 }
+#browseRibbonToggle:focus-visible{outline:none}
 #browseRibbonToggle:focus-visible .ribbon-handle{
   outline:2px solid var(--ribbon-chevron,#9be2d1);
   outline-offset:2px;
@@ -1190,4 +1191,12 @@ body .top.bagday-section-header .section-title strong {
 .seller-share-label-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.4rem}
 .seller-share-label-actions button{padding-inline:.65rem;font-size:.8rem}
 .seller-share-qr{display:block;width:min(100%,19rem);max-height:54dvh;height:auto;object-fit:contain}
+.seller-profile-body{display:grid;gap:1rem}
+.seller-profile-body h3{margin:0 0 .45rem;font-size:1rem}
+.seller-profile-section{display:grid;gap:.45rem}
+.seller-profile-card{padding:1rem;border:1px solid var(--line,#567477);border-radius:1rem;background:var(--panel,#122436)}
+.seller-profile-card p,.seller-profile-body>p{margin:.4rem 0}
+.seller-profile-alias{font-size:1.15rem;font-weight:700;overflow-wrap:anywhere}
+#sellerAliasForm{display:grid;gap:.7rem}
+#sellerAliasForm input{width:100%;min-height:44px}
 #sellerShareDownload{width:min(100%,19rem);min-height:44px;margin:0}

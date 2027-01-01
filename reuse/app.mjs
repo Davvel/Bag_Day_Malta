@@ -5,11 +5,12 @@ import {TITLE_MIN,TITLE_MAX,titleLength,titleSlice} from './title-text.mjs?v=1.1
 import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mjs?v=1.1.252';
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.503';
-import {sellerSharing} from './seller-sharing.mjs?v=1.1.524';
+import {sellerSharing} from './seller-sharing.mjs?v=1.1.533';
+import {sellerProfile} from './seller-profile.mjs?v=1.1.533';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';
-import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.530';
+import {createPreferences, defaults, hasFilters} from './preferences.mjs?v=1.1.533';
 import {localityDistances, selectPreferredItems} from './preferred-items.mjs?v=1.1.494';
 import {localityCentres} from '../noticeboard/locality-centres.mjs?v=1.1.252';
 import {listingPhoneField} from './listing-phone.mjs?v=1.1.462';
@@ -51,6 +52,7 @@ if(openedSeller!==null)removeSellerFromAddress();
 let accountRequest=0;
 const sharing=sellerSharing({dialog:$('#sellerShareDialog'),previewDialog:$('#sellerSharePreview'),request,notice:listingNotice,
  signIn:()=>signIn(null,'Sign in to share your items.')});
+const profile=sellerProfile({dialog:$('#sellerProfileDialog'),aliasDialog:$('#sellerAliasDialog'),request,getMe:()=>me,getCopy:()=>preferences,refresh:refreshMe,signOut:signOutAccount,sharing});
 let disposeItemForm=()=>{};
 const MAX_ASKING_PRICE=9999;
 const LISTING_TITLE_EXAMPLES=[
@@ -88,8 +90,10 @@ function listingLimitNotice(restoreFocus){
  listingNotice('Listing limit reached',`You can have up to ${me.listing_limit} active listings. End one before adding another.`,restoreFocus);
 }
 function account(){
- const signed=!!me;$('#signin').hidden=signed;$('#signout').hidden=!signed;
- sharing.setOwner(me?.user.user_id||null,me?.contributor?.display_name||me?.user?.display_name);
+ const signed=!!me;$('#signin').hidden=signed;$('#myProfile').hidden=!signed;
+ if(signed)$('#myProfile').textContent=preferences.copy.myProfile||'My profile';
+ sharing.setOwner(me?.user.user_id||null,me?.seller_profile?.alias||'Bag Day seller');
+ profile.refresh();
  if(!signed&&onlyMine){
   onlyMine=false;
   if($('#onlyMyItems'))$('#onlyMyItems').checked=false;
@@ -945,6 +949,7 @@ async function give(entry_point='give_button',initialPriceMode=''){
   if(me.listing_limit!==10&&me.contributor?.status!=='APPROVED'){listingNotice('Listing unavailable','Select Show only my items to check your contributor status.');return}
   const active=me.items.filter(i=>['LIVE','PENDING'].includes(i.status)&&Date.parse(i.delete_at)>Date.now()).length;
   if(active>=me.listing_limit){listingLimitNotice();return}
+  if(!me.seller_profile?.alias){const chosen=await profile.chooseBeforeListing();if(!chosen)return;}
   const reservation=await request('/reuse/references',{method:'POST',body:{}});
   itemForm(null,reservation,initialPriceMode);
  }));
@@ -1403,6 +1408,8 @@ function itemForm(old,reservation,initialPriceMode=''){
    if(!itemDialog.open)message(err.message);
    else if(err.code==='REUSE_LISTING_LIMIT'||(err.code==='REUSE_RULE'&&/active listing limit/i.test(err.message))){
     listingLimitNotice(()=>submitButton.focus());
+   }else if(err.code==='SELLER_ALIAS_REQUIRED'){
+    void profile.chooseBeforeListing();
    }else if(err.code==='MODERATION_OUTAGE'&&!withoutPhoto){
     listingNotice('Photo checks unavailable',
      photo?err.message+' Bag Day will use a stock icon instead.':err.message,
@@ -1420,17 +1427,19 @@ function itemForm(old,reservation,initialPriceMode=''){
 }
 loginDialog.addEventListener('cancel',()=>{track('reuse_signin_cancel');afterLogin=null});
 $('#signin').onclick=()=>signIn(reloadFeed);
-$('#signout').onclick=()=>run(async()=>{
+$('#myProfile').onclick=()=>profile.open();
+async function signOutAccount(){return run(async()=>{
  sharing.reset();
  detailsDialog.close();itemDialog.close();
  await request('/auth/public/logout',{method:'POST',body:{}});
+ $('#sellerProfileDialog').close();
  accountRequest++;
  try{localStorage.setItem('bag-day-account-refresh',String(Date.now()))}catch{}
  track('reuse_signout');
  me=null;onlyMine=false;
  if($('#onlyMyItems'))$('#onlyMyItems').checked=false;
  account();renderAccountStatus();message('');reloadFeed();
-});
+})}
 $('#closeSignin').onclick=()=>{track('reuse_signin_cancel');afterLogin=null;loginDialog.close()};
 async function start(){
  const linked=sellerSelection?null:new URLSearchParams(location.search).get('item');

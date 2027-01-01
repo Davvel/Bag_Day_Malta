@@ -1,0 +1,9 @@
+Resume v1.1.533 — seller profile and alias feature
+
+Scope: Give or Sell frontend only. Keep earlier blue focus-ring fix from v1.1.532.
+
+The header now offers My profile to signed-in users. The profile shows Google sign-in state, public seller name, 30-day change guidance, active-listing QR action and sign out. Seller names have English, Maltese and Italian labels. When an approved contributor starts Give or Sell, the alias dialog appears after approval and listing-limit checks, before an item reference is reserved. The server-side alias guard also opens the chooser while preserving a listing draft if an older client tries to create without an alias.
+
+The QR action reuses the established seller-sharing dialog and QR generation. App shell, service worker, CSS and module cache versions are 1.1.533.
+
+No deployment or publication was performed. Frontend modules passed Node syntax checks. The API owns alias validation and enforcement; see the API repository Resume/RESUME_v1.1.92.txt.

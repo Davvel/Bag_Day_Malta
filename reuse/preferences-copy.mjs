@@ -7,7 +7,7 @@ export function preferencesLanguage(languages = navigator.languages || [navigato
 
 export const preferencesCopy = {
  en: {
-  needHelp:'Need help?', helpTitle:'What would you like to do?', closeHelp:'Close help',
+  needHelp:'Need help?', myProfile:'My profile', helpTitle:'What would you like to do?', closeHelp:'Close help',
   helpFind:'Find something I need', helpGive:'Give something away for free', helpSell:'Sell something I no longer need',
   helpMine:'See the items I am offering', helpAll:'See all available items',
   searchPlaceholder:'What are you looking for?', sellItem:'Sell an Item',
@@ -35,7 +35,7 @@ export const preferencesCopy = {
   near:'Showing approximate distances between locality centres.'
  },
  mt: {
-  needHelp:'Għajnuna?', helpTitle:'X’tixtieq tagħmel?', closeHelp:'Agħlaq l-għajnuna',
+  needHelp:'Għajnuna?', myProfile:'Il-profil tiegħi', helpTitle:'X’tixtieq tagħmel?', closeHelp:'Agħlaq l-għajnuna',
   helpFind:'Sib xi ħaġa li għandi bżonn', helpGive:'Agħti xi ħaġa b’xejn', helpSell:'Bigħ xi ħaġa li m’għandix bżonn',
   helpMine:'Ara l-oġġetti li qed noffri', helpAll:'Ara l-oġġetti kollha disponibbli',
   searchPlaceholder:'X’qed tfittex?', sellItem:'Bigħ oġġett',
@@ -63,7 +63,7 @@ export const preferencesCopy = {
   near:'Id-distanzi huma approssimattivi bejn iċ-ċentri tal-lokalitajiet.'
  },
  it: {
-  needHelp:'Aiuto?', helpTitle:'Cosa vorresti fare?', closeHelp:'Chiudi aiuto',
+  needHelp:'Aiuto?', myProfile:'Il mio profilo', helpTitle:'Cosa vorresti fare?', closeHelp:'Chiudi aiuto',
   helpFind:'Trova qualcosa che mi serve', helpGive:'Regala qualcosa', helpSell:'Vendi qualcosa che non mi serve più',
   helpMine:'Vedi gli oggetti che offro', helpAll:'Vedi tutti gli oggetti disponibili',
   searchPlaceholder:'Che cosa cerchi?', sellItem:'Vendi un oggetto',
