@@ -1,0 +1,2 @@
+Give or Sell v1.1.540
+Seller lookup runs before the filter closes. No match or connection failure keeps the filter open with feedback below the Seller field.

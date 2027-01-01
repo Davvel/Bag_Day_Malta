@@ -116,7 +116,8 @@ export function createPreferences(dialog, onSave, seller, onApply = () => {}) {
      <label for="sellerQuery">Seller</label><div class="seller-search-field">
       <input id="sellerQuery" type="text" placeholder="Exact Seller Name or mobile number" maxlength="100"
        autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" value="${esc(initialSeller)}">
-      <button id="clearSeller" type="button" class="bag-close" aria-label="Clear seller" hidden></button></div>`:''}
+      <button id="clearSeller" type="button" class="bag-close" aria-label="Clear seller" hidden></button></div>
+      <p id="sellerSearchFeedback" class="results-info-bubble seller-not-found" role="status" hidden></p>`:''}
     ${storageUnavailable?`<p class="notice">${esc(copy.storage)}</p>`:''}
    </div>
    <footer class="form-actions preferences-actions">
@@ -146,10 +147,17 @@ export function createPreferences(dialog, onSave, seller, onApply = () => {}) {
    fill(form,defaults());
    if(sellerField){sellerField.value='';sellerField.oninput();}
   };
+  const sellerFeedback=form.querySelector('#sellerSearchFeedback');
+  const submitButton=form.querySelector('[type="submit"]');
+  let lookupVersion=0;
   if(sellerField){
    const group=form.querySelector('#ordinaryPreferenceFields');
    const clear=form.querySelector('#clearSeller');
    const update=()=>{
+    lookupVersion++;
+    sellerFeedback.hidden=true;
+    sellerFeedback.textContent='';
+    submitButton.disabled=false;
     const active=!!sellerField.value.trim();
     group.disabled=group.inert=active;
     if(active)closeLists();
@@ -162,9 +170,31 @@ export function createPreferences(dialog, onSave, seller, onApply = () => {}) {
    };
    update();
   }
-  form.onsubmit = event => {
+  form.onsubmit = async event => {
    event.preventDefault();
+   if(submitButton.disabled)return;
    const value=sellerField?.value.trim()||'';
+   if(value&&(value!==initialSeller||clearAll)){
+    const version=++lookupVersion;
+    const current=()=>dialog.open&&form.isConnected&&version===lookupVersion;
+    submitButton.disabled=true;
+    sellerFeedback.hidden=true;
+    let message='';
+    try{
+     if(!await seller.find(value))message='Seller not found. Please give Seller exact name or mobile number';
+    }catch{
+     message='Could not check the seller. Please try again.';
+    }
+    if(!current())return;
+    submitButton.disabled=false;
+    if(message){
+     sellerFeedback.textContent=message;
+     sellerFeedback.hidden=false;
+     sellerField.focus({preventScroll:true});
+     sellerFeedback.scrollIntoView({block:'nearest'});
+     return;
+    }
+   }
    if(clearAll&&seller){
     const data=new FormData(form);
     remember(value?defaults():{offer:data.get('offer'),categoryIds:data.getAll('categoryIds'),conditionIds:data.getAll('conditionIds')},false);

@@ -1211,4 +1211,4 @@ body .top.bagday-section-header .section-title strong {
 #sellerAliasForm input{width:100%;min-height:44px}
 #sellerShareDownload{width:min(100%,19rem);min-height:44px;margin:0}
 
-.results-info-bubble.seller-not-found{position:relative;inset:auto;width:fit-content;max-width:100%;margin:1rem auto;--bubble-pointer:50%}
+.results-info-bubble.seller-not-found{position:relative;inset:auto;width:fit-content;max-width:100%;margin:.5rem 0 0;--bubble-pointer:2rem}
