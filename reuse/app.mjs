@@ -6,7 +6,7 @@ import {ATTRIBUTES,decodeAttributes,attributeSummary} from './item-attributes.mj
 import {splitEmojis} from './emoji-palette.mjs?v=1.1.252';
 import {request,esc} from './client.mjs?v=1.1.503';
 import {sellerSharing} from './seller-sharing.mjs?v=1.1.533';
-import {sellerProfile} from './seller-profile.mjs?v=1.1.534';
+import {sellerProfile} from './seller-profile.mjs?v=1.1.535';
 import {loadPublicFeed} from './public-feed.mjs?v=1.1.487';
 import {CATEGORIES, CONDITIONS, SORT_OPTIONS, listingCondition} from './listing-preference-options.mjs?v=1.1.494';
 import {bindListingSuggestion} from './listing-suggestion.mjs?v=1.1.499';

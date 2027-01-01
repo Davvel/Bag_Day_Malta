@@ -1,0 +1,3 @@
+Give or Sell v1.1.535
+Compact My profile dialog with private Google email, Seller Alias status and action, matching QR card and outlined sign out. Updated all three languages and frontend cache references.
+Reviewed local Chrome previews at 390 by 720 with sample accounts in dark and light themes. No API changes or publication.
