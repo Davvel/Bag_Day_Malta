@@ -23,6 +23,8 @@ Classify requests automatically. Ask the user to classify a request only when ge
 
 Minimise token consumption, context gathering, and execution time. Examples include changing a title, label, wording, colour, font size, or icon, adjusting margins, padding, or spacing, matching a banner height to another page, moving an existing UI element, and making an isolated CSS adjustment.
 
+For cosmetic changes, check the [Feature Index](docs/FEATURE_INDEX.md) first. Use the requested screen or wording to choose the relevant entry, then open only the listed file and section that match the change. If the entry is missing or stale, search for the exact wording or selector in the relevant feature folder before widening the search.
+
 1. Use targeted searches and read only the relevant portions of files where practical. Avoid repository-wide exploration and investigation of unrelated functionality or past implementation decisions.
 2. Reuse existing implementations and established patterns. Make the smallest change that satisfies the request and leave unrelated code alone.
 3. Verify only what is needed to confirm the change. Run full builds, comprehensive regression tests, or extensive browser testing only when the change justifies them or existing project safeguards require them.

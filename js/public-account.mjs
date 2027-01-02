@@ -64,7 +64,8 @@ async function login(){
   if(!window.google?.accounts){loadGoogle ||= new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=resolve;s.onerror=()=>{loadGoogle=null;s.remove();reject(Error('Google sign-in could not load. Please try again.'))};document.head.append(s)});await loadGoogle}
   if(!dialog.open)return;
   google.accounts.id.initialize({client_id:config.google_client_id,nonce:config.nonce,callback:async r=>{
-   try{await request('/auth/public/google',{method:'POST',body:{credential:r.credential}});dialog.close();await refresh();try{localStorage.setItem('bag-day-account-refresh',String(Date.now()))}catch{}}catch(e){dialog.querySelector('[data-error]').textContent=e.message}
+   try{await request('/auth/public/google',{method:'POST',body:{credential:r.credential}});signed=true;paint();dialog.close();announce();
+    if(profileEnabled)void refresh()}catch(e){dialog.querySelector('[data-error]').textContent=e.message}
   }});
   const box=dialog.querySelector('[data-google]');box.replaceChildren();google.accounts.id.renderButton(box,{theme:'outline',size:'large',width:Math.min(320,innerWidth-64)});dialog.querySelector('[data-error]').textContent='';
  }catch(e){dialog.querySelector('[data-error]').textContent=e.message}
