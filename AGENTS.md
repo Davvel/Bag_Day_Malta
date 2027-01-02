@@ -12,6 +12,8 @@ Place all new or revised resume files in the `Resume/` folder. Keep versioned re
 
 Apply this policy to all future tasks in this repository.
 
+For feature work, start with the narrowest matching row in the [Feature Index](docs/FEATURE_INDEX.md). Use the requested screen and action, such as **Add a problem** or **List all problems**. Open the relevant file at the listed search anchor and read only the section needed. Follow shared code or API references when the change depends on them. If an entry is missing or stale, search for the exact wording, selector, or handler in the feature folder before widening the search.
+
 ### Classify each request before starting
 
 - **Trivial:** A small, low-risk, clearly defined modification.
@@ -22,8 +24,6 @@ Classify requests automatically. Ask the user to classify a request only when ge
 ### Handling trivial requests
 
 Minimise token consumption, context gathering, and execution time. Examples include changing a title, label, wording, colour, font size, or icon, adjusting margins, padding, or spacing, matching a banner height to another page, moving an existing UI element, and making an isolated CSS adjustment.
-
-For cosmetic changes, check the [Feature Index](docs/FEATURE_INDEX.md) first. Use the requested screen or wording to choose the relevant entry, then open only the listed file and section that match the change. If the entry is missing or stale, search for the exact wording or selector in the relevant feature folder before widening the search.
 
 1. Use targeted searches and read only the relevant portions of files where practical. Avoid repository-wide exploration and investigation of unrelated functionality or past implementation decisions.
 2. Reuse existing implementations and established patterns. Make the smallest change that satisfies the request and leave unrelated code alone.
