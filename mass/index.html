@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.483"></script>
+<head><script src="../app-config.js?v=1.1.551"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -88,8 +88,8 @@
     #locationRadius button,#locationRadius .radius-select{width:100%;min-width:0;height:100%;min-height:0}
     #locationRadius .radius-select{padding:0 13px 0 3px;background-position:right 3px center;background-size:9px auto;border:0;border-inline:1px solid var(--edge);border-radius:0;font:700 13px system-ui}
     #locationSwitch :focus-visible{outline-offset:-3px}
-    .search-criteria .refresh-action{grid-column:2;grid-row:2;align-self:center;margin:3px 0 7px}
-    .search-criteria .ribbon-toggle{grid-column:1;grid-row:2;align-self:center}
+    .search-criteria .refresh-action{grid-column:2;grid-row:3;align-self:center;margin:3px 0 7px}
+    .search-criteria .ribbon-toggle{grid-column:1;grid-row:3;align-self:center}
     :is(#locationDialog,#homeDialog) .mass-report-actions{display:grid;justify-content:stretch}
     html:has(:is(#locationDialog,#homeDialog)[open]){overflow:hidden}
     @media(max-width:365px){
@@ -102,7 +102,20 @@
     .gps-radar::after{content:"";position:absolute;inset:0;background:conic-gradient(transparent 280deg,currentColor 358deg,transparent 360deg);animation:gps-sweep 2s linear infinite}
     @keyframes gps-sweep{to{transform:rotate(1turn)}}
     @media(prefers-reduced-motion:reduce){.gps-radar::after{animation:none}}
-    .search-summary-date{font-size:1.13em;color:var(--ink);white-space:nowrap}
+    .mass-day-nav{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:4px;padding-top:8px}
+    .mass-day-nav[hidden]{display:none}
+    .mass-day-nav button{min-width:0;min-height:44px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+    .mass-day-nav button:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+    .mass-day-nav button:disabled{opacity:.42;cursor:default}
+    .mass-day-nav .day-step{display:grid;justify-items:center;align-content:center;gap:3px;padding:3px 2px}
+    .day-step-icon{display:grid;place-items:center;width:44px;height:34px;border:1px solid var(--edge);border-radius:11px;background:var(--page);color:var(--mint)}
+    .day-step-icon svg{width:21px;height:21px}
+    .day-step:not(:disabled):hover .day-step-icon,.mass-day-nav .day-picker:hover{background:var(--rec)}
+    .day-step-caption,.day-relative{font-size:.75rem;line-height:1.2;color:var(--muted)}
+    .mass-day-nav .day-picker{display:grid;justify-items:center;align-content:center;gap:3px;padding:4px 2px}
+    .day-picker time{font-weight:750;line-height:1.2}
+    .date-time-picker{position:relative}
+    #cancelDateTime{position:absolute;inset:4px 4px auto auto}
     .filter-toggle{flex:0 0 44px;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--accent);border-radius:13px;background:var(--panel);color:var(--mint);cursor:pointer}
     .filter-toggle svg{width:23px;height:23px}
     .filter-toggle[aria-expanded=true]{background:#174f6e}
@@ -219,15 +232,12 @@
     .time-choice-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 8px}
     .time-choice-row label{font-size:14px}
     .time-choice-row select{min-height:48px;font-size:18px;font-weight:700}
-    .picker-preview{margin:12px 0;padding:11px 12px;border-radius:10px;background:#0b1928;color:var(--ink);font-weight:700}
-    :root[data-theme=light] .picker-preview{background:#edf3f9}
     .picker-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
     .picker-actions .ok-button{min-width:96px;border-color:#76cdb8;background:var(--mint);color:#102c32}
     @media(max-width:430px){.filter-panel{padding:16px;border-radius:17px}.modal-actions{align-items:stretch;flex-direction:column}.modal-action-group{display:grid;grid-template-columns:1fr 1fr}.modal-actions .apply-action{min-width:0}.modal-actions .reset-action{width:auto;align-self:flex-start}}
     #filters{grid-template-columns:1fr;gap:14px}.filter-panel{max-width:460px}.field{display:grid;gap:4px}.date-time-control{font:inherit;text-align:left;cursor:pointer;color:var(--ink)}.date-time-control svg{width:24px;height:24px;color:var(--mint)}
     .modal-actions{flex-direction:column;align-items:stretch;gap:4px}.modal-actions .reset-action{align-self:flex-start;width:auto}.modal-action-group{display:flex;justify-content:flex-end}.current-time-button[hidden]{display:none}:root[data-theme=light] .apply-action{color:white}
 
-    .picker-preview{white-space:nowrap;text-align:center;font-size:clamp(12px,4vw,16px);padding-inline:6px}
     .selected-time{white-space:nowrap;font-size:clamp(12px,3.8vw,14px)}
     .radius-value{display:flex;align-items:center;justify-content:center;gap:3px;padding:0 12px;border-inline:1px solid var(--edge)}
     .radius-value input{width:4ch;padding:0;text-align:right;appearance:textfield}
@@ -357,9 +367,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       .time-long{display:none}
       .time-short{display:inline}
     }
-    #quickCalendar,#clearChurchFilter,#churchFilter,#sortMode{height:44px;border:0;border-block:4px solid transparent;background-clip:padding-box;box-shadow:inset 0 0 0 1px var(--edge);border-radius:9px;padding-block:0}
-    #quickCalendar svg{width:18px;height:18px}
-    #quickCalendar.date-pending{box-shadow:inset 0 0 0 1px var(--mint);background-color:var(--rec)}
+    #clearChurchFilter,#churchFilter,#sortMode{height:44px;border:0;border-block:4px solid transparent;background-clip:padding-box;box-shadow:inset 0 0 0 1px var(--edge);border-radius:9px;padding-block:0}
     .time-grid button:disabled{opacity:.25;cursor:default}
     .refresh-action{position:relative;flex:none}
     .search-criteria .refresh-action:has(#applyHint:not([hidden])){z-index:27}
@@ -442,6 +450,19 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
           </div>
       </div>
     </div>
+    <div id="massDayNav" class="mass-day-nav" role="group" aria-label="Mass date" hidden>
+      <button id="previousDay" class="day-step" type="button" aria-label="Previous day">
+        <span class="day-step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></span>
+        <span class="day-step-caption" aria-hidden="true">Previous</span>
+      </button>
+      <button id="quickCalendar" class="day-picker" type="button" aria-haspopup="dialog" aria-controls="pickerBackdrop">
+        <time id="massDayDate"></time><span id="massDayRelative" class="day-relative" hidden></span>
+      </button>
+      <button id="nextDay" class="day-step" type="button" aria-label="Next day">
+        <span class="day-step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+        <span class="day-step-caption" aria-hidden="true">Next</span>
+      </button>
+    </div>
     <div class="refresh-action">
       <button id="refreshMasses" class="widen-radius mass-refresh" type="submit" form="pageRadius" aria-label="Refresh Masses" title="Refresh Masses"><span id="applyFiltersLabel" hidden>Apply</span><span aria-hidden="true">↻</span></button>
       <img id="applyHint" src="../icons/hint-hand.svg" alt="" aria-hidden="true" hidden>
@@ -458,9 +479,6 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
           <button type="button" data-time-mode="evening" aria-label="Evening" title="Evening" aria-pressed="false"><span class="time-long">Evening</span><span class="time-short">PM</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15.1A8 8 0 0 1 8.9 4a8.6 8.6 0 1 0 11.1 11.1Z"/></svg></button>
           <button type="button" data-time-mode="anytime" aria-label="Anytime" title="Anytime" aria-pressed="true"><span class="time-long">Anytime</span><span class="time-short">Any</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg></button>
           </div>
-        </div>
-        <div class="quick-filter-group">
-          <button id="quickCalendar" class="filter-toggle" type="button" aria-label="Choose date" title="Choose date" aria-haspopup="dialog" aria-controls="pickerBackdrop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></button>
         </div>
       </form>
     <div id="resultsToolbar" class="results-toolbar" hidden>
@@ -536,6 +554,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
   <div id="pickerBackdrop" class="picker-backdrop" hidden>
     <section class="date-time-picker" role="dialog" aria-modal="true" aria-labelledby="pickerTitle" tabindex="-1">
       <h2 id="pickerTitle" class="picker-heading">Choose a date</h2>
+      <button id="cancelDateTime" class="bag-close" type="button" aria-label="Close calendar"></button>
       <div class="month-navigation">
         <button id="previousMonth" type="button" aria-label="Previous month">‹</button>
         <h3 id="pickerMonth"></h3>
@@ -543,11 +562,6 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       </div>
       <div class="weekday-labels" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
       <div id="calendarGrid" class="calendar-grid" role="group" aria-label="Choose a date"></div>
-      <p id="pickerPreview" class="picker-preview" aria-live="polite"></p>
-      <div class="picker-actions">
-        <button id="cancelDateTime" type="button">Cancel</button>
-        <button id="confirmDateTime" class="ok-button" type="button">Set</button>
-      </div>
     </section>
   </div>
   <div id="timeModalBackdrop" class="picker-backdrop" hidden>
@@ -613,7 +627,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Search other localities…"></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.482"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.551"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>

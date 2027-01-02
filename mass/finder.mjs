@@ -38,9 +38,10 @@ function wallMinutes(value){
  const [hour,minute]=time.slice(0,5).split(':').map(Number);
  return Date.UTC(year,month-1,day,hour,minute)/60000;
 }
-function followingDay(day){
- return new Date(Date.parse(day+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+function offsetDay(day,offset){
+ return new Date(Date.parse(day+'T00:00:00Z')+offset*86400000).toISOString().slice(0,10);
 }
+const followingDay=day=>offsetDay(day,1);
 function currentWallMinutes(){
  if(window.BAG_DAY_TEST_CLOCK?.active)return wallMinutes(maltaNow());
  return wallMinutes(maltaNow())+(Date.now()%60000)/60000;
@@ -605,7 +606,6 @@ async function revealTomorrow(){
  const {nextDay}=displayedSearch;
  $('searchDate').value=nextDay;
  setTimeMode('morning');
- quickDateDraft=null;
  quickTimeDraft=null;
  updateSearchControls();
  $('expandSearch').close();
@@ -770,12 +770,24 @@ function syncRibbonSummary(churchName){
  if(!displayedSearch)return;
  const {start,preset,radius,language,customLocation,mode,originLocality}=displayedSearch;
  const today=maltaNow().slice(0,10);
- const date=start===today?'Today':start===followingDay(today)?'Tomorrow · '+shortDate(start):shortDate(start,true);
- const summary=$('searchSummary');
- const dateText=document.createElement('strong');
- dateText.className='search-summary-date';
- dateText.textContent=date;
- summary.replaceChildren(dateText,' · '+[originLocality,preset.label,!customLocation&&radius+'\u00a0km',language,churchName].filter(Boolean).join(' · '));
+ const tomorrow=followingDay(today);
+ const selectedDate=$('massDayDate');
+ selectedDate.dateTime=start;
+ selectedDate.textContent=shortDate(start,true);
+ const relative=$('massDayRelative');
+ relative.textContent=start===today?'Today':start===tomorrow?'Tomorrow':'';
+ relative.hidden=!relative.textContent;
+ $('quickCalendar').setAttribute('aria-label','Choose date, '+[relative.textContent,displayDate(start)].filter(Boolean).join(', '));
+ for(const [id,offset,label] of [['previousDay',-1,'Previous'],['nextDay',1,'Next']]){
+  const destination=offsetDay(start,offset);
+  const button=$(id);
+  button.disabled=destination<today;
+  button.querySelector('.day-step-caption').textContent=destination===today?'Today':destination===tomorrow?
+   'Tomorrow · '+days[new Date(destination+'T12:00Z').getUTCDay()]:label;
+  button.setAttribute('aria-label',label+' day, '+displayDate(destination));
+ }
+ $('massDayNav').hidden=false;
+ $('searchSummary').textContent=[originLocality,preset.label,!customLocation&&radius+'\u00a0km',language,churchName].filter(Boolean).join(' · ');
  const custom=(customLocation&&originLocality!==homeArea)||start!==today||mode!=='anytime'||
   (!customLocation&&radius!==defaultRadius)||!!language||!!churchName;
  $('ribbonToggle').closest('.search-criteria').classList.toggle('has-custom-filters',custom);
@@ -837,6 +849,16 @@ function setTimeMode(mode){timeOptions.find(option=>option.value===mode).checked
 function filterValues(){
  return {place:$('place').value,date:$('searchDate').value,radius:$('radius').value,language:$('language').value,
   mode:selectedTimeMode(),from:$('rangeFrom').value,to:$('rangeTo').value};
+}
+function setFilterValues(values){
+ $('place').value=values.place;
+ $('searchDate').value=values.date;
+ setTimeMode(values.mode);
+ $('rangeFrom').value=values.from;
+ $('rangeTo').value=values.to;
+ $('radius').value=values.radius;
+ $('language').value=values.language;
+ updateSearchControls();
 }
 function syncFilterControls(){
  $('applySearch').disabled=!$('rangeError').hidden;
@@ -938,16 +960,7 @@ function showSettings(){
 }
 function hideSettings(discardChanges=true){
  if($('settingsBackdrop').hidden)return;
- if(discardChanges&&settingsSnapshot){
-  $('place').value=settingsSnapshot.place;
-  $('searchDate').value=settingsSnapshot.date;
-  setTimeMode(settingsSnapshot.mode);
-  $('rangeFrom').value=settingsSnapshot.from;
-  $('rangeTo').value=settingsSnapshot.to;
-  $('radius').value=settingsSnapshot.radius;
-  $('language').value=settingsSnapshot.language;
-  updateSearchControls();
- }
+ if(discardChanges&&settingsSnapshot)setFilterValues(settingsSnapshot);
  closeLocalityChoices();
  $('settingsBackdrop').hidden=true;
  $('toggleSettings').setAttribute('aria-expanded','false');
@@ -961,13 +974,20 @@ let pickerDate='';
 let pickerMonth=null;
 let pickerOpener=null;
 const pad2=value=>String(value).padStart(2,'0');
-function updatePickerPreview(){
+async function applyMassDay(date){
  const today=maltaNow().slice(0,10);
- const valid=pickerDate>=today;
- $('confirmDateTime').disabled=!valid;
- const selectedDate=(pickerOpener===$('quickCalendar')?quickDateDraft:null)||$('searchDate').value||today;
- $('confirmDateTime').classList.toggle('changed',valid&&pickerDate!==selectedDate);
- $('pickerPreview').textContent=valid?shortDate(pickerDate,true):'Choose today or a future date.';
+ if(date<today||searchInProgress||!displayedSearch)return;
+ const value=date===today?'':date;
+ const draft=settingsSnapshot?{...filterValues(),date:value}:null;
+ if(draft){
+  settingsSnapshot.date=value;
+  setFilterValues(settingsSnapshot);
+ }else{
+  $('searchDate').value=value;
+  updateSearchControls();
+ }
+ try{await search({preserveRadiusDraft:true})}
+ finally{if(draft&&settingsSnapshot)setFilterValues(draft)}
 }
 function updateSearchControls(){
  const today=maltaNow().slice(0,10);
@@ -1007,11 +1027,9 @@ function renderCalendar(){
   if(key===today)button.setAttribute('aria-current','date');
   button.disabled=key<today;
   button.addEventListener('click',()=>{
-   if(key<maltaNow().slice(0,10))return;
-   pickerDate=key;
-   pickerMonth={year:date.getUTCFullYear(),month:date.getUTCMonth()};
-   renderCalendar();updatePickerPreview();
-   grid.querySelector('[aria-pressed="true"]')?.focus();
+   if(key<maltaNow().slice(0,10)||searchInProgress)return;
+   closeDateTimePicker();
+   void applyMassDay(key);
   });
   grid.append(button);
  }
@@ -1019,12 +1037,11 @@ function renderCalendar(){
 function openDateTimePicker(event){
  pickerOpener=event.currentTarget;
  const today=maltaNow().slice(0,10);
- const date=(pickerOpener===$('quickCalendar')?quickDateDraft:null)||$('searchDate').value;
+ const date=$('searchDate').value;
  pickerDate=date>=today?date:today;
  const [year,month]=pickerDate.split('-').map(Number);
  pickerMonth={year,month:month-1};
  renderCalendar();
- updatePickerPreview();
  $('pickerBackdrop').hidden=false;
  $('settings').setAttribute('aria-modal','false');
  syncModalState();
@@ -1050,27 +1067,16 @@ for(const option of timeOptions)option.addEventListener('change',updateSearchCon
 for(const id of ['rangeFrom','rangeTo'])$(id).addEventListener('input',updateSearchControls);
 $('cancelDateTime').addEventListener('click',closeDateTimePicker);
 $('pickerBackdrop').addEventListener('click',event=>{if(event.target===$('pickerBackdrop'))closeDateTimePicker()});
-$('confirmDateTime').addEventListener('click',()=>{
- const today=maltaNow().slice(0,10);
- if(pickerDate<today){renderCalendar();updatePickerPreview();return}
- const appliedDate=$('searchDate').value||today;
- if(pickerOpener===$('quickCalendar')){
-  const previousDate=quickDateDraft??appliedDate;
-  quickDateDraft=pickerDate===appliedDate?null:pickerDate;
-  if(pickerDate!==previousDate)quickTimeDraft=selectedTimeMode()==='anytime'?null:'anytime';
-  syncQuickFilters();
- }else{
-  if(pickerDate!==appliedDate)setTimeMode('anytime');
-  $('searchDate').value=pickerDate===today?'':pickerDate;
-  updateSearchControls();
- }
- closeDateTimePicker();
-});
+for(const [id,offset] of [['previousDay',-1],['nextDay',1]]){
+ $(id).addEventListener('click',async()=>{
+  if(!displayedSearch)return;
+  await applyMassDay(offsetDay(displayedSearch.start,offset));
+  if($(id).disabled&&document.activeElement===document.body)$('quickCalendar').focus({preventScroll:true});
+ });
+}
 $('useToday').addEventListener('click',()=>{
- if($('searchDate').value&&$('searchDate').value!==maltaNow().slice(0,10))setTimeMode('anytime');
- $('searchDate').value='';
- updateSearchControls();
  $('openDateTimePicker').focus();
+ void applyMassDay(maltaNow().slice(0,10));
 });
 let timeModalDraft=null;
 function timeModalValue(){return pad2(timeModalDraft.hour)+':'+pad2(timeModalDraft.minute)}
@@ -1407,13 +1413,12 @@ for(const group of [locationSwitch,$('resultsToolbar')]){
 window.addEventListener('scroll',hideApplyBubble,true);
 window.addEventListener('resize',hideApplyBubble);
 let quickTimeDraft=null;
-let quickDateDraft=null;
 let applyingFilters=false;
 let applyHintTimer;
 let applyHintDraft='';
 bindRadiusStepper(pageRadius);
 function hasPendingQuickFilters(){
- return quickTimeDraft!==null||quickDateDraft!==null||pageRadius.value!==$('radius').value;
+ return quickTimeDraft!==null||pageRadius.value!==$('radius').value;
 }
 function syncQuickFilters(){
  const pending=hasPendingQuickFilters();
@@ -1422,7 +1427,7 @@ function syncQuickFilters(){
  for(const button of quickTimeButtons)button.setAttribute('aria-pressed',String(button.dataset.timeMode===mode));
  $('refreshMasses').classList.toggle('filters-pending',pending);
  $('applyFiltersLabel').hidden=!pending;
- const draft=pending?JSON.stringify([pageRadius.value,quickTimeDraft,quickDateDraft]):'';
+ const draft=pending?JSON.stringify([pageRadius.value,quickTimeDraft]):'';
  if(draft!==applyHintDraft){
   applyHintDraft=draft;
   clearTimeout(applyHintTimer);
@@ -1432,10 +1437,6 @@ function syncQuickFilters(){
  const refreshLabel=pending?'Apply filters and refresh':'Refresh Masses';
  $('refreshMasses').setAttribute('aria-label',refreshLabel);
  $('refreshMasses').title=refreshLabel;
- const calendarLabel='Choose date'+(quickDateDraft?' ('+shortDate(quickDateDraft)+')':'');
- $('quickCalendar').setAttribute('aria-label',calendarLabel);
- $('quickCalendar').title=calendarLabel;
- $('quickCalendar').classList.toggle('date-pending',quickDateDraft!==null);
  document.body.classList.toggle('radius-locked',locked);
  syncModalState();
 }
@@ -1452,9 +1453,7 @@ $('pageRadius').addEventListener('submit',async event=>{
   applyingFilters=true;
   $('radius').value=pageRadius.value;
   if(quickTimeDraft!==null)setTimeMode(quickTimeDraft);
-  if(quickDateDraft!==null)$('searchDate').value=quickDateDraft===maltaNow().slice(0,10)?'':quickDateDraft;
   quickTimeDraft=null;
-  quickDateDraft=null;
   updateSearchControls();
   try{await search()}finally{applyingFilters=false;syncQuickFilters()}
   return;
@@ -1575,14 +1574,14 @@ function stopLoading(){
  for(const control of $('pageRadius').querySelectorAll('button,select'))control.disabled=!enabled;
  if(enabled)syncRadiusStepper(pageRadius);
 }
-async function search({countUsage=true,wideningRadius,fromSettings=false}={}){
+async function search({countUsage=true,wideningRadius,fromSettings=false,preserveRadiusDraft=!countUsage}={}){
  if(!schedulesLoaded||searchInProgress)return;
  searchInProgress=true;
  showLoading(wideningRadius?'Searching within '+wideningRadius+' km…':undefined);
  const feedbackDelay=wideningRadius?new Promise(resolve=>setTimeout(resolve,1500)):null;
  if(wideningRadius)$('emptySearch').hidden=true;
  try{
-  if(await runSearch({preserveRadiusDraft:!countUsage})){
+  if(await runSearch({preserveRadiusDraft})){
    if(feedbackDelay)await feedbackDelay;
    if(fromSettings)hideSettings(false);
    renderChurchResults();
@@ -1863,7 +1862,6 @@ window.addEventListener('bag-day-test-clock-changed',async()=>{
  const appliedDate=$('searchDate').value&&displayedSearch?.start;
  const today=maltaNow().slice(0,10);
  $('searchDate').value=appliedDate&&appliedDate>=today?appliedDate:'';
- quickDateDraft=null;
  lastExpansionCriteria='';
  clearResults();
  updateSearchControls();
