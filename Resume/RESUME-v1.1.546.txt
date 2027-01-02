@@ -1,0 +1,4 @@
+Bag Day Malta v1.1.546
+Shared the Give or Sell sign-in dialog across public entry points and matched the Sorting Game title to the Report a Problem header.
+All four requested sign-in entry points passed at 390 px in both themes with mocked Google sign-in. Report a Problem resumed into the form.
+Changes are in the local working tree. Live Google sign-in remains unverified.

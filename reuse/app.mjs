@@ -1,3 +1,4 @@
+import {openSignIn, signInDialog as loginDialog} from '../js/sign-in-dialog.mjs?v=1.1.546';
 import {daysUntilDeletion,maltaDate} from './show-until.mjs?v=1.1.456';
 import {REUSE_CONFIG} from './config.mjs?v=1.1.252';
 import {compressListingPhoto} from './listing-photo.mjs?v=1.1.427';
@@ -19,10 +20,10 @@ import {listingEmojiMatches,listingTitleIcon} from './item-dictionary.mjs?v=1.1.
 import {titleIcons} from './title-icons.mjs?v=1.1.252';
 import {detectLocality,matchLocality} from './location.mjs?v=1.1.252';
 import {createNextStepHint} from './next-step-hint.mjs?v=1.1.486';
-const $=s=>document.querySelector(s),content=$('#content'),loginDialog=$('#signinDialog'),itemDialog=$('#itemDialog'),detailsDialog=$('#detailsDialog');
+const $=s=>document.querySelector(s),content=$('#content'),itemDialog=$('#itemDialog'),detailsDialog=$('#detailsDialog');
 const browseRibbon=$('#browseRibbon'),browseRibbonToggle=$('#browseRibbonToggle');
 const browseControlsPanel=$('#browseControlsPanel');
-let localities=[],me=null,locality='',preferredLocality='',allLocalities=true,gpsLocality='',useGpsLocality=true,page=0,loading=false,afterLogin=null,feedRequest=0,locationHint='';
+let localities=[],me=null,locality='',preferredLocality='',allLocalities=true,gpsLocality='',useGpsLocality=true,page=0,loading=false,feedRequest=0,locationHint='';
 let sponsorKey='';
 const savedFilterSwitchKey='bagday.giveOrSell.bypassFilters.v1';
 function readFilterBypass(fallback=false){
@@ -116,15 +117,19 @@ async function refreshMe(){
  me=current||null;
  account();
 }
-async function signIn(next,reason='Use your Google account to continue.'){setResultsInfo(false);setSortMenu(false);track('reuse_signin_open');afterLogin=next;$('#signinReason').textContent=reason;$('#signinError').hidden=true;$('#googleButton').replaceChildren();loginDialog.showModal();
- try{
-  const config=await request('/auth/public/config');
-  if(!window.google?.accounts){await new Promise((resolve,reject)=>{const old=$('#gsi-script');if(old)old.remove();const s=document.createElement('script');s.id='gsi-script';s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=resolve;s.onerror=()=>reject(Error('Google sign-in could not load. Please try again.'));document.head.append(s)})}
-  google.accounts.id.initialize({client_id:config.google_client_id,nonce:config.nonce,callback:async r=>{
-   try{await request('/auth/public/google',{method:'POST',body:{credential:r.credential}});await refreshMe();try{localStorage.setItem('bag-day-account-refresh',String(Date.now()))}catch{}track('reuse_signin_success');loginDialog.close();const next=afterLogin;afterLogin=null;message('');if(next)await next()}catch(e){failed('signin',e);$('#signinError').textContent=e.message;$('#signinError').hidden=false}
-  }});
-  google.accounts.id.renderButton($('#googleButton'),{theme:'outline',size:'large',width:Math.min(320,window.innerWidth-96)});
- }catch(e){failed('signin',e);$('#signinError').textContent=e.message;$('#signinError').hidden=false}
+function signIn(next,reason){
+ setResultsInfo(false);setSortMenu(false);track('reuse_signin_open');
+ return openSignIn({
+  request,reason,
+  onCancel:()=>track('reuse_signin_cancel'),
+  onSignedIn:async()=>{
+   await refreshMe();
+   try{localStorage.setItem('bag-day-account-refresh',String(Date.now()))}catch{}
+   track('reuse_signin_success');message('');
+   await next?.();
+  },
+  onError:(error,inDialog)=>{failed('signin',error);if(!inDialog)message(error.message)}
+ });
 }
 async function needLogin(next,reason){if(!me)return signIn(next,reason);return next()}
 function showLocationHint(){const hint=$('#locationHint');if(hint){hint.textContent=locationHint;hint.hidden=allLocalities||!locationHint}}
@@ -1436,7 +1441,6 @@ function itemForm(old,reservation,initialPriceMode=''){
  preview();if(!itemDialog.open)itemDialog.showModal();showStep(0);
  categorySuggestion.request();conditionSuggestion.request();
 }
-loginDialog.addEventListener('cancel',()=>{track('reuse_signin_cancel');afterLogin=null});
 $('#signin').onclick=()=>signIn(reloadFeed);
 $('#myProfile').onclick=()=>profile.open();
 async function signOutAccount(){return run(async()=>{
@@ -1451,7 +1455,6 @@ async function signOutAccount(){return run(async()=>{
  if($('#onlyMyItems'))$('#onlyMyItems').checked=false;
  account();renderAccountStatus();message('');reloadFeed();
 })}
-$('#closeSignin').onclick=()=>{track('reuse_signin_cancel');afterLogin=null;loginDialog.close()};
 async function start(){
  const linked=sellerSelection?null:new URLSearchParams(location.search).get('item');
  const accountLink=location.hash==='#mine'||location.hash==='#join';
@@ -1533,7 +1536,7 @@ itemDialog.addEventListener('cancel',event=>{
 });
 detailsDialog.addEventListener('close',()=>{if(!itemDialog.open&&new URLSearchParams(location.search).has('item'))showFirstPreferences()});
 $('#closeListingVisual').onclick=()=>$('#listingVisualDialog').close();
-for(const dialog of [detailsDialog,loginDialog])dialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()});
+detailsDialog.addEventListener('click',e=>{if(e.target!==dialog)return;const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()});
 start();
 
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('../service-worker.js',{updateViaCache:'none'}).catch(()=>{}));

@@ -1,3 +1,4 @@
+import {closeSignIn, openSignIn, signInDialog} from '../js/sign-in-dialog.mjs?v=1.1.546';
 import {boardURL,date,daysLeft,esc,labels,request,revealPhoto,shareConcern,standing,voteAgainIn} from './shared.mjs?v=1.1.252';
 import {bindLocationFields,locationFields,readLocationFields} from '../noticeboard/map-picker.mjs?v=1.1.307';
 import {locationKey,mapURL} from '../noticeboard/locations.mjs?v=1.1.252';
@@ -5,11 +6,11 @@ import {compressPhoto,sendPhoto} from './photo.mjs?v=1.1.475';
 import {icon} from '../noticeboard/shared.mjs?v=1.1.252';
 
 const $=selector=>document.querySelector(selector);
-const main=$('#concernMain'),compose=$('#concernCompose'),preview=$('#concernPreview'),signin=$('#concernSignIn');
+const main=$('#concernMain'),compose=$('#concernCompose'),preview=$('#concernPreview');
 const params=new URLSearchParams(location.search);
 let loc=params.get('locality'),itemId=params.get('concern'),archived=params.get('archive')==='1',offset=0,justMyConcern=false;
 let activeView=archived?'past':'open',detailId=null,detailSequence=0;
-let board=null,me=false,actionAfterLogin=null,googleTask=null,sequence=0,checkingSubmission=false;
+let board=null,me=false,sequence=0,checkingSubmission=false;
 try{loc ||= localStorage.getItem('bag-day-locality-v1')||'Żejtun'}catch{loc ||= 'Żejtun'}
 
 const visitKey='bag-day-concerns-visit-v1';
@@ -26,39 +27,16 @@ window.addEventListener('bag-day-save-section',saveConcernVisit);
 function message(copy){
  const detail=$('#concernDetail');let node=detail?.open?detail.querySelector('[data-detail-message]'):null;if(detail?.open&&!node){node=document.createElement('p');node.dataset.detailMessage='';node.className='concern-notice';node.setAttribute('role','status');detail.append(node)}node ||= $('#concernMessage');node.textContent=copy;node.hidden=!copy;if(copy){node.focus();node.scrollIntoView({block:'nearest'})}
 }
-function signIn(next,reason=''){
- actionAfterLogin=next;
- const hint=$('#concernSignInReason');
- hint.textContent=reason;hint.hidden=!reason;
- $('#concernSignInError').textContent='';
- $('#concernGoogle').replaceChildren();
- if(!signin.open)signin.showModal();
- openGoogle().catch(error=>$('#concernSignInError').textContent=error.message);
+function signIn(next,reason){
+ return openSignIn({
+  request,reason,
+  onSignedIn:async()=>{
+   me=true;window.BAG_DAY_PUBLIC_ACCOUNT?.refresh();message('');
+   await (next || load)();
+  },
+  onError:(error,inDialog)=>{if(!inDialog)message(error.message)}
+ });
 }
-async function openGoogle(){
- const conf=await request('/auth/public/config');
- if(!window.google?.accounts){
-  googleTask ||= new Promise((resolve,reject)=>{
-   const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';
-   script.onload=resolve;script.onerror=()=>{script.remove();googleTask=null;reject(Error('Google sign-in could not load. Try again.'))};
-   document.head.append(script);
-  });
-  await googleTask;
- }
- if(!signin.open)return;
- google.accounts.id.initialize({client_id:conf.google_client_id,nonce:conf.nonce,callback:async ({credential})=>{
-  try{
-   await request('/auth/public/google',{method:'POST',body:{credential}});
-   me=true;window.BAG_DAY_PUBLIC_ACCOUNT?.refresh();const next=actionAfterLogin;actionAfterLogin=null;signin.close();message('');
-   if(next)await next();else await load();
-  }catch(error){
-   if(signin.open)$('#concernSignInError').textContent=error.message;else message(error.message);
-  }
- }});
- google.accounts.id.renderButton($('#concernGoogle'),{theme:'outline',size:'large',width:Math.max(200,Math.min(320,window.innerWidth-60))});
-}
-signin.querySelector('[data-dismiss]').onclick=()=>signin.close();
-signin.addEventListener('close',()=>{actionAfterLogin=null});
 
 function detailFacts(item){
  const closed=Boolean(item.closed_at),left=daysLeft(item);
@@ -254,7 +232,7 @@ const concernMotionReduced=()=>window.matchMedia?.('(prefers-reduced-motion: red
 function clearConcernDrag(){concernSwipe=null;main.style.transition='';main.style.transform='';main.style.opacity='';}
 concernParent?.addEventListener('touchstart',event=>{
  clearConcernDrag();
- if(concernSettling||event.touches.length!==1||$('#concernDetail')?.open||compose.open||signin.open||!event.target.closest('.concern-parent')||event.target.closest('input,select,textarea,summary,a,[data-concern-help],[data-upvote],[data-share],[data-photo],[data-delete-concern],#newConcern,#concernNext,#concernPrevious'))return;
+ if(concernSettling||event.touches.length!==1||$('#concernDetail')?.open||compose.open||signInDialog.open||!event.target.closest('.concern-parent')||event.target.closest('input,select,textarea,summary,a,[data-concern-help],[data-upvote],[data-share],[data-photo],[data-delete-concern],#newConcern,#concernNext,#concernPrevious'))return;
  const touch=event.touches[0];concernSwipe={x:touch.clientX,y:touch.clientY,dx:0,dy:0,axis:null,target:event.target};
 },{passive:true});
 concernParent?.addEventListener('touchmove',event=>{
@@ -749,5 +727,5 @@ async function startConcern(){
  refreshActions();compose.showModal();description.focus();
 }
 
-window.addEventListener('bag-day-account-changed',event=>{me=event.detail.signed_in;if(!me){activeView='open';archived=false;justMyConcern=false;$('#concernDetail')?.close();preview.close();compose.close();signin.close()}load().catch(error=>message(error.message))});
+window.addEventListener('bag-day-account-changed',event=>{me=event.detail.signed_in;if(!me){activeView='open';archived=false;justMyConcern=false;$('#concernDetail')?.close();preview.close();compose.close();closeSignIn()}load().catch(error=>message(error.message))});
 load().catch(error=>{main.textContent='';message(error.message)});
