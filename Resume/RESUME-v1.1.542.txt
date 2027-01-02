@@ -1,0 +1,2 @@
+Bag Day Malta v1.1.542
+Report a Problem uses Sign in and My profile with private email and sign out. Both banners use the shared compact height.

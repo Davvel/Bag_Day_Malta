@@ -24,3 +24,18 @@ body:has(#reuseScroll) .bagday-section-header{width:calc(100% - 24px);max-width:
 body .public-concerns .bagday-section-header{grid-template-columns:52px minmax(0,1fr) 52px!important;gap:12px!important;min-height:98px!important;padding:14px 18px!important}
 body .public-concerns .bagday-section-header .noticeboard-title{font:800 clamp(22px,3.5vw,30px)/1.2 system-ui,-apple-system,Segoe UI,sans-serif!important}
 @media(max-width:520px){body .public-concerns .bagday-section-header{grid-template-columns:44px minmax(0,1fr) 44px!important;gap:8px!important;min-height:86px!important;padding:12px!important}body .public-concerns .bagday-section-header .concern-subtitle{font-size:12px!important}}
+
+body .bagday-section-header.bagday-compact-header{
+ height:72px!important;min-height:72px!important;
+ padding:6px clamp(8px,2.5vw,18px)!important;
+}
+body .bagday-compact-header :is(.section-title,.concern-title-group){container-type:inline-size}
+body .bagday-compact-header :is(.section-title strong,.concern-title-group h1){
+ font-size:min(24px,13cqi)!important;white-space:nowrap!important
+}
+body .bagday-compact-header :is(.section-title>span,.concern-subtitle){
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap!important
+}
+@media(max-width:520px){
+ body .bagday-section-header.bagday-compact-header{height:66px!important;min-height:66px!important}
+}

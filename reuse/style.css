@@ -774,20 +774,6 @@ body:has(#itemDialog[open]) #sponsorDock .sponsor-heading {display: none}
     box-shadow: 0 0 7px #ffe08a80;
   }
 }
-body .top.bagday-section-header{
-  --section-header-height:72px;
-  padding:6px clamp(8px,2.5vw,18px) !important;
-}
-body .top.bagday-section-header .section-title {container-type: inline-size}
-body .top.bagday-section-header .section-title strong {
-  font-size: clamp(12px, 4vw, 24px) !important;
-  font-size: min(24px,13cqi) !important;
-  white-space: nowrap !important;
-}
-@media(max-width:520px){
-  body .top.bagday-section-header{--section-header-height:66px}
-}
-
 /* Keep listing actions outside the scrolling content. */
 #detailsDialog[open]{display:flex;flex-direction:column;overflow:hidden}
 #detailsDialog > .bagday-dialog-header,
