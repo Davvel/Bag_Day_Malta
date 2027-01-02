@@ -1,0 +1,4 @@
+Bag Day Malta v1.1.547
+Updated the Settings version, documented release version files in the Feature Index, and matched Sorting Game’s account button to Report a Problem.
+Verified Settings and matching mobile button styles in both themes. Mocked sign-in opened My profile on both screens.
+Changes are ready in the local working tree. Live Google sign-in remains unverified.

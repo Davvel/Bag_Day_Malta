@@ -1,10 +1,14 @@
 # Bag Day Malta Feature Index
 
-Version v1.1.544
+Version v1.1.547
 
 Match the screen and the specific action or control. Each row is an independent lookup. Start with the file for the part you are changing and search for the literal text in parentheses. Read the matching function, markup, or selector and its immediate dependencies. Open the API column only when the change involves server behavior. API paths are relative to the sibling `bagday-api` checkout.
 
 For example, for **Add a problem**, start at `startConcern` for the form or `/concerns/submit` for the submit call. Use **List all problems** for tabs and list loading.
+
+## Frontend release version
+
+For every change, bump the shared frontend version in [app-config.js](../app-config.js) and update the app-config.js query version in [index.html](../index.html) to match. Keep the homepage service worker's config URL in sync. The shared version appears in Settings and on the startup splash.
 
 ## Home and settings
 
