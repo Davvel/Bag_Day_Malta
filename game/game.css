@@ -288,15 +288,24 @@ html,body{height:var(--game-height,100dvh)}
 .share-record-actions button:disabled{opacity:.45;cursor:default}
 
 
-/* Give the edge badge room within the shared header height. */
-#gameMenu>.bagday-section-header{--minute-badge-half:13px;position:relative;margin-block-start:var(--minute-badge-half)!important}
-#gameMenu .game-minute-badge{position:absolute;z-index:1;top:0;left:50%;transform:translate(-50%,-50%);display:inline-flex;align-items:center;justify-content:center;gap:6px;height:calc(2 * var(--minute-badge-half));padding-inline:11px;border-radius:999px;background:#ffd43b;color:#103353;font:800 14px/1.1 system-ui,-apple-system,Segoe UI,sans-serif;letter-spacing:-.01em;white-space:nowrap}
-#gameMenu .game-minute-badge svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* Keep the timer centered over the banner and clear of the title. */
+#gameMenu>.bagday-section-header{--minute-badge-clearance:38px;position:relative;margin-block-start:var(--minute-badge-clearance)!important}
+#gameMenu .game-minute-badge{
+ position:absolute;z-index:1;top:calc(-1 * var(--minute-badge-clearance));
+ left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;
+ gap:8px;padding:3px 12px 3px 4px;border-radius:999px;
+ background:#ffd647;color:#152940;border:1px solid #ffeaa3;
+ font:800 14px/1.1 system-ui,-apple-system,Segoe UI,sans-serif;white-space:nowrap
+}
+#gameMenu .game-minute-clock{width:34px;height:34px;flex:none}
+#gameMenu .game-minute-clock text{
+ fill:#f1f7ff;font:700 15px/1 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums
+}
 #gameMenu .game-main-title{display:block;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:520px){
- #gameMenu>.bagday-section-header{--minute-badge-half:12px}
- #gameMenu .game-minute-badge{font-size:13px;padding-inline:10px}
- #gameMenu .game-minute-badge svg{width:16px;height:16px}
+ #gameMenu>.bagday-section-header{--minute-badge-clearance:32px}
+ #gameMenu .game-minute-badge{font-size:13px;padding-inline-end:10px}
+ #gameMenu .game-minute-clock{width:28px;height:28px}
 }
 
 /* Brief feedback stays beside the player's existing level choice. */

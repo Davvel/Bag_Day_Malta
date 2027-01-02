@@ -1,0 +1,4 @@
+Bag Day Malta v1.1.548
+The Choose a date window uses the centered Sign in header style.
+Compared both headers at 390 px in light and dark themes. Verified month navigation, closing the picker, and the Settings version.
+Changes are ready in the local working tree.

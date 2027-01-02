@@ -1,7 +1,5 @@
 dialog.bagday-sign-in {
   --sign-in-dock: var(--sponsor-dock-height, 0px);
-  --dialog-header-surface: #18374d;
-  --dialog-header-divider: #2b5668;
   position: fixed;
   inset: auto;
   top: calc(var(--viewport-top, 0px) + var(--usable-height, 100dvh) / 2);
@@ -29,14 +27,12 @@ dialog.bagday-sign-in::backdrop {
 }
 
 [data-theme="light"] dialog.bagday-sign-in {
-  --dialog-header-surface: #e5eff6;
-  --dialog-header-divider: #bfd4de;
   background: linear-gradient(130deg, #fff, #f0f7f3);
   border-color: #c7dbd4;
   color: #163653;
 }
 
-.bagday-sign-in > .bagday-dialog-header,
+:is(.bagday-sign-in > .bagday-dialog-header, .bagday-centered-dialog-header),
 .mass-report-dialog:has(.mass-report-google) > .filter-panel-header {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -44,14 +40,21 @@ dialog.bagday-sign-in::backdrop {
   column-gap: 0;
 }
 
-.bagday-sign-in > .bagday-dialog-header {
+:is(.bagday-sign-in > .bagday-dialog-header, .bagday-centered-dialog-header) {
   margin: 0;
   padding: 12px 14px;
-  background: var(--dialog-header-surface);
-  border-bottom: 1px solid var(--dialog-header-divider);
+  background: #18374d;
+  color: #f7f8fc;
+  border-bottom: 1px solid #2b5668;
 }
 
-.bagday-sign-in > .bagday-dialog-header > h2,
+[data-theme="light"] :is(.bagday-sign-in > .bagday-dialog-header, .bagday-centered-dialog-header) {
+  background: #e5eff6;
+  color: #163653;
+  border-color: #bfd4de;
+}
+
+:is(.bagday-sign-in > .bagday-dialog-header, .bagday-centered-dialog-header) > h2,
 .mass-report-dialog:has(.mass-report-google) > .filter-panel-header > h2 {
   grid-column: 2;
   text-align: center;
@@ -59,18 +62,22 @@ dialog.bagday-sign-in::backdrop {
   overflow-wrap: anywhere;
 }
 
-.bagday-sign-in > .bagday-dialog-header > h2 {
+:is(.bagday-sign-in > .bagday-dialog-header, .bagday-centered-dialog-header) > h2 {
   margin: 0;
   padding: 0;
   color: inherit;
   font: 800 clamp(13px, 4vw, 18px)/1.35 system-ui, sans-serif;
 }
 
-.bagday-sign-in > .bagday-dialog-header > .bag-close,
+:is(.bagday-sign-in > .bagday-dialog-header, .bagday-centered-dialog-header) > .bag-close,
 .mass-report-dialog:has(.mass-report-google) > .filter-panel-header > .bag-close {
   grid-column: 3;
   grid-row: 1;
   justify-self: end;
+}
+
+.bagday-centered-dialog-header > .bag-close {
+  position: static;
 }
 
 .bagday-sign-in-body {

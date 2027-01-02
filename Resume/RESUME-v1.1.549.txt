@@ -1,0 +1,4 @@
+Bag Day Malta v1.1.549
+Added the 1-Minute banner countdown with a red tick ring and space beside the clock.
+Verified the seven-second countdown, three-second hold, reduced motion, and badge layout at 320, 390, and 1100 px.
+Changes are ready in the local working tree.
