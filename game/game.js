@@ -193,12 +193,17 @@
   if(helpEnabled && !drag && !activePointers.size && middleItem && level<=10 && now-lastInput>2000 && !reduced.matches)showHint(middleItem);else hideHint();
   raf=requestAnimationFrame(tick);
  }
+ const roundClock=byId('timerFace'),roundDigits=byId('timeLeft');
+ const roundRing=roundClock.querySelector('[data-countdown-ring]');
+ let displayedRoundSeconds=60;
  function updateClock(){
-  const remaining=Math.max(0,60-elapsed),seconds=Math.ceil(remaining),face=byId('timerFace'),label=byId('timeLeft');
-  label.textContent=String(seconds);
-  label.setAttribute('aria-label',`${seconds} seconds remaining`);
-  face.style.setProperty('--elapsed-angle',`${(60-remaining)*6}deg`);
-  face.classList.toggle('urgent',remaining>0&&remaining<=5);
+  const seconds=Math.ceil(Math.max(0,60-elapsed));
+  if(seconds===displayedRoundSeconds)return;
+  displayedRoundSeconds=seconds;
+  roundDigits.textContent=String(seconds).padStart(2,'0');
+  roundClock.setAttribute('aria-label',`${seconds} seconds remaining`);
+  roundRing.setAttribute('stroke-dasharray',`${seconds} ${60-seconds}`);
+  roundClock.classList.toggle('urgent',seconds>0&&seconds<=5);
  }
  const orientationPanel=byId('orientationPanel');
  const landscape=()=>window.matchMedia('(orientation: landscape)').matches && window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width,screen.height)<600 && window.innerWidth<900;
