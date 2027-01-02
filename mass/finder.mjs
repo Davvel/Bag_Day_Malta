@@ -773,7 +773,7 @@ function syncRibbonSummary(churchName){
  const tomorrow=followingDay(today);
  const selectedDate=$('massDayDate');
  selectedDate.dateTime=start;
- selectedDate.textContent=shortDate(start,true);
+ selectedDate.textContent=shortDate(start,start!==today&&start!==tomorrow);
  const relative=$('massDayRelative');
  relative.textContent=start===today?'Today':start===tomorrow?'Tomorrow':'';
  relative.hidden=!relative.textContent;
@@ -782,12 +782,11 @@ function syncRibbonSummary(churchName){
   const destination=offsetDay(start,offset);
   const button=$(id);
   button.disabled=destination<today;
-  button.querySelector('.day-step-caption').textContent=destination===today?'Today':destination===tomorrow?
-   'Tomorrow · '+days[new Date(destination+'T12:00Z').getUTCDay()]:label;
-  button.setAttribute('aria-label',label+' day, '+displayDate(destination));
+  const destinationLabel=destination===today?'Today':destination===tomorrow?'Tomorrow':'';
+  button.setAttribute('aria-label',[label+' day',destinationLabel,displayDate(destination)].filter(Boolean).join(', '));
  }
  $('massDayNav').hidden=false;
- $('searchSummary').textContent=[originLocality,preset.label,!customLocation&&radius+'\u00a0km',language,churchName].filter(Boolean).join(' · ');
+ $('searchSummary').textContent=[preset.label,!customLocation&&radius+'\u00a0km'].filter(Boolean).join(' · ');
  const custom=(customLocation&&originLocality!==homeArea)||start!==today||mode!=='anytime'||
   (!customLocation&&radius!==defaultRadius)||!!language||!!churchName;
  $('ribbonToggle').closest('.search-criteria').classList.toggle('has-custom-filters',custom);
@@ -1425,8 +1424,7 @@ function syncQuickFilters(){
  const locked=pending||applyingFilters;
  const mode=quickTimeDraft??(applyingFilters?selectedTimeMode():displayedSearch?.mode??selectedTimeMode());
  for(const button of quickTimeButtons)button.setAttribute('aria-pressed',String(button.dataset.timeMode===mode));
- $('refreshMasses').classList.toggle('filters-pending',pending);
- $('applyFiltersLabel').hidden=!pending;
+ $('refreshMasses').closest('.refresh-action').hidden=!pending;
  const draft=pending?JSON.stringify([pageRadius.value,quickTimeDraft]):'';
  if(draft!==applyHintDraft){
   applyHintDraft=draft;
@@ -1434,9 +1432,6 @@ function syncQuickFilters(){
   $('applyHint').hidden=true;
   if(pending)applyHintTimer=setTimeout(()=>{$('applyHint').hidden=false},3000);
  }
- const refreshLabel=pending?'Apply filters and refresh':'Refresh Masses';
- $('refreshMasses').setAttribute('aria-label',refreshLabel);
- $('refreshMasses').title=refreshLabel;
  document.body.classList.toggle('radius-locked',locked);
  syncModalState();
 }
@@ -1448,27 +1443,13 @@ for(const button of quickTimeButtons)button.addEventListener('click',()=>{
 });
 $('pageRadius').addEventListener('submit',async event=>{
  event.preventDefault();
- if(searchInProgress||!hasSearchLocation())return;
- if(hasPendingQuickFilters()){
-  applyingFilters=true;
-  $('radius').value=pageRadius.value;
-  if(quickTimeDraft!==null)setTimeMode(quickTimeDraft);
-  quickTimeDraft=null;
-  updateSearchControls();
-  try{await search()}finally{applyingFilters=false;syncQuickFilters()}
-  return;
- }
- searchInProgress=true;showLoading();
- try{
-  await refreshSchedules();
-  if(!$('place').value){
-   gpsCoordinates=await requestGps();
-   if(!gpsCoordinates)$('place').value=lastArea;
-  }
-  searchInProgress=false;
-  await search();
- }
- catch(error){console.error('Mass refresh failed',error);clearResults();$('status').textContent='Could not refresh Mass schedules. Try again.';searchInProgress=false;stopLoading()}
+ if(searchInProgress||!hasSearchLocation()||!hasPendingQuickFilters())return;
+ applyingFilters=true;
+ $('radius').value=pageRadius.value;
+ if(quickTimeDraft!==null)setTimeMode(quickTimeDraft);
+ quickTimeDraft=null;
+ updateSearchControls();
+ try{await search()}finally{applyingFilters=false;syncQuickFilters()}
 });
 
 $('churchFilter').addEventListener('change',()=>{selectedChurchId=$('churchFilter').value;syncChurchFilter();renderChurchResults()});

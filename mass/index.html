@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><script src="../app-config.js?v=1.1.551"></script>
+<head><script src="../app-config.js?v=1.1.552"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0b1928">
@@ -88,8 +88,9 @@
     #locationRadius button,#locationRadius .radius-select{width:100%;min-width:0;height:100%;min-height:0}
     #locationRadius .radius-select{padding:0 13px 0 3px;background-position:right 3px center;background-size:9px auto;border:0;border-inline:1px solid var(--edge);border-radius:0;font:700 13px system-ui}
     #locationSwitch :focus-visible{outline-offset:-3px}
-    .search-criteria .refresh-action{grid-column:2;grid-row:3;align-self:center;margin:3px 0 7px}
-    .search-criteria .ribbon-toggle{grid-column:1;grid-row:3;align-self:center}
+    .search-criteria .refresh-action,.search-criteria .ribbon-toggle{grid-column:2;grid-row:2;align-self:center;justify-self:end}
+    .search-criteria .ribbon-toggle{padding:0 3px;text-align:right}
+    .search-criteria:has(.refresh-action:not([hidden])) .search-summary{visibility:hidden}
     :is(#locationDialog,#homeDialog) .mass-report-actions{display:grid;justify-content:stretch}
     html:has(:is(#locationDialog,#homeDialog)[open]){overflow:hidden}
     @media(max-width:365px){
@@ -102,18 +103,19 @@
     .gps-radar::after{content:"";position:absolute;inset:0;background:conic-gradient(transparent 280deg,currentColor 358deg,transparent 360deg);animation:gps-sweep 2s linear infinite}
     @keyframes gps-sweep{to{transform:rotate(1turn)}}
     @media(prefers-reduced-motion:reduce){.gps-radar::after{animation:none}}
-    .mass-day-nav{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:4px;padding-top:8px}
+    .mass-day-nav{grid-column:1;grid-row:2;display:flex;align-items:center;min-width:0}
     .mass-day-nav[hidden]{display:none}
     .mass-day-nav button{min-width:0;min-height:44px;border:0;border-radius:12px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
     .mass-day-nav button:focus-visible{outline:2px solid var(--mint);outline-offset:1px}
     .mass-day-nav button:disabled{opacity:.42;cursor:default}
-    .mass-day-nav .day-step{display:grid;justify-items:center;align-content:center;gap:3px;padding:3px 2px}
-    .day-step-icon{display:grid;place-items:center;width:44px;height:34px;border:1px solid var(--edge);border-radius:11px;background:var(--page);color:var(--mint)}
-    .day-step-icon svg{width:21px;height:21px}
-    .day-step:not(:disabled):hover .day-step-icon,.mass-day-nav .day-picker:hover{background:var(--rec)}
-    .day-step-caption,.day-relative{font-size:.75rem;line-height:1.2;color:var(--muted)}
-    .mass-day-nav .day-picker{display:grid;justify-items:center;align-content:center;gap:3px;padding:4px 2px}
-    .day-picker time{font-weight:750;line-height:1.2}
+    .mass-day-nav .day-step{display:grid;place-items:center;flex:0 0 32px;width:32px;padding:0;color:var(--mint)}
+    .day-step svg{width:20px;height:20px}
+    .day-step:not(:disabled):hover,.mass-day-nav .day-picker:hover{background:var(--rec)}
+    .day-relative{font-size:.72em;color:var(--muted)}
+    .mass-day-nav .day-picker{padding:0 2px;white-space:nowrap;font-size:clamp(.8rem,3.8vw,1rem)}
+    .day-picker time{font-weight:750}
+    .day-picker .day-relative:not([hidden]){margin-inline-start:.3em}
+    .search-summary{white-space:nowrap}
     .date-time-picker{position:relative}
     #cancelDateTime{position:absolute;inset:4px 4px auto auto}
     .filter-toggle{flex:0 0 44px;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--accent);border-radius:13px;background:var(--panel);color:var(--mint);cursor:pointer}
@@ -452,19 +454,17 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
     </div>
     <div id="massDayNav" class="mass-day-nav" role="group" aria-label="Mass date" hidden>
       <button id="previousDay" class="day-step" type="button" aria-label="Previous day">
-        <span class="day-step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></span>
-        <span class="day-step-caption" aria-hidden="true">Previous</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
       </button>
       <button id="quickCalendar" class="day-picker" type="button" aria-haspopup="dialog" aria-controls="pickerBackdrop">
         <time id="massDayDate"></time><span id="massDayRelative" class="day-relative" hidden></span>
       </button>
       <button id="nextDay" class="day-step" type="button" aria-label="Next day">
-        <span class="day-step-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
-        <span class="day-step-caption" aria-hidden="true">Next</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
       </button>
     </div>
-    <div class="refresh-action">
-      <button id="refreshMasses" class="widen-radius mass-refresh" type="submit" form="pageRadius" aria-label="Refresh Masses" title="Refresh Masses"><span id="applyFiltersLabel" hidden>Apply</span><span aria-hidden="true">↻</span></button>
+    <div class="refresh-action" hidden>
+      <button id="refreshMasses" class="widen-radius mass-refresh filters-pending" type="submit" form="pageRadius" aria-label="Apply filters and refresh" title="Apply filters and refresh"><span id="applyFiltersLabel">Apply</span><span aria-hidden="true">↻</span></button>
       <img id="applyHint" src="../icons/hint-hand.svg" alt="" aria-hidden="true" hidden>
     </div>
       <button id="ribbonToggle" class="ribbon-toggle" type="button" aria-label="Search filters" aria-describedby="searchSummary" aria-expanded="true" aria-controls="searchRibbon">
@@ -627,7 +627,7 @@ body{padding-bottom:calc(24px + var(--noticeboard-dock-height,0px))}
       <div class="place-input-row"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><input id="placeToggle" class="place-toggle" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeChoices" autocomplete="off" placeholder="Search other localities…"></div><div id="placeChoices" class="place-choices" role="listbox" aria-label="Localities" hidden></div>
     </section>
   </div>
-  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.551"></script>
+  <footer id="sponsorDock" class="noticeboard-sponsor-dock" aria-label="Local sponsors" hidden><section id="sponsorPanel" class="sponsor-panel" aria-label="Sponsors" hidden></section></footer><script src="../js/data.js?v=1.1.252"></script><script src="../js/analytics.js?v=1.1.258"></script><script src="../js/advert-policy.js?v=1.1.252"></script><script src="../js/community-adverts.js?v=1.1.252"></script><script src="../js/sponsor-carousel.js?v=1.1.252"></script><script src="../js/sponsors.js?v=1.1.316"></script><script src="../js/test-clock.js?v=1.1.333"></script><script type="module" src="finder.mjs?v=1.1.552"></script>
   <div id="massLoading" class="mass-loading" role="status" hidden>
     <div class="mass-loading-content"><span class="mass-spinner" aria-hidden="true"></span><span id="massLoadingMessage">Fetching Mass Data</span></div>
   </div>
