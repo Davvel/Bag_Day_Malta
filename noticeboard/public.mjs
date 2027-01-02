@@ -157,15 +157,6 @@ function renderBoards(){
  if(identity!==searchIdentity){searchIdentity=identity;searchLimit=history.state?.noticeLimit||NOTICE_SEARCH_PAGE_SIZE}
  const allGroups=combined?groups:groups.filter(g=>g.section===activeTab),container=root.querySelector('#sections');if(!container)return;
  lookup=new Map();container.replaceChildren();
- if(mode==='list'&&activeTab==='council'&&!options.allLocalities){
-  const current=renderEpoch;
-  window.BAG_DAY_CONCERNS?.getLocality(locality).then(item=>{
-   if(!item?.archive_count||current!==renderEpoch||!container.isConnected||activeTab!=='council'||container.querySelector('[data-concern-archive]'))return;
-   const link=document.createElement('a');link.dataset.concernArchive='';
-   link.className='secondary';link.href='/concerns/?'+new URLSearchParams({locality:item.locality_id,archive:'1'});
-   link.textContent='Past reports';container.append(link);
-  });
- }
  if(mode==='calendar'||mode==='day'){
   const panel=document.createElement('section');panel.className='section detail-list calendar-panel';
   panel.innerHTML=calendarHTML(allGroups.flatMap(g=>g.items));container.append(panel);
