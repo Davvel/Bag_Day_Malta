@@ -5,7 +5,7 @@ description: Review Bag Day Malta Mass schedules and holiday overrides by church
 
 # Review Bag Day Malta Mass schedules
 
-Version v1.0.12
+Version v1.0.13
 
 Resolve each four-character review code using the workbook's **Churches** tab and its **App church ID**. Use that ID to locate the record in `mass/churches.json` in the frontend checkout. Check the name and locality before matching external sources, especially when churches share a dedication. Preserve existing code-to-ID mappings when refreshing the workbook.
 
@@ -36,6 +36,9 @@ Accept PH and EE as explicit choices, regardless of capitalisation.
 ## Extend the existing bulk batch
 
 ### Review DOT imports by church
+
+- When one Bag Day record is the strongest match based on the official church name or dedication, locality, and venue evidence, use it to check live coverage and carry supported times into the preview. Document why it is the strongest match and flag any plausible duplicate by ID. For example, the Archdiocese identifies the Marsaxlokk parish church as the Santwarju tal-Madonna ta’ Pompej, which matches `church-179`; flag `church-178` as a possible duplicate. Leave duplicate cleanup outside the timetable change unless explicitly approved.
+- Proceed with the supported scope when some times, seasons or dates are uncertain. Hold the specific entries that remain unresolved. Ask the user about church identity only when the evidence cannot distinguish plausible venues well enough to preview changes safely. Show the sources and proposed changes in the normal manual handover for the user to apply and publish.
 
 - Review regular and special schedules separately. Skip a schedule with substantial Public coverage from Direct or Parroci sources and treat that schedule as complete for DOT imports. Apply prior manual confirmations within their confirmed scope.
 - A schedule with zero Public Direct or Parroci slots qualifies for Public inserts supported by publicly accessible official church, parish, or diocesan pages. If the supported slot already exists privately, preview its reclassification and visibility change by entry ID instead of inserting a duplicate, and respect explicit instructions to keep a slot private. For intermediate coverage, assess and preview supported gaps for approval. Record the official URLs and verify identity, season, language, recurrence, and exact-date scope. Hold unresolved conflicts, uncertain applicability and incomplete dated replacements.
