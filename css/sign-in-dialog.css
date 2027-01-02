@@ -1,0 +1,35 @@
+dialog.bagday-sign-in {
+  text-align: center;
+}
+
+.bagday-sign-in > :is(header, .bagday-dialog-header),
+.mass-report-dialog:has(.mass-report-google) > .filter-panel-header {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  column-gap: 0;
+}
+
+.bagday-sign-in > :is(header, .bagday-dialog-header) > h2,
+.mass-report-dialog:has(.mass-report-google) > .filter-panel-header > h2 {
+  grid-column: 2;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.bagday-sign-in > :is(header, .bagday-dialog-header) > .bag-close,
+.mass-report-dialog:has(.mass-report-google) > .filter-panel-header > .bag-close {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.bagday-sign-in :is([data-google], #concernGoogle, #googleButton) {
+  display: flex;
+  justify-content: center;
+}
+
+.mass-report-dialog:has(.mass-report-google) {
+  text-align: center;
+}
