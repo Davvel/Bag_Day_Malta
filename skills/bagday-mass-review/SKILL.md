@@ -5,7 +5,7 @@ description: Review Bag Day Malta Mass schedules and holiday overrides by church
 
 # Review Bag Day Malta Mass schedules
 
-Version v1.0.7
+Version v1.0.9
 
 Resolve each four-character review code using the workbook's **Churches** tab and its **App church ID**. Use that ID to locate the record in `mass/churches.json` in the frontend checkout. Check the name and locality before matching external sources, especially when churches share a dedication. Preserve existing code-to-ID mappings when refreshing the workbook.
 
@@ -34,6 +34,15 @@ Use **PH** by default. A **GO** approving the proposed changes authorizes prepar
 Accept PH and EE as explicit choices, regardless of capitalisation.
 
 ## Extend the existing bulk batch
+
+### Review DOT imports by church
+
+- Check the current database's Public records before staging DOT changes. Skip a church when its regular timetable and applicable special Mass schedules are already complete and Public. Published schedules and manual confirmations can establish completeness without a separate user review. The presence of some Public entries alone does not establish completeness.
+- For a church with substantial Public coverage but an incomplete timetable, proceed when the DOT export provides a coherent schedule supported by publicly accessible pages from the church, parish, or diocese. Use curated directories as corroboration. Record the official source URLs, confirm the church identity, and check season, language, recurrence, and exact-date scope. Hold unresolved conflicts, undated listings whose applicability cannot be established, and dated notices that do not establish the full replacement timetable.
+- Review the whole qualifying church. Stage updates to matching Mass records and inserts for missing Masses supported by the official sources. Preserve prior manual confirmations within their confirmed scope and respect explicit instructions to keep a slot private.
+- Put the exact official URLs for each approved batch on the main church record as Mass evidence, preserving existing links. Use the parish review batch's top-level source and per-change sources, including document page numbers where known. Show the sources in the preview and verify them with the saved schedule.
+- Use `CRUD_Scripts/Update-DotMassTimes-v1.0.0.ps1` for one reviewed church per batch. Use the existing parish review format with `coverage: "partial"` and a `deleteEntryIds` array. Use `add` for weekday inserts or updates and `replace` for a supported complete timetable. Every omitted existing slot must match an explicit ID in `deleteEntryIds`. Use an empty array when there are no deletions. An empty dated replacement means No Mass.
+- Review remaining marked records for the qualifying church after matching the updates and inserts. The field and value that identify records eligible for deletion are pending the user's definition. Until defined, leave those records in place. Once defined, list each proposed deletion by record ID and schedule slot in the preview for that church and include only approved deletions in the PowerShell handover.
 
 When generating a parish workbook, use Good for recorded times with reasonable support and no specific unresolved issue. Use Missing where an applicable timetable is absent. Reserve Dubious for a specific discrepancy worth the editor's attention, such as a credible conflicting time, a published Mass absent from the app, or a date where the ordinary timetable is likely to mislead. A general season review flag or the absence of a date override alone does not make every row Dubious. Keep the specific evidence in the review log and leave parish confirmation to the editor.
 
